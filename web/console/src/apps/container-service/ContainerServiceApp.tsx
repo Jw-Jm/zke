@@ -39,7 +39,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useScopeStore } from "@/scope/scope-store";
-import { useWindowStore } from "@/desktop/window-store";
+import { useWorkspaceStore } from "@/workspace/workspace-store";
 
 import { AuthorizationSection } from "./AuthorizationSection";
 import { AutoscalerSection } from "./AutoscalerSection";
@@ -167,9 +167,7 @@ export function ContainerServiceApp({
     sessionStorage.removeItem(CONTAINER_EVIDENCE_KEY);
   }, []);
   const scope = useScopeStore((state) => state.scope);
-  const active = useWindowStore(
-    (state) => state.focusedId === windowId && state.windows[windowId]?.mode !== "minimized",
-  );
+  const active = useWorkspaceStore((state) => state.activeId === windowId);
   const { permissions } = useSessionContext();
   // The overview is where an operator lands: it is the one view that answers
   // "what is in this cluster" before they know which category to open.

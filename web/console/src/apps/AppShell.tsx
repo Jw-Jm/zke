@@ -164,7 +164,7 @@ export function PageHeader({
 }
 
 /**
- * Each application owns its navigation inside its window: a narrow rail on the
+ * Each application owns its navigation inside its workspace panel: a narrow rail on the
  * left, a toolbar row on top and a scrollable work area.
  */
 export function AppShell({
@@ -488,7 +488,7 @@ export function SectionTitle({
  * Shown when an application needs a scope the operator has not selected yet.
  *
  * It also points at the control that resolves it. The picker is in the top bar,
- * which is nowhere near the window this text is in, and an operator who has just
+ * which is nowhere near the panel this text is in, and an operator who has just
  * signed in has no reason to have noticed it — so the sentence naming it is not
  * enough on its own, and the picker is highlighted as this view appears. The
  * button repeats the gesture, because the highlight is over in a couple of

@@ -1,7 +1,7 @@
 # 自定义应用
 
-自定义应用让持有 `application.manage` 的用户把已有的 Web 系统作为一等桌面入口接入 ZKE Console。例如 Harbor、Grafana 或项目内部
-的发布平台可以拥有自己的名称、说明、Logo 和 URL，并像内置应用一样出现在桌面、窗口和 Dock 中。
+自定义应用让持有 `application.manage` 的用户把已有的 Web 系统作为一等 Console 入口接入。例如 Harbor、Grafana 或项目内部
+的发布平台可以拥有自己的名称、说明、Logo 和 URL，并从「应用中心」在右侧工作区打开。
 
 这项能力组织入口，不接管目标系统。ZKE 不代理请求、不注入目标系统凭证，也不改变目标系统自己的认证与授权。
 
@@ -16,8 +16,8 @@
 - 创建、修改和删除写入该 Project 的审计轨迹，记录操作者、应用身份、名称、目标 Origin 和结果，不记录 URL 的路径、
   Query 或 Fragment。
 
-一个用户切换 Project 后，只看到新 Project 的应用。旧 Project 的自定义应用窗口会关闭，避免外部系统会话在另一个
-项目桌面后继续保持挂载。
+一个用户切换 Project 后，只看到新 Project 的应用。旧 Project 的自定义应用会在右侧工作区卸载，避免外部系统会话在另一个
+项目的工作区中继续保持挂载。
 
 ## 数据与接口
 
@@ -48,7 +48,7 @@ DELETE /api/v1/projects/{project_id}/custom-applications/{application_id}
 Server 只保存元数据，不主动访问应用 URL 或外链 Logo URL，因此这些字段不会成为 Server 侧 SSRF 入口。外链 Logo 由浏览器直接
 加载，并使用 `no-referrer`；Base64 Data URL 会随应用元数据保存，Server 只校验其格式和大小。
 
-应用默认在统一的 ZKE 窗口内通过受限 iframe 打开，同时在窗口标题栏始终提供“新标签页打开”快捷按钮：
+应用默认在右侧工作区中通过受限 iframe 打开，工作区顶部始终提供“新标签页打开”快捷按钮：
 
 - iframe 不允许顶层导航；
 - iframe 使用兼容嵌入模式，授予 `same-origin` 与脚本能力，使 Harbor 等使用 ES Module、Cookie 或浏览器存储的应用能够正常运行；

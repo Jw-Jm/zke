@@ -46,5 +46,3 @@ Agent endpoint for new enrollments:
   Verify that target clusters can reach both, and that UDP {{ .Values.server.service.agentQUICPort }} is open on every
   firewall, security group and load balancer in front of the Server.
 {{- end }}
-
-Deployment guide: https://github.com/togettoyou/zke/blob/main/docs/deployment.md

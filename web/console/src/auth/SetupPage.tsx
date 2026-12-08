@@ -3,8 +3,6 @@ import { Loader2, Moon, Sun } from "lucide-react";
 
 import { useInitializeAdministrator } from "@/api/queries/auth";
 import { errorMessage, errorRequestId } from "@/api/errors";
-import { ZkeMark } from "@/components/brand/zke-mark";
-import { OpenSourceLink } from "@/components/common/open-source-link";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -94,19 +92,9 @@ export function SetupPage() {
         {/* The same measure the sign-in form is set to, so the two views hold
             their text in a column of one width. */}
         <section className="zke-rise mx-auto w-full max-w-[336px]">
-          <header className="flex items-center gap-3">
-            <ZkeMark className="size-10 rounded-[13px]" />
-            <span className="min-w-0">
-              <span className="text-foreground block text-sm leading-tight font-semibold">
-                ZKE Console
-              </span>
-              <span className="text-subtle-foreground block text-[11px] leading-tight tracking-wide">
-                首次初始化
-              </span>
-            </span>
-          </header>
+          <p className="text-subtle-foreground text-[11px] font-medium">首次初始化</p>
 
-          <div className="mt-9">
+          <div className="mt-3">
             <h1 className="text-foreground text-[22px] leading-tight font-semibold">
               创建全局管理员
             </h1>
@@ -225,7 +213,6 @@ export function SetupPage() {
       </main>
 
       <div className="absolute top-5 right-5 z-20 flex items-center gap-1">
-        <OpenSourceLink size="icon" className="text-subtle-foreground" />
         <Button
           variant="ghost"
           size="icon"

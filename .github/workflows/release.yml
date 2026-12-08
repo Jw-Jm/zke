@@ -166,9 +166,16 @@ jobs:
         with:
           version: v3.18.6
       - name: Lint chart
-        run: helm lint deploy/chart
+        run: >
+          helm lint deploy/chart
+          --set server.image.repository=registry.example.com/zke-server
+          --set server.workloadImages.agent=registry.example.com/zke-agent:test
       - name: Render chart
-        run: helm template zke deploy/chart --namespace zke-system > /dev/null
+        run: >
+          helm template zke deploy/chart --namespace zke-system
+          --set server.image.repository=registry.example.com/zke-server
+          --set server.workloadImages.agent=registry.example.com/zke-agent:test
+          > /dev/null
       - name: Resolve chart and image versions
         if: github.event_name == 'push'
         id: version

@@ -26,6 +26,12 @@ const (
 	WorkloadNodeExporter     = observability.ComponentNodeExporter
 )
 
+// HistoricalDefaultAgentImage is the image the foundation migration seeded for
+// the Agent and Cluster Terminal. Published migrations cannot be edited, so the
+// Server replaces this exact value at startup when the deployment supplies its
+// own image. Any other image is an explicit choice and is left untouched.
+const HistoricalDefaultAgentImage = "ghcr.io/togettoyou/zke-agent:latest"
+
 // workloadLabels names each workload in a rejection the operator reads. The
 // form holds five images and twenty quantities, and a refusal that does not say
 // which one it means is a refusal they have to bisect.

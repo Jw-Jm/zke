@@ -101,6 +101,20 @@ func Run(ctx context.Context, cfg Config, logger *slog.Logger) error {
 		slog.Int("applied_count", len(migrationResult.AppliedVersions)),
 	)
 	platformSettingsStore := store.NewPlatformSettingsStore(database)
+	replacedWorkloadImages, err := reconcilePlatformWorkloadImages(
+		ctx,
+		platformSettingsStore,
+		cfg.WorkloadImages.Agent,
+		time.Now().UTC(),
+	)
+	if err != nil {
+		return err
+	}
+	if replacedWorkloadImages > 0 {
+		logger.Info("replaced the historical default platform workload image",
+			slog.Int64("workloads", replacedWorkloadImages),
+		)
+	}
 	publicHTTPURL, publicQUICAddress := cfg.AgentInstall.EffectiveEndpoint()
 	defaultEndpoint, err := platformSettingsStore.ReconcileDefaultEndpoint(ctx, store.ReconcileDefaultEndpointParams{
 		ReservedID: deploymentDefaultEndpointID, ReservedName: deploymentDefaultEndpointName,

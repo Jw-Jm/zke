@@ -230,7 +230,7 @@ export function AIModelSection() {
                   ? "尚未保存模型接入地址与模型名，暂时不能启用。填写下面的字段并保存后再打开。"
                   : settings.enabled && !settings.api_key_configured
                     ? "已启用，但还没有 API Key：默认接入地址需要凭证，在下面填写并保存后 AIOps 才能真正回答。"
-                    : "关闭后保留配置，并停止新的 AIOps 模型运行；未启用时桌面上不显示 AIOps 应用。"}
+                    : "关闭后保留配置，并停止新的 AIOps 模型运行；未启用时功能菜单中不显示 AIOps。"}
               </FieldHint>
             </div>
             <Switch

@@ -154,6 +154,19 @@ agent_install:
   public_http_url: ""
   public_quic_address: ""
 
+# Images the Server installs into connected Clusters. The Agent and the Cluster
+# Terminal share this image. Set it to the reference this deployment publishes;
+# there is no public registry default. Environment variable
+# ZKE_WORKLOAD_IMAGES_AGENT takes precedence over this value.
+#
+# A fresh database keeps the historical default rows from the published
+# migration until this is set. Server startup replaces only those known rows and
+# leaves any image an operator chose in Console alone; if the rows still carry
+# the historical default and this value is empty, startup fails and names this
+# setting instead of falling back to a public image.
+workload_images:
+  agent: ""
+
 # Reclaims rows whose purpose has ended. Each duration below is counted from the
 # moment the row finished -- a session expiring or being revoked, an enrollment
 # being consumed, revoked or lapsing, a credential being revoked or expiring --

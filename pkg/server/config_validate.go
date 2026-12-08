@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/togettoyou/zke/pkg/server/platformsettings"
 	"github.com/togettoyou/zke/pkg/shared/agentprotocol"
 )
 
@@ -65,6 +66,8 @@ const (
 	maxAIOpsRetries           = 20
 	maxAIOpsSummaryTokens     = 65_536
 	maxAIOpsToolResultChars   = 1_000_000
+	// The same bound the platform workload settings enforce.
+	maxWorkloadImageBytes = 512
 )
 
 // boundedDuration describes a duration that must be positive and capped.
@@ -124,6 +127,7 @@ func (cfg Config) Validate() error {
 		cfg.validateAuth,
 		cfg.validateAgentPKI,
 		cfg.validateAgentInstall,
+		cfg.validateWorkloadImages,
 		cfg.validateAgentEnrollment,
 		cfg.validateAgentListener,
 		cfg.validateHelm,
@@ -316,6 +320,30 @@ func (cfg Config) validateAgentInstall() error {
 	parsedPort, parseErr := strconv.Atoi(port)
 	if parseErr != nil || parsedPort < 1 || parsedPort > 65535 {
 		return errors.New("agent_install public QUIC address must contain a valid port")
+	}
+	return nil
+}
+
+// validateWorkloadImages accepts an empty value: an existing database may
+// already carry images chosen in Console. Startup requires the value only when
+// a built-in workload still carries the historical public default.
+func (cfg Config) validateWorkloadImages() error {
+	image := cfg.WorkloadImages.Agent
+	if image == "" {
+		return nil
+	}
+	if image != strings.TrimSpace(image) {
+		return errors.New("workload_images.agent must not contain surrounding whitespace")
+	}
+	if !platformsettings.ValidWorkloadImage(image) {
+		return fmt.Errorf(
+			"workload_images.agent must be a single image reference of at most %d bytes",
+			maxWorkloadImageBytes,
+		)
+	}
+	host, _, _ := strings.Cut(image, "/")
+	if strings.EqualFold(host, "ghcr.io") {
+		return errors.New("workload_images.agent must not use ghcr.io; set the Agent and Cluster Terminal image this deployment publishes")
 	}
 	return nil
 }

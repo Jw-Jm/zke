@@ -1,9 +1,9 @@
 import { create } from "zustand";
 
 /**
- * Whether AIOps may open applications on this desktop by itself.
+ * Whether AIOps may open applications in this workspace by itself.
  *
- * A preference rather than a permission: opening a window grants nothing, and
+ * A preference rather than a permission: opening a module grants nothing, and
  * the Server has already refused any intent whose view the operator may not
  * read. What this decides is who controls the screen — and that is the one part
  * of the arrangement a person can reasonably want back without giving up the

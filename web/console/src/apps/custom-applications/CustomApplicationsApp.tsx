@@ -99,7 +99,7 @@ export function CustomApplicationsApp({ openApp }: AppComponentProps) {
           ) : null}
           <SectionTitle
             title="项目应用"
-            description="这里的入口由项目统一配置；拥有该项目读取权限的用户都会在桌面上看到。"
+            description="这里的入口由项目统一配置；拥有该项目读取权限的用户都会在应用中心看到。"
           />
           {query.isPending ? <LoadingState label="正在加载自定义应用…" /> : null}
           {query.isError ? (
@@ -108,7 +108,7 @@ export function CustomApplicationsApp({ openApp }: AppComponentProps) {
           {query.data && query.data.applications.length === 0 ? (
             <EmptyState
               title="还没有自定义应用"
-              description="可将 Harbor、Grafana 等 HTTP(S) 系统配置成项目桌面应用。"
+              description="可将 Harbor、Grafana 等 HTTP(S) 系统配置成项目自定义应用。"
               action={
                 canManage ? (
                   <Button size="sm" variant="primary" onClick={() => setEditor({ mode: "create" })}>

@@ -238,6 +238,80 @@ WHERE singleton = true`))
 	return settings, nil
 }
 
+// ReplaceWorkloadImage rewrites only the rows that still carry FromImage.
+// Rows with any other image are deliberately untouched, so a deployment
+// upgrade cannot overwrite an operator's explicit choice.
+//
+// The workload rows and the settings revision move in one transaction. A
+// deployment restart is not an operator save, so the actor is cleared and the
+// revision still moves: a Console save based on the pre-restart revision is
+// refused rather than silently writing stale values back.
+func (store *PlatformSettingsStore) ReplaceWorkloadImage(
+	ctx context.Context,
+	input ReplaceWorkloadImageParams,
+) (int64, error) {
+	transaction, err := store.pool.Begin(ctx)
+	if err != nil {
+		return 0, fmt.Errorf("begin platform workload image replacement: %w", err)
+	}
+	defer func() { _ = transaction.Rollback(ctx) }()
+
+	// Take the same row first as UpdateSettings. Both transactions write the
+	// workload rows, so a fixed order prevents a rolling deployment and a
+	// concurrent Console save from waiting on each other.
+	var singleton bool
+	if err := transaction.QueryRow(ctx, `
+SELECT singleton
+FROM platform_settings
+WHERE singleton = true
+FOR UPDATE`).Scan(&singleton); err != nil {
+		return 0, fmt.Errorf("lock platform settings for workload image replacement: %w", err)
+	}
+
+	command, err := transaction.Exec(ctx, `
+UPDATE platform_workload_settings
+SET image = $1
+WHERE component = ANY($2::text[])
+  AND image = $3`, input.ToImage, input.Components, input.FromImage)
+	if err != nil {
+		return 0, fmt.Errorf("replace platform workload image: %w", err)
+	}
+	replaced := command.RowsAffected()
+	if replaced > 0 {
+		if _, err := transaction.Exec(ctx, `
+UPDATE platform_settings
+SET revision = revision + 1,
+    updated_by_user_id = NULL,
+    updated_at = $1
+WHERE singleton = true`, input.Now); err != nil {
+			return 0, fmt.Errorf("record platform workload image replacement: %w", err)
+		}
+	}
+	if err := transaction.Commit(ctx); err != nil {
+		return 0, fmt.Errorf("commit platform workload image replacement: %w", err)
+	}
+	return replaced, nil
+}
+
+// CountWorkloadImage reports how many named workloads still carry image. It is
+// the read a deployment without a replacement uses to decide whether it can
+// start without falling back to a public registry.
+func (store *PlatformSettingsStore) CountWorkloadImage(
+	ctx context.Context,
+	components []string,
+	image string,
+) (int64, error) {
+	var count int64
+	if err := store.pool.QueryRow(ctx, `
+SELECT count(*)
+FROM platform_workload_settings
+WHERE component = ANY($1::text[])
+  AND image = $2`, components, image).Scan(&count); err != nil {
+		return 0, fmt.Errorf("count platform workloads using image %q: %w", image, err)
+	}
+	return count, nil
+}
+
 func (store *PlatformSettingsStore) ReconcileDefaultEndpoint(
 	ctx context.Context,
 	input ReconcileDefaultEndpointParams,

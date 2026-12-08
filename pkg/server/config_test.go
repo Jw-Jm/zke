@@ -330,6 +330,7 @@ func TestLoadConfigEnvironmentOverrides(t *testing.T) {
 	t.Setenv("ZKE_POD_ACCESS_EXTERNAL_URL", "http://localhost:18081")
 	t.Setenv("ZKE_AGENT_INSTALL_PUBLIC_HTTP_URL", "https://zke.example.com")
 	t.Setenv("ZKE_AGENT_INSTALL_PUBLIC_QUIC_ADDRESS", "zke.example.com:8443")
+	t.Setenv("ZKE_WORKLOAD_IMAGES_AGENT", "registry.example.com/zke-agent:test")
 	t.Setenv("ZKE_OBSERVABILITY_METRICS_STORAGE_WRITE_URL", "http://vm.example.com:8428/api/v1/write")
 	t.Setenv("ZKE_OBSERVABILITY_METRICS_STORAGE_QUERY_URL", "http://vm.example.com:8428/prometheus")
 
@@ -345,6 +346,7 @@ func TestLoadConfigEnvironmentOverrides(t *testing.T) {
 		cfg.PodAccess.ExternalURL != "http://localhost:18081" ||
 		cfg.AgentInstall.PublicHTTPURL != "https://zke.example.com" ||
 		cfg.AgentInstall.PublicQUICAddress != "zke.example.com:8443" ||
+		cfg.WorkloadImages.Agent != "registry.example.com/zke-agent:test" ||
 		cfg.Observability.Metrics.StorageWriteURL != "http://vm.example.com:8428/api/v1/write" ||
 		cfg.Observability.Metrics.StorageQueryURL != "http://vm.example.com:8428/prometheus" {
 		t.Fatalf("environment overrides were not applied: %+v", cfg)
@@ -403,6 +405,36 @@ func TestAgentInstallEndpointMustBeConfiguredAsAPair(t *testing.T) {
 	config.AgentInstall.PublicHTTPURL = "https://zke.example.com"
 	if err := config.Validate(); err == nil {
 		t.Fatal("Validate() accepted an incomplete Agent install endpoint")
+	}
+}
+
+func TestWorkloadImagesValidation(t *testing.T) {
+	t.Parallel()
+
+	// Empty is accepted here: an existing database may already carry images
+	// chosen in Console. Startup requires the value only if a historical
+	// default row is still present.
+	if err := DefaultConfig().validateWorkloadImages(); err != nil {
+		t.Fatalf("an empty workload image should validate: %v", err)
+	}
+
+	valid := DefaultConfig()
+	valid.WorkloadImages.Agent = "registry.example.com/zke-agent:test"
+	if err := valid.validateWorkloadImages(); err != nil {
+		t.Fatalf("a valid workload image should validate: %v", err)
+	}
+
+	for _, image := range []string{
+		" registry.example.com/zke-agent:test",
+		"registry.example.com/zke-agent:test ",
+		"registry.example.com/zke agent",
+		"ghcr.io/togettoyou/zke-agent:latest",
+	} {
+		cfg := DefaultConfig()
+		cfg.WorkloadImages.Agent = image
+		if err := cfg.validateWorkloadImages(); err == nil {
+			t.Fatalf("invalid workload image %q was accepted", image)
+		}
 	}
 }
 

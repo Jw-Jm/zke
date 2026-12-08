@@ -30,16 +30,14 @@ import {
 } from "@/components/ui/select";
 import { useSubmissionKey } from "@/lib/use-submission-key";
 import { useScopeStore } from "@/scope/scope-store";
-import { useWindowStore } from "@/desktop/window-store";
+import { useWorkspaceStore } from "@/workspace/workspace-store";
 
 const NAV: AppNavItem[] = [{ id: "terminal", label: "终端", icon: SquareTerminal }];
 type ConnectionState = "idle" | "connecting" | "open" | "closed";
 
 export function TerminalApp({ windowId }: Pick<AppComponentProps, "windowId">) {
   const scope = useScopeStore((state) => state.scope);
-  const active = useWindowStore(
-    (state) => state.focusedId === windowId && state.windows[windowId]?.mode !== "minimized",
-  );
+  const active = useWorkspaceStore((state) => state.activeId === windowId);
   const clusters = useClusters(scope.projectId, { limit: 100, offset: 0, status: "active" });
   const online = (clusters.data?.clusters ?? []).filter(
     (item) => item.connection.status === "online",
@@ -206,7 +204,7 @@ function ClusterTerminalPanel({
   useEffect(
     () => () => {
       attemptRef.current += 1;
-      createAbortRef.current?.abort("terminal window closed");
+      createAbortRef.current?.abort("terminal module closed");
       createAbortRef.current = null;
       socketRef.current?.close(1000, "view closed");
     },
@@ -316,7 +314,7 @@ function ClusterTerminalPanel({
       {state === "connecting" ? (
         <Alert tone="info" className="mb-3">
           {
-            "正在创建终端 Pod，首次拉取镜像可能需要一些时间。可以切换或最小化窗口；关闭终端窗口将取消创建并清理临时资源。"
+            "正在创建终端 Pod，首次拉取镜像可能需要一些时间。可以切换到其他模块；切换项目或退出登录会取消创建并清理临时资源。"
           }
         </Alert>
       ) : null}

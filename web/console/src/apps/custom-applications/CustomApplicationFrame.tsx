@@ -34,7 +34,7 @@ export function CustomApplicationFrame({ manifest }: AppComponentProps) {
             <span className="flex items-start gap-2">
               <ShieldAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
               <span>
-                为避免同源页面访问 Console 会话，ZKE 不在窗口内嵌同源地址。请使用“新标签页打开”。
+                为避免同源页面访问 Console 会话，ZKE 不在工作区内嵌同源地址。请使用“新标签页打开”。
               </span>
             </span>
           </Alert>

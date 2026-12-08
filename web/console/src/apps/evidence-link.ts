@@ -1,15 +1,15 @@
 import type { AIViewIntent } from "@/api/types";
-import { useWindowStore } from "@/desktop/window-store";
 import { useScopeStore } from "@/scope/scope-store";
+import { useWorkspaceStore } from "@/workspace/workspace-store";
 
 /**
  * Opening the ZKE view that backs one piece of AIOps evidence.
  *
  * A conclusion is only checkable if the operator can get to the object it rests
- * on, and the application that shows that object is already on this desktop.
- * Evidence therefore opens a window here rather than a second browser tab: a
- * tab reloads the Console, loses every other window that was open and leaves
- * the operator to find their way back.
+ * on, and the application that shows that object is already in the workspace.
+ * Evidence therefore activates a module rather than opening a second browser
+ * tab: a tab reloads the Console, loses the open modules and leaves the operator
+ * to find their way back.
  *
  * The target travels through session storage because the two applications that
  * receive it read it when they mount, which is the same handoff a deep link
@@ -111,7 +111,7 @@ export function stashEvidenceTarget(input: {
 /**
  * Switches to the Project the evidence belongs to and opens its application.
  *
- * The window is restarted rather than merely focused: the target is read when
+ * The module is restarted rather than merely focused: the target is read when
  * the application mounts, and an application already open on another Cluster
  * would otherwise come forward showing something else entirely — which is worse
  * than not following the link, because it looks like it worked.
@@ -140,7 +140,7 @@ export function openEvidence(target: EvidenceTarget, options: { run?: boolean } 
       run: options.run,
     });
   }
-  useWindowStore.getState().openWindow(appId, { restart: true });
+  useWorkspaceStore.getState().openApp(appId, { restart: true });
 }
 
 /**

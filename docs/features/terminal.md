@@ -77,11 +77,11 @@ Bash Tab 补全。Agent Deployment 使用镜像默认入口运行 `zke-agent`；
 首次使用某个节点时可能需要拉取终端镜像。终端创建使用 `agent_listener.resource_request_timeout` 的独立请求预算
 （默认 2 分钟），不会被普通 API 的 10 秒操作超时或 Console 的 30 秒通用请求超时提前中断；Agent 等待 Pod
 进入 Running 的过程也以该请求预算为唯一上限。超时会返回 `504 timeout`，并清理本次创建的临时 Pod 与授权。
-确认创建后，等待状态显示在终端主界面而不是阻塞式弹窗中；切换 App、最小化窗口或显示桌面不会中断创建。
-关闭终端窗口会取消尚未完成的 HTTP 请求，取消信号继续传播到目标 Agent，并以独立清理上下文回收可能已经创建的
-Pod 与 RBAC，避免请求完成与窗口关闭同时发生时留下临时资源。
+确认创建后，等待状态显示在终端主界面而不是阻塞式弹窗中；切换模块不会中断创建。
+切换项目或清理工作区实例会取消尚未完成的 HTTP 请求，取消信号继续传播到目标 Agent，并以独立清理上下文回收可能已经创建的
+Pod 与 RBAC，避免请求完成与实例卸载同时发生时留下临时资源。
 连接建立后，Server 使用标准 WebSocket Ping/Pong 检查浏览器是否仍持有会话；该控制帧不进入容器，因此切换 App
-不会触发 2 分钟空闲回收。关闭窗口仍会关闭 WebSocket，并立即清理终端 Pod 与临时授权。
+不会触发 2 分钟空闲回收。切换项目或退出登录仍会卸载模块、关闭 WebSocket，并立即清理终端 Pod 与临时授权。
 
 统一镜像工作流为 Pull Request 只构建 `linux/amd64` 且不推送，用于验证 Dockerfile 仍可构建；合入 `main` 或推送
 Git Tag 时构建 `linux/amd64`、`linux/arm64` 两个平台并发布 `ghcr.io/togettoyou/zke-agent:latest` 或对应标签。

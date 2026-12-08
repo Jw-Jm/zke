@@ -42,7 +42,7 @@ services:
       - backend
 
   server:
-    image: ${ZKE_SERVER_IMAGE:-ghcr.io/togettoyou/zke-server:latest}
+    image: ${ZKE_SERVER_IMAGE:?Set ZKE_SERVER_IMAGE in deploy/docker/.env to the Server image your deployment publishes}
     restart: unless-stopped
     depends_on:
       postgres:
@@ -54,6 +54,9 @@ services:
       ZKE_POD_ACCESS_EXTERNAL_URL: ${ZKE_POD_ACCESS_EXTERNAL_URL:-http://127.0.0.1:8081}
       ZKE_AGENT_INSTALL_PUBLIC_HTTP_URL: ${ZKE_AGENT_INSTALL_PUBLIC_HTTP_URL:-}
       ZKE_AGENT_INSTALL_PUBLIC_QUIC_ADDRESS: ${ZKE_AGENT_INSTALL_PUBLIC_QUIC_ADDRESS:-}
+      # The image the Server installs as the Agent and the Cluster Terminal.
+      # Required: the product has no public registry default.
+      ZKE_WORKLOAD_IMAGES_AGENT: ${ZKE_WORKLOAD_IMAGES_AGENT:?Set ZKE_WORKLOAD_IMAGES_AGENT in deploy/docker/.env to the Agent and Cluster Terminal image your deployment publishes}
       # On, and pointed at the storage above. Setting this to false leaves that
       # container running but unused; remove the service too.
       ZKE_OBSERVABILITY_METRICS_ENABLED: ${ZKE_OBSERVABILITY_METRICS_ENABLED:-true}

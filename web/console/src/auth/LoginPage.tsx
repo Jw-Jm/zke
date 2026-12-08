@@ -3,8 +3,6 @@ import { Loader2, Moon, Sun } from "lucide-react";
 
 import { useLogin } from "@/api/queries/auth";
 import { errorMessage, errorRequestId, isApiError } from "@/api/errors";
-import { ZkeMark } from "@/components/brand/zke-mark";
-import { OpenSourceLink } from "@/components/common/open-source-link";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -96,56 +94,43 @@ export function LoginPage({ onAuthenticated }: { onAuthenticated: () => void }) 
        * reachable, and clipping it would lock the operator out of the product.
        */}
       <div className="relative z-10 h-full overflow-y-auto">
-        <div className="mx-auto grid min-h-full w-full max-w-[1440px] lg:grid-cols-[1.15fr_1fr]">
-          {/* Dropped entirely on narrow viewports: on a phone the form is the
-              only thing worth the height. */}
-          <section className="zke-rise hidden flex-col px-14 py-14 lg:flex xl:px-20">
-            <Brandmark />
-
+        <div className="mx-auto grid min-h-full w-full max-w-[1440px] md:grid-cols-[1.15fr_1fr]">
+          {/* Below `md` the grid collapses to one column and the drawing stacks
+              above the form, so the view keeps its left-hand diagram rather than
+              swapping in a second, thinner motif. */}
+          <section className="zke-rise flex flex-col px-6 pt-10 pb-2 md:px-8 md:py-12 lg:px-14 lg:py-14 xl:px-20">
             {/*
-             * Takes the rest of the column and centres the drawing in it, so
-             * the mark stays pinned to the corner without being positioned
-             * absolutely against the section's own padding.
-             *
-             * `pb-10` is the height of the brandmark row. Centring in what is
-             * left below the mark would put the drawing half that height lower
-             * than the form opposite it, which centres in the whole column;
-             * padding the bottom by the same amount cancels the offset, and the
-             * two optical centres land on one line.
+             * The drawing owns the column. There is no wordmark above it any
+             * more: the product name is on the form beside it, and a second
+             * brand block would only push the topology off the form's optical
+             * centre.
              */}
-            <div className="flex flex-1 items-center pb-10">
-              <div className="mx-auto w-full max-w-[460px]">
+            <div className="flex flex-1 items-center">
+              <div className="mx-auto w-full max-w-[420px] md:max-w-[460px]">
                 <Topology />
-                <p className="text-muted-foreground mt-10 text-center text-[13px] tracking-wide">
+                <p className="text-muted-foreground mt-10 hidden text-center text-[13px] tracking-wide md:block">
                   全局观察，按集群执行
                 </p>
               </div>
             </div>
           </section>
 
-          <section className="relative flex flex-col justify-center px-6 py-12 sm:px-12 lg:px-16 xl:px-24">
+          <section className="relative flex flex-col justify-center px-6 pt-6 pb-12 md:px-8 md:py-12 lg:px-16 xl:px-24">
             {/* The column rule. A hairline faded out at both ends reads as a
                 seam in one surface; a full-height border reads as the edge of a
                 box, and a change of colour reads as two surfaces. */}
             <div
               aria-hidden
-              className="via-border absolute inset-y-28 left-0 hidden w-px bg-linear-to-b from-transparent to-transparent lg:block"
+              className="via-border absolute inset-y-28 left-0 hidden w-px bg-linear-to-b from-transparent to-transparent md:block"
             />
 
             <div
               className="zke-rise mx-auto w-full max-w-[336px]"
               style={{ animationDelay: "80ms" }}
             >
-              <div className="lg:hidden">
-                <Brandmark />
-                <div className="mt-8 w-full max-w-[260px]">
-                  <TopologyCompact />
-                </div>
-              </div>
-
-              <header className="mt-9 lg:mt-0">
+              <header>
                 <h1 className="text-foreground text-[22px] leading-tight font-semibold">
-                  登录 ZKE 控制台
+                  登录云策控制台
                 </h1>
                 <p className="text-muted-foreground mt-1.5 text-[13px]">使用平台账号继续。</p>
               </header>
@@ -236,7 +221,6 @@ export function LoginPage({ onAuthenticated }: { onAuthenticated: () => void }) 
           control, not a step in signing in, so it belongs after the form in tab
           order — otherwise shift-tabbing off the username field lands on it. */}
       <div className="absolute top-5 right-5 z-20 flex items-center gap-1">
-        <OpenSourceLink size="icon" className="text-subtle-foreground" />
         <Button
           variant="ghost"
           size="icon"
@@ -287,7 +271,7 @@ function Topology() {
       viewBox="0 0 360 244"
       fill="none"
       role="img"
-      aria-label="一个 ZKE Server 位于顶端，三个 Kubernetes 集群各部署一个 Agent，由 Agent 主动向上连接 Server"
+      aria-label="一个 YUNCE Server 位于顶端，三个 Kubernetes 集群各部署一个 Agent，由 Agent 主动向上连接 Server"
       className="w-full"
     >
       <defs>
@@ -343,7 +327,7 @@ function Topology() {
         fontSize="11"
         fill="var(--muted-foreground)"
       >
-        ZKE Server
+        YUNCE Server
       </text>
 
       {NODES.map((node) => (
@@ -394,100 +378,5 @@ function Topology() {
         </g>
       ))}
     </svg>
-  );
-}
-
-/**
- * The narrow-viewport motif.
- *
- * The full drawing cannot simply be scaled down to fit a phone: its labels are
- * sized for a 360-unit canvas and would land near six pixels. So the same idea
- * is restated at a scale that works — one link laid flat, the three parts named
- * once each. The product still says what it is on a phone, and the form keeps
- * the height it needs.
- */
-function TopologyCompact() {
-  return (
-    <svg
-      viewBox="0 0 220 76"
-      fill="none"
-      role="img"
-      aria-label="集群中的 Agent 主动连接 ZKE Server"
-      className="w-full"
-    >
-      <path d="M26 32H186" stroke="var(--auth-line)" strokeWidth="1" />
-      <path
-        d="M26 32H186"
-        pathLength={100}
-        stroke="var(--primary)"
-        strokeWidth="1.5"
-        strokeLinecap="round"
-        strokeDasharray="8 92"
-        strokeDashoffset={8}
-        className="zke-auth-flow"
-      />
-
-      <circle
-        cx="26"
-        cy="32"
-        r="6"
-        fill="var(--auth-node)"
-        stroke="var(--auth-line-strong)"
-        strokeWidth="1"
-      />
-      <circle
-        cx="110"
-        cy="32"
-        r="4.5"
-        fill="var(--auth-node)"
-        stroke="var(--auth-line-strong)"
-        strokeWidth="1"
-      />
-
-      <circle cx="186" cy="32" r="17" stroke="var(--auth-line-soft)" strokeWidth="1" />
-      <circle
-        cx="186"
-        cy="32"
-        r="10"
-        fill="var(--auth-node)"
-        stroke="var(--auth-line-strong)"
-        strokeWidth="1"
-      />
-      <circle cx="186" cy="32" r="3.5" fill="var(--primary)" />
-
-      {[
-        { x: 26, label: "Cluster" },
-        { x: 110, label: "Agent" },
-        { x: 186, label: "ZKE Server" },
-      ].map((item) => (
-        <text
-          key={item.label}
-          x={item.x}
-          y="62"
-          textAnchor="middle"
-          dominantBaseline="middle"
-          fontSize="9"
-          fill="var(--subtle-foreground)"
-        >
-          {item.label}
-        </text>
-      ))}
-    </svg>
-  );
-}
-
-function Brandmark() {
-  return (
-    <div className="flex items-center gap-3">
-      <ZkeMark className="size-10 rounded-[13px]" />
-      <span className="min-w-0">
-        <span className="text-foreground block text-sm leading-tight font-semibold">
-          ZKE Console
-        </span>
-        <span className="text-subtle-foreground block text-[11px] leading-tight tracking-wide">
-          Z Kubernetes Engine
-        </span>
-      </span>
-    </div>
   );
 }

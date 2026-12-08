@@ -9,7 +9,7 @@ ZKE Server 当前只支持单副本部署。
 - [x] 首个管理员引导、本地登录、Session、CSRF、账户与密码生命周期
 - [x] 固定权限词表、内置与自定义角色、Global/Tenant/Project RoleBinding 和提权防护
 - [x] Tenant、Project、Cluster 生命周期与权限定域审计
-- [x] Project 自定义应用：名称、说明、Logo、URL、统一桌面入口与独立的 `application.manage` 管理边界
+- [x] Project 自定义应用：名称、说明、Logo、URL、统一工作区入口与独立的 `application.manage` 管理边界
 - [x] Cluster Enrollment、一次性 Token、安装 Manifest、撤销和重新接入
 - [x] Agent identity Secret、QUIC/mTLS、心跳、重连和客户端证书续期
 - [x] Managed Agent PKI、Cluster 状态 SSE、OpenAPI 3.1 与管理 Console
@@ -70,7 +70,7 @@ AIOps 是运行在 ZKE 云端的 Codex 式运维 App：它跟随 Console 当前 
 对话、后台任务与轨迹。它计划在用户授权范围内读写该集群资源、查询指标与日志、执行受控 Cluster Terminal 命令、
 部署和分析应用；每次操作仍由会话 Cluster 的 Agent 定域执行，不考虑跨 Cluster 会话。
 
-已落地模型端点配置、跟随桌面 Tenant/Project 并按 Cluster 工作区隔离的会话与轨迹存储、后台运行时、模型自主
+已落地模型端点配置、跟随 Console 当前 Tenant/Project 并按 Cluster 工作区隔离的会话与轨迹存储、后台运行时、模型自主
 工具循环与读取工具目录、敏感工具审批等待、流式输出，以及使用对话/轨迹 Tab 的 AIOps App。受控资源写入已支持
 Deployment/StatefulSet 副本数伸缩、工作负载回滚，以及多文档 Manifest 的 DryRun、差异、Apply 与 Delete。
 Helm 也已接入：Chart 仓库目录与 Chart 内容的读取，Release 的清单、历史与详情，以及安装、升级、回滚、卸载的预检与受控提交。

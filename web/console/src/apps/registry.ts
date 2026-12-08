@@ -158,7 +158,7 @@ export const APP_MANIFESTS: AppManifest[] = [
   {
     id: "settings",
     title: "系统设置",
-    description: "当前身份、权限能力、密码与桌面偏好",
+    description: "当前身份、权限能力、密码与工作区偏好",
     icon: Settings,
     accent: "settings",
     requiredPermissions: [],

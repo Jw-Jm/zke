@@ -4,6 +4,8 @@ import { Check, ChevronDown } from "lucide-react";
 
 import { cn } from "@/lib/cn";
 
+import { usePortalContainer } from "./portal";
+
 export const Select = SelectPrimitive.Root;
 export const SelectValue = SelectPrimitive.Value;
 export const SelectGroup = SelectPrimitive.Group;
@@ -44,8 +46,9 @@ export function SelectContent({
   position = "popper",
   ...props
 }: React.ComponentProps<typeof SelectPrimitive.Content>) {
+  const container = usePortalContainer();
   return (
-    <SelectPrimitive.Portal>
+    <SelectPrimitive.Portal container={container}>
       <SelectPrimitive.Content
         position={position}
         className={cn(

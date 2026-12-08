@@ -1,7 +1,5 @@
 <div align="center">
 
-<img src="web/console/public/favicon.svg" width="72" alt="ZKE" />
-
 # ZKE
 
 **AI 原生的 Kubernetes 云操作环境**
@@ -15,9 +13,9 @@
 
 </div>
 
-ZKE（Z Kubernetes Engine）是一个 AI 原生的 Kubernetes 云操作环境，把分散在数据中心、私有云、公有云和边缘的 Kubernetes 集群，收敛成一个可以直接操作的云环境：Agent 从每个集群主动向 Server 建立 QUIC/mTLS 出向连接，Console 用桌面、窗口和 Dock 组织能力，AIOps 作为常驻其中的运维 Agent，与人共用同一套权限、同一条通道和同一份审计。
+ZKE（Z Kubernetes Engine）是一个 AI 原生的 Kubernetes 云操作环境，把分散在数据中心、私有云、公有云和边缘的 Kubernetes 集群，收敛成一个可以直接操作的云环境：Agent 从每个集群主动向 Server 建立 QUIC/mTLS 出向连接，Console 用顶部全局栏、分组菜单和单一工作区组织能力，AIOps 作为常驻其中的运维 Agent，与人共用同一套权限、同一条通道和同一份审计。
 
-ZKE Console 采用了一套运行在浏览器中的桌面式交互界面。集群接入管理、组织与资源、访问与审计、容器服务、Helm 应用、项目自定义应用、终端和 AIOps 都以独立应用存在。用户可以从桌面或 Dock 打开应用，在窗口之间切换、最小化、最大化，并保存自己的桌面布局和工作作用域。这种设计并不只是视觉模仿。多集群运维很少是一条从上到下的单页面流程。排查一个异常工作负载时，操作者可能同时需要资源详情、事件、Pod 日志和终端。多窗口让这些上下文保留在同一个工作空间中，最小化终端窗口也不会被当成关闭会话。
+ZKE Console 采用「顶部全局栏、左侧分组菜单、右侧单一工作区」的布局。集群接入管理、组织与资源、访问与审计、容器服务、Helm 应用、项目自定义应用、监控、终端和 AIOps 都以独立模块存在。切换模块时，已打开的终端、筛选、草稿和外部应用保持挂载，未显示的模块暂停按可见性发起的轮询；用户也可以保存自己的作用域与最近模块。这种组织方式并不只是视觉模仿。多集群运维很少是一条从上到下的单页面流程。排查一个异常工作负载时，操作者可能同时需要资源详情、事件、Pod 日志和终端，保留这些上下文能避免反复重建会话。
 
 https://github.com/user-attachments/assets/f06f2229-48c2-4911-8e72-8cf60975d28f
 
@@ -28,7 +26,7 @@ https://github.com/user-attachments/assets/f06f2229-48c2-4911-8e72-8cf60975d28f
 | 硬件 | 你已有的 Kubernetes 集群，分布在数据中心、私有云、公有云和边缘 |
 | 内核与驱动 | ZKE Server 加每个集群里的 Agent；Server 不直连任何集群的 Kubernetes API Server |
 | 系统调用 | 携带明确 Cluster、Namespace 与资源身份的具名操作，逐次判权并写入审计 |
-| 桌面与窗口 | Console 的窗口、Dock 与多应用并行工作区 |
+| 全局栏与工作区 | Console 的顶部全局栏、分组菜单与单一应用工作区 |
 | 应用 | 集群接入、组织与资源、容器服务、Helm 应用、终端、监控、访问与审计、平台配置、AIOps |
 | Shell | Cluster Terminal 与 Pod 终端，按当前用户权限投影 Kubernetes RBAC |
 | 用户与权限 | Tenant、Project、RBAC 三层作用域与细粒度操作权限 |
@@ -43,13 +41,13 @@ https://github.com/user-attachments/assets/f06f2229-48c2-4911-8e72-8cf60975d28f
 
 - **共用一套权限。** 模型不持有 kubeconfig，也不直连 Kubernetes API Server；每次工具调用重新校验发起用户当时的
   RBAC，上限永远是发起人自己的权限，审批模式只决定谁来确认。
-- **共用一条通路。** 每次读写都由会话固定 Cluster 的 Agent 定域执行，和你在桌面上点出来的是同一套判权与审计。
+- **共用一条通路。** 每次读写都由会话固定 Cluster 的 Agent 定域执行，和你在工作区里点出来的是同一套判权与审计。
   工具目录由 Server 维护，模型不能安装或定义新工具。
 - **先预演再提交。** 伸缩、回滚与 Manifest Apply/Delete 先做服务端 DryRun 并给出有界差异，提交只认预检返回的
   `preview_id`，批准后重验权限、重跑 DryRun，幂等键防重复写入。
 - **每一步留痕。** 模型调用、工具参数与返回、授权判断、审批与压缩写入 append-only 轨迹，可筛选、回放和导出；
-  结论里的每条证据都能在当前桌面打开对应窗口并定位到那个对象或那张图。
-- **是 Dock 上的一个 App。** 关掉应用窗口任务会继续跑，重开从上次位置接着继续。
+  结论里的每条证据都能在当前工作区打开对应模块并定位到那个对象或那张图。
+- **切换模块不丢工作现场。** 离开模块时任务和会话继续运行，返回时从原来的位置接着继续。
 
 | AIOps 对话 | AIOps 轨迹 |
 | --- | --- |
@@ -63,8 +61,7 @@ https://github.com/user-attachments/assets/f06f2229-48c2-4911-8e72-8cf60975d28f
   Kubernetes API Server 入口，适合具有独立网络边界的数据中心、私有云、混合云和边缘集群。
 - **多集群视图容易点错对象？** 全局视图只负责观察，所有查询和操作都携带明确的 Cluster、Namespace 与资源身份，
   执行始终定域到目标集群。
-- **在多个终端和面板之间反复切换？** 集群管理、容器服务、Helm 应用、终端、监控与 AIOps 以窗口和 Dock 组织，可以在同一
-  个工作空间里并行打开。
+- **在多个终端和面板之间反复切换？** 集群管理、容器服务、Helm 应用、终端、监控与 AIOps 归入同一套分组菜单和工作区，切换时保留已打开的会话与本地状态。
 - **不敢把变更权限放给一线，更不敢放给模型？** Tenant、Project 和 RBAC 限定范围，DryRun 差异、二次确认、幂等
   保护与审计日志覆盖敏感操作；模型走同一套约束。
 
@@ -89,7 +86,8 @@ https://github.com/user-attachments/assets/f06f2229-48c2-4911-8e72-8cf60975d28f
 ## 快速开始
 
 ZKE Server 是单个二进制，内置 Console 静态资源，依赖 PostgreSQL、一个持久目录，以及启用多集群指标时的
-VictoriaMetrics。把三者打包在一起的 `zke-server-all` 镜像可以一条命令启动，无需任何前置准备：
+VictoriaMetrics。镜像由部署方自行构建或同步到可拉取的仓库，仓库不提供公共镜像默认地址。准备好 Server 一体镜像
+和 Agent/集群终端镜像后，可以一条命令启动：
 
 ```bash
 docker run -d --name zke \
@@ -97,8 +95,12 @@ docker run -d --name zke \
   -v zke-data:/data \
   -v zke-postgresql-data:/var/lib/postgresql/data \
   -v zke-metrics-data:/var/lib/victoria-metrics \
-  ghcr.io/togettoyou/zke-server-all:latest
+  -e ZKE_WORKLOAD_IMAGES_AGENT='<your-registry>/zke-agent:<tag>' \
+  <your-registry>/zke-server-all:<tag>
 ```
+
+把两个镜像地址换成本部署已构建或已同步的引用；Agent/集群终端镜像必须显式传入，否则新数据库启动时会报配置错误。
+本机 OrbStack 构建时也可以直接使用本地标签。完整的镜像准备、端口、数据卷与配置说明见[部署指南](docs/deployment.md)。
 
 启动后打开 <http://127.0.0.1:8080>，Console 会引导设置第一个全局管理员的用户名和密码。
 
@@ -110,7 +112,7 @@ docker run -d --name zke \
 > 用 `-e ZKE_OBSERVABILITY_METRICS_ENABLED=false` 关闭。
 >
 > **AIOps：** 在「平台配置 → AI 模型」中填写 OpenAI Responses 或 Chat Completions 兼容端点并启用，再把
-> `ai.run` 授予需要的角色。未启用时桌面不显示 AIOps。
+> `ai.run` 授予需要的角色。未启用时功能菜单不显示 AIOps。
 
 ### 接入第一个集群
 
@@ -134,7 +136,7 @@ Docker Compose、Helm 等其他部署方式，以及完整的配置、升级与�
 | 诊断与回滚 | 工作负载诊断、关联对象分析、版本回滚 |
 | 原生资源 | Discovery、CRD 资源浏览、YAML 编辑、多文档清单应用与删除 |
 | Helm 应用 | 平台级 Chart 仓库目录、Chart 检索、values 编辑、提交前渲染预览与差异、安装、升级、回滚与卸载（渲染与写入由目标集群的 Agent 用 Helm 引擎执行） |
-| 自定义应用 | 持有 `application.manage` 的用户配置名称、说明、Logo 与 HTTP(S) URL；拥有该 Project 读取权限的用户在统一桌面、窗口和 Dock 中使用 |
+| 自定义应用 | 持有 `application.manage` 的用户配置名称、说明、Logo 与 HTTP(S) URL；拥有该 Project 读取权限的用户在统一工作区中打开，工作区顶部提供新标签页入口 |
 | 多集群指标 | 集群内三组件一体采集、经 Agent 回传、六个维度的用量与利用率、申请与限制、CPU 限流、节点磁盘与网络、持久卷、容器状态原因、每集群摄取预算（默认启用）；预置面板之外可自己书写 MetricsQL 表达式，目标集群由 Server 强制注入每一个选择器 |
 | 权限模型 | Tenant、Project、RBAC 与细粒度操作权限 |
 | 安全与审计 | 敏感操作确认、DryRun 差异、并发身份保护、审计日志 |

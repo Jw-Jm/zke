@@ -148,6 +148,90 @@ func TestPlatformSettingsUpdateIsPartialAndBumpsOneRevision(t *testing.T) {
 	}
 }
 
+// Replacing the historical public image must not rewrite an image an operator
+// chose, must be idempotent, and must move the revision so a stale Console save
+// is refused.
+func TestPlatformWorkloadImageReplacementIsIdempotentAndKeepsCustomImages(t *testing.T) {
+	databaseURL := requireAuthTestDatabaseURL(t)
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+
+	pool := openIsolatedDatabase(t, ctx, databaseURL)
+	applyMigrations(t, ctx, pool)
+	settingsStore := store.NewPlatformSettingsStore(pool)
+	now := time.Now().UTC().Truncate(time.Microsecond)
+
+	if _, err := settingsStore.UpdateSettings(ctx, store.UpdatePlatformSettingsParams{
+		Workloads: map[string]store.WorkloadSettings{
+			"agent": {
+				Image: "registry.example.com/custom-agent:v1", ImagePullPolicy: "IfNotPresent",
+				CPURequest: "50m", MemoryRequest: "128Mi", MemoryLimit: "512Mi",
+			},
+		},
+		ExpectedRevision: 1, ActorUserID: testActorUserID, Now: now,
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	components := []string{"agent", "cluster-terminal"}
+	replaced, err := settingsStore.ReplaceWorkloadImage(ctx, store.ReplaceWorkloadImageParams{
+		Components: components,
+		FromImage:  "ghcr.io/togettoyou/zke-agent:latest",
+		ToImage:    "registry.example.com/zke-agent:v2",
+		Now:        now.Add(time.Minute),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if replaced != 1 {
+		t.Fatalf("replaced = %d, want only the untouched default row", replaced)
+	}
+	settings, err := settingsStore.GetSettings(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if settings.Workloads["agent"].Image != "registry.example.com/custom-agent:v1" {
+		t.Fatalf("custom Agent image was overwritten: %+v", settings.Workloads["agent"])
+	}
+	if settings.Workloads["cluster-terminal"].Image != "registry.example.com/zke-agent:v2" {
+		t.Fatalf("cluster terminal image = %q", settings.Workloads["cluster-terminal"].Image)
+	}
+	if settings.Revision != 3 {
+		t.Fatalf("revision = %d, want 3", settings.Revision)
+	}
+
+	replaced, err = settingsStore.ReplaceWorkloadImage(ctx, store.ReplaceWorkloadImageParams{
+		Components: components,
+		FromImage:  "ghcr.io/togettoyou/zke-agent:latest",
+		ToImage:    "registry.example.com/zke-agent:v3",
+		Now:        now.Add(2 * time.Minute),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	settingsAgain, err := settingsStore.GetSettings(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if replaced != 0 || settingsAgain.Revision != settings.Revision {
+		t.Fatalf("repeated replacement = %d, revision %d -> %d",
+			replaced, settings.Revision, settingsAgain.Revision)
+	}
+	if settingsAgain.Workloads["cluster-terminal"].Image != "registry.example.com/zke-agent:v2" {
+		t.Fatalf("repeated replacement rewrote the image: %+v", settingsAgain.Workloads["cluster-terminal"])
+	}
+
+	remaining, err := settingsStore.CountWorkloadImage(
+		ctx, components, "ghcr.io/togettoyou/zke-agent:latest",
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if remaining != 0 {
+		t.Fatalf("remaining historical default rows = %d, want 0", remaining)
+	}
+}
+
 func TestPlatformDefaultEndpointReconciliationIsIdempotent(t *testing.T) {
 	databaseURL := requireAuthTestDatabaseURL(t)
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)

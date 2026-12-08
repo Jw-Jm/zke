@@ -8,9 +8,10 @@ export type AppAvailability =
 
 /**
  * Applications read the selected Project from `useScopeStore` rather than
- * receiving it here: there is one Console-wide Project, not one per window.
+ * receiving it here: there is one Console-wide Project, not one per module.
  */
 export type AppComponentProps = {
+  /** Identity of this mounted module, used for visibility and remounting. */
   windowId: string;
   manifest: AppManifest;
   openApp: (appId: string, options?: { title?: string }) => void;
@@ -60,7 +61,7 @@ export type AppManifest = {
    * Server guards these routes with `RequireGlobalAdministrator`, and the
    * Server reserves that role to the people who already hold it — a custom role
    * carrying every permission is still not a global administrator. Gating by
-   * permission would put an application on the desktop whose every request the
+   * permission would put an application in the menu whose every request the
    * Server refuses.
    */
   requiresGlobalAdmin?: boolean;
@@ -69,8 +70,8 @@ export type AppManifest = {
    *
    * Distinct from `requiredPermissions`, which is about the person: this is
    * about whether the platform has anything behind the icon at all. An
-   * application the administrator has not configured is left off the desktop
-   * rather than opened onto a window that can only report its own absence.
+   * application the administrator has not configured is left out of the menu
+   * rather than opened onto a panel that can only report its own absence.
    */
   requiresPlatformFeature?: "aiops";
   availability: AppAvailability;

@@ -28,6 +28,7 @@ type Config struct {
 	Auth            AuthConfig            `yaml:"auth"`
 	AgentPKI        AgentPKIConfig        `yaml:"agent_pki"`
 	AgentInstall    AgentInstallConfig    `yaml:"agent_install"`
+	WorkloadImages  WorkloadImagesConfig  `yaml:"workload_images"`
 	AgentEnrollment AgentEnrollmentConfig `yaml:"agent_enrollment"`
 	AgentListener   AgentListenerConfig   `yaml:"agent_listener"`
 	Helm            HelmConfig            `yaml:"helm"`
@@ -258,6 +259,18 @@ func (config AgentInstallConfig) EffectiveEndpoint() (string, string) {
 		return "http://127.0.0.1:8080", "127.0.0.1:8443"
 	}
 	return config.PublicHTTPURL, config.PublicQUICAddress
+}
+
+// WorkloadImagesConfig names the images the Server installs into connected
+// Clusters. They are deployment configuration rather than platform settings
+// because a fresh database is seeded before an operator can open the Console.
+//
+// Agent is also the Cluster Terminal image: the terminal is the Agent image
+// running kubectl and a shell. A deployment that wants different images can
+// change the Cluster Terminal later in Console; this value only replaces the
+// historical public default and never overwrites an explicitly chosen image.
+type WorkloadImagesConfig struct {
+	Agent string `yaml:"agent"`
 }
 
 type HTTPConfig struct {
@@ -646,6 +659,7 @@ func applyEnvironmentOverrides(cfg *Config) error {
 		{"ZKE_POD_ACCESS_EXTERNAL_URL", &cfg.PodAccess.ExternalURL},
 		{"ZKE_AGENT_INSTALL_PUBLIC_HTTP_URL", &cfg.AgentInstall.PublicHTTPURL},
 		{"ZKE_AGENT_INSTALL_PUBLIC_QUIC_ADDRESS", &cfg.AgentInstall.PublicQUICAddress},
+		{"ZKE_WORKLOAD_IMAGES_AGENT", &cfg.WorkloadImages.Agent},
 		// The metrics storage lives outside ZKE and differs per deployment, so
 		// it belongs with the other addresses here. Without these three, the
 		// only way to point a container at real storage — or to turn metrics

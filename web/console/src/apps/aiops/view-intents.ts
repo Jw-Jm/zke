@@ -3,8 +3,9 @@ import { create } from "zustand";
 
 import type { AITrajectoryEntry } from "@/api/types";
 import { openConsoleView } from "@/apps/evidence-link";
+import { hasOpenModalDialog } from "@/components/ui/dialog";
 import { useAgentOpenStore } from "@/desktop/agent-open-store";
-import { useWindowStore } from "@/desktop/window-store";
+import { useWorkspaceStore } from "@/workspace/workspace-store";
 
 /**
  * Which view intents this desktop actually followed, by session and sequence.
@@ -53,9 +54,9 @@ const NONE: readonly number[] = [];
  * 1. The intent arrived while this session was on screen. Everything already in
  *    the trail when the view mounted is history, including a turn that ran to
  *    completion while the window was closed.
- * 2. The operator is actually here — the browser tab is visible and the AIOps
- *    window is not minimized. Somebody who parked a long investigation and went
- *    to work in another window has not agreed to have that window covered.
+ * 2. The operator is actually here — the browser tab is visible and AIOps is
+ *    the module on screen. Somebody who parked a long investigation and went
+ *    to work in another module has not agreed to have that screen covered.
  * 3. Once per turn. The Server enforces the same bound, so a run cannot walk
  *    the operator through four applications; this is the half that holds even if
  *    a future Server allows more.
@@ -84,7 +85,7 @@ export function useViewIntents(
   loaded: boolean,
 ): readonly number[] {
   const autoOpen = useAgentOpenStore((state) => state.autoOpen);
-  const minimized = useWindowStore((state) => state.windows[windowId]?.mode === "minimized");
+  const inactive = useWorkspaceStore((state) => state.activeId !== windowId);
   const markFollowed = useFollowedViews((state) => state.markFollowed);
   const followed = useFollowedViews((state) => state.bySession[sessionId]);
   // Which intents this view has already decided about, so a re-render or a
@@ -110,13 +111,16 @@ export function useViewIntents(
       // Settled either way: an intent the operator did not see happen must not
       // open later, when they have moved on to something else entirely.
       settled.current.add(entry.sequence);
-      if (!autoOpen || minimized || document.visibilityState !== "visible") continue;
+      if (!autoOpen || inactive || document.visibilityState !== "visible") continue;
+      // A confirmation on screen is a question the operator is answering; the
+      // view stays on its card until they choose to follow it themselves.
+      if (hasOpenModalDialog()) continue;
       if (openedTurn.current === entry.turn) continue;
       openedTurn.current = entry.turn;
       openConsoleView(view);
       markFollowed(sessionId, entry.sequence);
     }
-  }, [autoOpen, entries, loaded, markFollowed, minimized, sessionId]);
+  }, [autoOpen, entries, inactive, loaded, markFollowed, sessionId]);
 
   return followed ?? NONE;
 }

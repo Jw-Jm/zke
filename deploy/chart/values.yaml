@@ -5,9 +5,17 @@ clusterDomain: cluster.local
 server:
   replicaCount: 1
   image:
-    repository: ghcr.io/togettoyou/zke-server
+    # Required. Set this to the Server image your deployment publishes and can
+    # pull. There is no built-in registry default, and rendering fails while it
+    # is empty.
+    repository: ""
     tag: ""
     pullPolicy: IfNotPresent
+  workloadImages:
+    # Required. The image the Server installs as the Agent and the Cluster
+    # Terminal. Use the full image reference, including the tag. There is no
+    # built-in registry default, and rendering fails while it is empty.
+    agent: ""
   service:
     type: ClusterIP
     annotations: {}

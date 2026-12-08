@@ -872,7 +872,11 @@ function EnrollmentSection({ scope }: { scope: ScopeSelection }) {
       </div>
 
       <Dialog open={createOpen} onOpenChange={setCreateOpen}>
-        <DialogContent aria-describedby={undefined}>
+        {/* Wider than the default 520px: the selected endpoint label carries a
+            full Service DNS name and it was cut off on the right. Same form as
+            the credential dialog below, shorter because this one has no code
+            block. */}
+        <DialogContent className="w-[min(640px,calc(100vw-2rem))]" aria-describedby={undefined}>
           <DialogHeader>
             <DialogTitle>创建接入凭证</DialogTitle>
           </DialogHeader>

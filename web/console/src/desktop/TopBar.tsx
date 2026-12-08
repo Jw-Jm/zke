@@ -1,8 +1,18 @@
-import { CircleDot, LayoutGrid, LogOut, Moon, Settings, Sun, Tag, UserRound } from "lucide-react";
+import type { Ref } from "react";
+import {
+  CircleDot,
+  LayoutPanelLeft,
+  LogOut,
+  Menu,
+  Moon,
+  Settings,
+  Sun,
+  Tag,
+  UserRound,
+} from "lucide-react";
 
 import type { StreamState } from "@/api/events";
-import { ZkeMark } from "@/components/brand/zke-mark";
-import { OpenSourceLink } from "@/components/common/open-source-link";
+import { useSessionContext } from "@/auth/session-context";
 import { StatusDot } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -14,7 +24,6 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { HintTooltip } from "@/components/ui/tooltip";
-import { useSessionContext } from "@/auth/session-context";
 import { cn } from "@/lib/cn";
 import { formatRelative } from "@/lib/time";
 import { ScopeSelector } from "@/scope/ScopeSelector";
@@ -31,18 +40,32 @@ const STREAM_LABELS: Record<
   closed: { label: "未连接", tone: "neutral" },
 };
 
+/**
+ * The global bar sits above every module for the whole session.
+ *
+ * It carries the two pieces of context that outlive a module — which Project is
+ * being worked in, and whether the Cluster stream is live — plus the two
+ * preferences that belong to the person rather than to a page. The old
+ * wordmark, repository link and window controls are gone: the shell no longer
+ * has floating windows to manage here.
+ */
 export function TopBar({
   streamState,
   lastEventAt,
+  menuOpen,
+  menuButtonRef,
+  onOpenMenu,
   onOpenApp,
-  onResetDesktop,
+  onResetWorkspace,
   className,
 }: {
   streamState: StreamState;
   lastEventAt: Date | null;
+  menuOpen: boolean;
+  menuButtonRef?: Ref<HTMLButtonElement>;
+  onOpenMenu: () => void;
   onOpenApp: (appId: string) => void;
-  onResetDesktop: () => void;
-  /** Lets the desktop slide the bar off screen while a window is full screen. */
+  onResetWorkspace: () => void;
   className?: string;
 }) {
   const { session, logout, logoutPending } = useSessionContext();
@@ -56,32 +79,26 @@ export function TopBar({
   return (
     <header
       className={cn(
-        // Sits at the very back: windows dragged upwards pass over it. Its own
-        // popovers and menus are portalled, so they still open above windows.
-        //
-        // The bar names nothing and frames nothing. No wordmark beside the mark,
-        // no rule between the mark and the scope, no "项目" caption in front of a
-        // control that already says which Project it holds: a bar that keeps
-        // announcing itself is the opposite of an immersive one.
-        "absolute inset-x-0 top-0 z-0 flex h-10 items-center gap-1.5 px-2.5",
+        "border-border bg-surface flex h-14 shrink-0 items-center gap-2 border-b px-3",
         className,
       )}
     >
-      {/* The glass is its own layer and reaches past the bar, so the blur has
-          room to fall off below the content instead of ending at its edge. */}
-      <div
-        aria-hidden
-        className="zke-topbar pointer-events-none absolute inset-x-0 top-0 -z-10 h-16"
-      />
-
-      <ZkeMark className="size-6 rounded-[8px]" />
+      <Button
+        ref={menuButtonRef}
+        variant="ghost"
+        size="icon-sm"
+        className="min-[600px]:hidden"
+        onClick={onOpenMenu}
+        aria-label="打开功能菜单"
+        aria-haspopup="dialog"
+        aria-expanded={menuOpen}
+      >
+        <Menu />
+      </Button>
 
       <ScopeSelector scope={scope} onChange={setScope} />
 
-      <div className="flex flex-1 items-center justify-end gap-1">
-        {/* Ambient status, so it is drawn as ambient: a dot and a quiet word.
-            The pill it used to wear gave a thing that changes on its own the
-            same weight as the controls beside it. */}
+      <div className="flex min-w-0 flex-1 items-center justify-end gap-1">
         <HintTooltip
           label={
             lastEventAt
@@ -89,15 +106,11 @@ export function TopBar({
               : `集群状态事件流：${stream.label}`
           }
         >
-          {/* A step up from `subtle`: the bar no longer lifts the ground under
-              it, so the faintest ink in it now stands on the wallpaper itself. */}
           <span className="text-muted-foreground mr-1 hidden items-center gap-1.5 text-[11px] sm:inline-flex">
             <StatusDot tone={stream.tone} />
             {stream.label}
           </span>
         </HintTooltip>
-
-        <OpenSourceLink />
 
         <Button
           size="icon-sm"
@@ -129,25 +142,14 @@ export function TopBar({
               <Settings />
               系统设置与改密
             </DropdownMenuItem>
-            <DropdownMenuItem onSelect={onResetDesktop}>
-              <LayoutGrid />
-              重置桌面布局
+            <DropdownMenuItem onSelect={onResetWorkspace}>
+              <LayoutPanelLeft />
+              重置工作区偏好
             </DropdownMenuItem>
             <DropdownMenuItem disabled>
               <CircleDot />
               会话到期：{session ? formatRelative(session.expires_at) : "—"}
             </DropdownMenuItem>
-            {/* Sits with 会话到期 rather than in the bar itself: the bar carries
-                controls and one ambient status, and a build string pinned to it
-                would be a permanent fixture nobody reads twice. Here it is one
-                click from anywhere, which is what a version number is for.
-
-                Stacked and wrapped rather than truncated with a tooltip on
-                hover: a disabled menu item carries `pointer-events: none`, so
-                neither a Tooltip nor a native `title` would ever fire on it, and
-                an ellipsis with no way to see the rest is worse than two lines.
-                An unstamped build reports Go's VCS pseudo-version, which is long
-                enough that this is the normal case rather than the edge one. */}
             <DropdownMenuItem disabled className="items-start">
               <Tag className="mt-0.5" />
               <span className="grid min-w-0 gap-0.5">

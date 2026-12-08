@@ -646,7 +646,7 @@ func validateWorkload(component string, workload WorkloadSettings) error {
 	if !declared {
 		return invalidInput("未知的平台工作负载：" + component)
 	}
-	if !validWorkloadImage(workload.Image) {
+	if !ValidWorkloadImage(workload.Image) {
 		return invalidInput(label + "的镜像不能为空，且不能包含空白字符")
 	}
 	if !allowedPullPolicy(workload.ImagePullPolicy) {
@@ -708,7 +708,9 @@ func parseWorkloadQuantity(value string, label string) (*resource.Quantity, erro
 	return &quantity, nil
 }
 
-func validWorkloadImage(value string) bool {
+// ValidWorkloadImage is the image-reference rule shared by the Console form and
+// deployment configuration: non-empty, at most 512 bytes, and no whitespace.
+func ValidWorkloadImage(value string) bool {
 	value = strings.TrimSpace(value)
 	return value != "" && len([]byte(value)) <= 512 && !strings.ContainsAny(value, "\r\n\t ")
 }

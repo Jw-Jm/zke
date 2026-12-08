@@ -107,6 +107,16 @@ type UpdatePlatformSettingsParams struct {
 	Now                       time.Time
 }
 
+// ReplaceWorkloadImageParams rewrites one known image in the named workload
+// rows. Rows already carrying another image are left alone: an explicit choice
+// in Console must survive a deployment upgrade.
+type ReplaceWorkloadImageParams struct {
+	Components []string
+	FromImage  string
+	ToImage    string
+	Now        time.Time
+}
+
 type ReconcileDefaultEndpointParams struct {
 	ReservedID       string
 	ReservedName     string

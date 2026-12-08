@@ -109,7 +109,10 @@ export function SensitiveActionDialog({
   ) : null;
   const errorAlert = <ErrorAlert error={error} className="mt-3" />;
   const footer = (
-    <DialogFooter className={pinConfirmationControls && !confirmationText ? "mt-0" : undefined}>
+    <DialogFooter
+      sticky={!pinConfirmationControls}
+      className={pinConfirmationControls && !confirmationText ? "mt-0" : undefined}
+    >
       <Button variant="ghost" onClick={() => onOpenChange(false)} disabled={pending}>
         取消
       </Button>
@@ -145,7 +148,10 @@ export function SensitiveActionDialog({
             : contentClassName
         }
       >
-        <DialogHeader className={pinConfirmationControls ? "shrink-0" : undefined}>
+        <DialogHeader
+          sticky={!pinConfirmationControls}
+          className={pinConfirmationControls ? "shrink-0" : undefined}
+        >
           <DialogTitle className="flex items-center gap-2">
             {destructive ? (
               <AlertTriangle className="text-danger size-4 shrink-0" aria-hidden />

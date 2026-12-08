@@ -5,7 +5,7 @@ import { LoginPage } from "@/auth/LoginPage";
 import { SetupPage } from "@/auth/SetupPage";
 import { useSessionContext } from "@/auth/session-context";
 import { Button } from "@/components/ui/button";
-import { Desktop } from "@/desktop/Desktop";
+import { Workspace } from "@/workspace/Workspace";
 
 /** The Server owns both first-run state and the authenticated session. */
 export function App() {
@@ -46,5 +46,5 @@ export function App() {
     return <LoginPage onAuthenticated={refresh} />;
   }
 
-  return <Desktop />;
+  return <Workspace />;
 }

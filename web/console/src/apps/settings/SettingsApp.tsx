@@ -1,5 +1,5 @@
 import { useState, type FormEvent, type ReactNode } from "react";
-import { Activity, KeyRound, LayoutGrid, UserRound } from "lucide-react";
+import { Activity, KeyRound, LayoutPanelLeft, UserRound } from "lucide-react";
 import { toast } from "sonner";
 
 import { useChangePassword, useHealth } from "@/api/queries/auth";
@@ -16,15 +16,15 @@ import { Input } from "@/components/ui/input";
 import { FieldHint, Label } from "@/components/ui/label";
 import { Alert, Switch } from "@/components/ui/misc";
 import { useAgentOpenStore } from "@/desktop/agent-open-store";
-import { clearDesktopState } from "@/desktop/persistence";
-import { useWindowStore } from "@/desktop/window-store";
 import { useScopeStore } from "@/scope/scope-store";
 import { useThemeStore } from "@/theme/theme-store";
+import { resetWorkspaceState } from "@/workspace/persistence";
+import { useWorkspaceStore } from "@/workspace/workspace-store";
 
 const NAV: AppNavItem[] = [
   { id: "identity", label: "身份与权限", icon: UserRound },
   { id: "password", label: "修改密码", icon: KeyRound },
-  { id: "desktop", label: "桌面偏好", icon: LayoutGrid },
+  { id: "workspace", label: "工作区偏好", icon: LayoutPanelLeft },
   { id: "system", label: "系统状态", icon: Activity },
 ];
 
@@ -40,7 +40,7 @@ export function SettingsApp(_props: AppComponentProps) {
       <div className="mx-auto grid max-w-2xl gap-7">
         {activeSection === "identity" ? <IdentitySection /> : null}
         {activeSection === "password" ? <PasswordSection /> : null}
-        {activeSection === "desktop" ? <DesktopSection /> : null}
+        {activeSection === "workspace" ? <WorkspaceSection /> : null}
         {activeSection === "system" ? <SystemSection /> : null}
       </div>
     </AppShell>
@@ -275,17 +275,18 @@ function PasswordSection() {
   );
 }
 
-function DesktopSection() {
+function WorkspaceSection() {
   const theme = useThemeStore((state) => state.theme);
   const setTheme = useThemeStore((state) => state.setTheme);
   const autoOpen = useAgentOpenStore((state) => state.autoOpen);
   const setAutoOpen = useAgentOpenStore((state) => state.setAutoOpen);
-  const closeAll = useWindowStore((state) => state.closeAll);
+  const closeAll = useWorkspaceStore((state) => state.closeAll);
+  const openApp = useWorkspaceStore((state) => state.openApp);
   const resetScope = useScopeStore((state) => state.reset);
   const { session } = useSessionContext();
 
   return (
-    <Group title="桌面偏好" hint="仅保存在本浏览器，不上传服务端">
+    <Group title="工作区偏好" hint="仅保存在本浏览器，不上传服务端">
       <Row label="深色主题" hint="默认跟随系统，选择记录在本地">
         <Switch
           checked={theme === "dark"}
@@ -303,7 +304,7 @@ function DesktopSection() {
           aria-label="允许 AIOps 主动打开应用"
         />
       </Row>
-      <Row label="重置桌面布局" hint="关闭全部窗口，清除本地保存的窗口位置与作用域选择">
+      <Row label="重置工作区偏好" hint="关闭已打开模块，清除本地保存的作用域与最近模块">
         <Button
           size="sm"
           variant="secondary"
@@ -311,12 +312,13 @@ function DesktopSection() {
             closeAll();
             resetScope();
             if (session) {
-              clearDesktopState(session.user.id);
+              resetWorkspaceState(session.user.id);
             }
-            toast.success("桌面布局已重置");
+            openApp("settings");
+            toast.success("工作区偏好已重置");
           }}
         >
-          重置桌面
+          重置工作区
         </Button>
       </Row>
     </Group>
