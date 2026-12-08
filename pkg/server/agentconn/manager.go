@@ -663,7 +663,9 @@ func (manager *Manager) handleConnection(parent context.Context, connection *qui
 	}
 	hello := frame.GetClientHello()
 	if err := validateClientHello(frame.GetProtocolVersion(), hello, identity); err != nil {
-		manager.reject(connection, agentprotocol.CloseAuthenticationError, "ClientHello rejected", err)
+		manager.rejectWithLogger(
+			logger, connection, agentprotocol.CloseAuthenticationError, "ClientHello rejected", err,
+		)
 		return
 	}
 
@@ -682,16 +684,26 @@ func (manager *Manager) handleConnection(parent context.Context, connection *qui
 	})
 	cancelOperation()
 	if err != nil {
-		if errors.Is(err, store.ErrAgentScopeSuspended) {
+		switch {
+		case errors.Is(err, store.ErrAgentScopeSuspended):
 			manager.reject(
 				connection,
 				agentprotocol.CloseScopeSuspended,
 				"Agent scope suspended",
 				err,
 			)
-			return
+		case errors.Is(err, store.ErrAgentCredentialRejected):
+			// The Agent treats this code as "re-enroll with the current
+			// token"; a transient database failure must not be reported as a
+			// rejected credential, or it would throw away a valid identity.
+			manager.rejectWithLogger(
+				logger, connection, agentprotocol.CloseAuthenticationError, "Agent credential rejected", err,
+			)
+		default:
+			manager.rejectWithLogger(
+				logger, connection, agentprotocol.CloseInternalError, "Agent activation failed", err,
+			)
 		}
-		manager.reject(connection, agentprotocol.CloseAuthenticationError, "Agent credential rejected", err)
 		return
 	}
 
@@ -2357,7 +2369,20 @@ func (manager *Manager) reject(
 	reason string,
 	err error,
 ) {
-	manager.logger.Warn(
+	manager.rejectWithLogger(manager.logger, connection, code, reason, err)
+}
+
+// rejectWithLogger keeps the certificate scope on the rejection log once the
+// identity is known. Without it an operator sees "Agent credential rejected"
+// with no tenant, project, cluster or agent to correlate against.
+func (manager *Manager) rejectWithLogger(
+	logger *slog.Logger,
+	connection *quic.Conn,
+	code quic.ApplicationErrorCode,
+	reason string,
+	err error,
+) {
+	logger.Warn(
 		"Agent connection rejected",
 		slog.String("remote_address", connection.RemoteAddr().String()),
 		slog.String("reason", reason),

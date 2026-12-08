@@ -16,6 +16,7 @@ import (
 	"time"
 
 	corev1 "k8s.io/api/core/v1"
+	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/client-go/kubernetes/fake"
 )
@@ -365,6 +366,34 @@ func issueTestAgentCertificate(
 		Bytes: caDER,
 	})
 	return append(leafPEM, caPEM...), expiresAt
+}
+
+func TestIdentityStoreResetRemovesOnlyTheIdentitySecret(t *testing.T) {
+	t.Parallel()
+
+	client := fake.NewClientset(
+		&corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: testIdentityNamespace, Name: testIdentitySecret}},
+		&corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: testIdentityNamespace, Name: "zke-agent-enrollment"}},
+	)
+	store := NewIdentityStore(client, testIdentityNamespace, testIdentitySecret)
+
+	if err := store.Reset(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	_, err := client.CoreV1().
+		Secrets(testIdentityNamespace).
+		Get(context.Background(), testIdentitySecret, metav1.GetOptions{})
+	if !apierrors.IsNotFound(err) {
+		t.Fatalf("identity Secret still present after reset: %v", err)
+	}
+	if _, err := client.CoreV1().
+		Secrets(testIdentityNamespace).
+		Get(context.Background(), "zke-agent-enrollment", metav1.GetOptions{}); err != nil {
+		t.Fatalf("reset removed the enrollment Secret: %v", err)
+	}
+	if err := store.Reset(context.Background()); err != nil {
+		t.Fatalf("reset of an absent identity returned an error: %v", err)
+	}
 }
 
 func assertPendingKeyMatchesCSR(t *testing.T, pending PendingIdentity) {

@@ -46,6 +46,24 @@ func (err *GoAwayError) Permanent() bool {
 
 // permanentAgentConnectionError reports whether reconnecting with the current
 // identity can never succeed, so the Agent should exit instead of retrying.
+// agentIdentityRejected reports whether the Server refused this Agent's
+// identity outright. The identity on disk cannot recover from that, so the
+// Agent re-enrolls with the enrollment token when one is still present instead
+// of exiting into CrashLoopBackOff.
+func agentIdentityRejected(err error) bool {
+	if err == nil {
+		return false
+	}
+	var goAway *GoAwayError
+	if errors.As(err, &goAway) {
+		return goAway.Permanent()
+	}
+	var applicationError *quic.ApplicationError
+	return errors.As(err, &applicationError) &&
+		applicationError.Remote &&
+		applicationError.ErrorCode == agentprotocol.CloseAuthenticationError
+}
+
 func permanentAgentConnectionError(err error) bool {
 	if err == nil {
 		return false

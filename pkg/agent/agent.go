@@ -90,56 +90,10 @@ func Run(ctx context.Context, cfg Config, logger *slog.Logger) error {
 		cfg.IdentityNamespace,
 		cfg.IdentitySecretName,
 	)
-	state, err := store.LoadOrCreatePending(ctx)
-	if err != nil {
-		return err
-	}
 	if err := loadTrust(ctx, kubernetesClient, &cfg); err != nil {
 		return err
 	}
-	var identity LocalIdentity
 	version := buildinfo.Version()
-	if state.Identity != nil {
-		identity = *state.Identity
-	} else {
-		token, err := loadEnrollmentToken(
-			ctx,
-			kubernetesClient,
-			cfg.IdentityNamespace,
-		)
-		if err != nil {
-			return err
-		}
-		client, err := newRegistrationClient(cfg)
-		if err != nil {
-			return err
-		}
-		identity, err = enrollWithRetry(
-			ctx,
-			cfg,
-			logger,
-			store,
-			client,
-			token,
-			*state.Pending,
-			version,
-		)
-		if err != nil {
-			if ctx.Err() != nil {
-				return nil
-			}
-			return err
-		}
-		if ctx.Err() != nil {
-			return nil
-		}
-	}
-	logger.Info(
-		"Agent identity ready",
-		slog.String("cluster_id", identity.ClusterID),
-		slog.String("agent_id", identity.AgentID),
-		slog.Time("certificate_expires_at", identity.CertificateExpiresAt),
-	)
 	go runTerminalSessionJanitor(ctx, kubernetesClient, cfg.IdentityNamespace, logger)
 	// The cache fills itself on its own goroutines and with its own Kubernetes
 	// client, so the connection below — and the heartbeat that rides on it —
@@ -159,54 +113,117 @@ func Run(ctx context.Context, cfg Config, logger *slog.Logger) error {
 	if err != nil {
 		return fmt.Errorf("generate Agent startup identifier: %w", err)
 	}
-	err = runConnectionLoopWithServices(
-		ctx,
-		cfg,
-		store,
-		identity,
-		version,
-		startupID,
-		logger,
-		connectionServices{
-			resourceHandler: newKubernetesResourceHandler(
-				dynamicClient,
-				kubernetesClient.Discovery(),
-				cfg.Connection.MaxResourceBodyBytes,
-				cfg.Connection.ResourceCompressionThresholdBytes,
-				cfg.IdentityNamespace,
-			),
-			podLogsHandler:        newKubernetesPodLogsHandler(kubernetesClient),
-			podExecHandler:        newKubernetesPodExecHandler(kubernetesClient, kubernetesConfig),
-			podPortForwardHandler: newKubernetesPodPortForwardHandler(kubernetesClient, kubernetesConfig),
-			resourceWatchHandler:  newKubernetesResourceWatchHandler(kubernetesClient),
-			resourceCacheHandler: newKubernetesResourceCacheHandler(
-				resourceCache,
-				cfg.Connection.MaxResourceCacheBodyBytes,
-				cfg.Connection.ResourceCompressionThresholdBytes,
-			),
-			terminalSessionHandler: newKubernetesTerminalSessionHandler(kubernetesClient, cfg.IdentityNamespace),
-			metricsForwarder:       metricsForwarder,
-			metricsCollectorHandler: newKubernetesMetricsCollectorHandler(
-				kubernetesClient,
-				collectorPlacement{
-					Namespace:     cfg.IdentityNamespace,
-					AdvertisedURL: cfg.MetricsIngest.AdvertisedURL,
-					// The variable every Pod gets and nothing else does. It is
-					// what client-go itself reads to decide the same question.
-					InCluster: os.Getenv("KUBERNETES_SERVICE_HOST") != "",
-				},
-				// The same cache the endpoint authorizes against, so an install
-				// takes effect on the very next write rather than on the next poll.
-				metricsCredentials,
-			),
-			helmHandler: newKubernetesHelmHandler(helmHandlerConfig{
-				RESTConfig: helmKubernetesConfig,
-				MaxTimeout: cfg.Connection.MaxHelmStreamTimeout,
-			}),
-		},
-	)
+	services := connectionServices{
+		resourceHandler: newKubernetesResourceHandler(
+			dynamicClient,
+			kubernetesClient.Discovery(),
+			cfg.Connection.MaxResourceBodyBytes,
+			cfg.Connection.ResourceCompressionThresholdBytes,
+			cfg.IdentityNamespace,
+		),
+		podLogsHandler:        newKubernetesPodLogsHandler(kubernetesClient),
+		podExecHandler:        newKubernetesPodExecHandler(kubernetesClient, kubernetesConfig),
+		podPortForwardHandler: newKubernetesPodPortForwardHandler(kubernetesClient, kubernetesConfig),
+		resourceWatchHandler:  newKubernetesResourceWatchHandler(kubernetesClient),
+		resourceCacheHandler: newKubernetesResourceCacheHandler(
+			resourceCache,
+			cfg.Connection.MaxResourceCacheBodyBytes,
+			cfg.Connection.ResourceCompressionThresholdBytes,
+		),
+		terminalSessionHandler: newKubernetesTerminalSessionHandler(kubernetesClient, cfg.IdentityNamespace),
+		metricsForwarder:       metricsForwarder,
+		metricsCollectorHandler: newKubernetesMetricsCollectorHandler(
+			kubernetesClient,
+			collectorPlacement{
+				Namespace:     cfg.IdentityNamespace,
+				AdvertisedURL: cfg.MetricsIngest.AdvertisedURL,
+				// The variable every Pod gets and nothing else does. It is
+				// what client-go itself reads to decide the same question.
+				InCluster: os.Getenv("KUBERNETES_SERVICE_HOST") != "",
+			},
+			// The same cache the endpoint authorizes against, so an install
+			// takes effect on the very next write rather than on the next poll.
+			metricsCredentials,
+		),
+		helmHandler: newKubernetesHelmHandler(helmHandlerConfig{
+			RESTConfig: helmKubernetesConfig,
+			MaxTimeout: cfg.Connection.MaxHelmStreamTimeout,
+		}),
+	}
+	var connectionErr error
+	for reenrolled := false; ; {
+		identity, err := resolveIdentity(
+			ctx, cfg, kubernetesClient, store, version, logger,
+		)
+		if err != nil {
+			connectionErr = err
+			break
+		}
+		if ctx.Err() != nil {
+			return nil
+		}
+		logger.Info(
+			"Agent identity ready",
+			slog.String("cluster_id", identity.ClusterID),
+			slog.String("agent_id", identity.AgentID),
+			slog.Time("certificate_expires_at", identity.CertificateExpiresAt),
+		)
+		connectionErr = runConnectionLoopWithServices(
+			ctx, cfg, store, identity, version, startupID, logger, services,
+		)
+		if connectionErr == nil || ctx.Err() != nil {
+			break
+		}
+		// The Server will never accept this identity again, but a newer
+		// enrollment token may already be installed beside it. Replace the
+		// stale identity and enroll once, instead of exiting into
+		// CrashLoopBackOff until an operator deletes the Secret by hand.
+		if reenrolled || !agentIdentityRejected(connectionErr) {
+			break
+		}
+		if _, err := loadEnrollmentToken(ctx, kubernetesClient, cfg.IdentityNamespace); err != nil {
+			break
+		}
+		if err := store.Reset(ctx); err != nil {
+			logger.Error(
+				"reset rejected Agent identity",
+				slog.String("error", err.Error()),
+			)
+			break
+		}
+		logger.Warn("Agent identity rejected; re-enrolling with the current enrollment token")
+		reenrolled = true
+	}
 	logger.Info("agent stopped")
-	return err
+	return connectionErr
+}
+
+func resolveIdentity(
+	ctx context.Context,
+	cfg Config,
+	kubernetesClient kubernetes.Interface,
+	store *IdentityStore,
+	version string,
+	logger *slog.Logger,
+) (LocalIdentity, error) {
+	state, err := store.LoadOrCreatePending(ctx)
+	if err != nil {
+		return LocalIdentity{}, err
+	}
+	if state.Identity != nil {
+		return *state.Identity, nil
+	}
+	token, err := loadEnrollmentToken(ctx, kubernetesClient, cfg.IdentityNamespace)
+	if err != nil {
+		return LocalIdentity{}, err
+	}
+	client, err := newRegistrationClient(cfg)
+	if err != nil {
+		return LocalIdentity{}, err
+	}
+	return enrollWithRetry(
+		ctx, cfg, logger, store, client, token, *state.Pending, version,
+	)
 }
 
 // startMetricsIngest brings up the collector endpoint.

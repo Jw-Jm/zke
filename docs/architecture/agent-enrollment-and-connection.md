@@ -448,6 +448,11 @@ Tenant、Project 或 Cluster 停用使用同一通知通道匹配并关闭作用
 绑定现有 Cluster；消费时保留原 `cluster_id`、创建新的内部 Agent 身份并保留历史身份。连接尚未撤销或 Cluster
 已停用时，重新接入返回状态冲突；已删除时目标不存在。
 
+重新接入必须让 Agent 重新注册，而安装清单不会覆盖 `zke-agent-identity`。因此 Console 为重新接入生成的命令会
+先在目标集群删除 `zke-agent-identity`，再应用新清单。Agent 自身也会在服务端明确拒绝当前身份、且 Namespace 中
+仍有接入凭证时，删除旧身份并用该凭证重新注册一次；否则删除集群后在相同 Namespace 重新接入会复用已失效的
+证书，表现为 `Agent credential rejected` 与 `CrashLoopBackOff`，而新凭证始终不会被消费。
+
 Server 也会按当前客户端证书的 `NotAfter` 安排连接关闭，避免一条在证书有效期内建立的长连接越过证书到期时间
 后继续存活。PostgreSQL 通知用于多 Server 实例间传播，不依赖撤销请求落到持有连接的同一实例。
 

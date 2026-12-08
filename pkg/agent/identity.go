@@ -161,6 +161,23 @@ func (store *IdentityStore) LoadOrCreatePending(
 	return result, nil
 }
 
+// Reset removes the persisted identity so the next LoadOrCreatePending starts
+// a fresh enrollment. It is only used after the Server refused the current
+// identity: keeping it would make every reconnect fail the same way, while the
+// current enrollment token may already have been replaced.
+func (store *IdentityStore) Reset(ctx context.Context) error {
+	err := store.client.CoreV1().
+		Secrets(store.namespace).
+		Delete(ctx, store.secretName, metav1.DeleteOptions{})
+	if apierrors.IsNotFound(err) {
+		return nil
+	}
+	if err != nil {
+		return fmt.Errorf("delete Agent identity Secret: %w", err)
+	}
+	return nil
+}
+
 func (store *IdentityStore) Complete(
 	ctx context.Context,
 	pending PendingIdentity,

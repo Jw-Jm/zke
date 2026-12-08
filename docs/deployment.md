@@ -173,7 +173,9 @@ Agent 先用 HTTP 注册地址完成一次性注册，再用 QUIC 地址建立�
 - 目标集群能否访问该 HTTP 注册地址（`curl` 它的 `/readyz`）；
 - UDP `8443` 是否在安全组、防火墙和负载均衡上放通；
 - QUIC 地址是否与凭证选中的端点一致——证书 SAN 按端点签发，改用其他地址会握手失败；
-- Server 日志中是否有该 Cluster 的注册或握手记录。
+- Server 日志中是否有该 Cluster 的注册或握手记录；
+- 若 Agent 反复报 `Agent credential rejected`，说明集群里残留了旧身份：删除
+  `zke-agent-identity` Secret 后重新应用安装清单（删除集群后在同一 Namespace 重新接入时尤其常见）。
 
 ## 配置参考
 

@@ -131,6 +131,55 @@ func TestPermanentAgentConnectionError(t *testing.T) {
 	}
 }
 
+func TestAgentIdentityRejected(t *testing.T) {
+	t.Parallel()
+
+	for _, testCase := range []struct {
+		name     string
+		err      error
+		expected bool
+	}{
+		{name: "nil", err: nil, expected: false},
+		{
+			name:     "remote authentication close",
+			err:      &quic.ApplicationError{Remote: true, ErrorCode: agentprotocol.CloseAuthenticationError},
+			expected: true,
+		},
+		{
+			name:     "local authentication close",
+			err:      &quic.ApplicationError{Remote: false, ErrorCode: agentprotocol.CloseAuthenticationError},
+			expected: false,
+		},
+		{
+			name:     "remote protocol close",
+			err:      &quic.ApplicationError{Remote: true, ErrorCode: agentprotocol.CloseProtocolError},
+			expected: false,
+		},
+		{
+			name:     "GoAway credential revoked",
+			err:      &GoAwayError{Reason: agentprotocol.GoAwayCredentialRevoked},
+			expected: true,
+		},
+		{
+			name:     "GoAway scope suspended",
+			err:      &GoAwayError{Reason: agentprotocol.GoAwayScopeSuspended},
+			expected: false,
+		},
+		{
+			name:     "plain error",
+			err:      errors.New("dial timeout"),
+			expected: false,
+		},
+	} {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+			if got := agentIdentityRejected(testCase.err); got != testCase.expected {
+				t.Fatalf("agentIdentityRejected(%v) = %t, want %t", testCase.err, got, testCase.expected)
+			}
+		})
+	}
+}
+
 // A reworded error message must not change the reconnect decision, which is
 // exactly what the previous strings.Contains implementation could not promise.
 func TestPermanentAgentConnectionErrorIgnoresMessageText(t *testing.T) {

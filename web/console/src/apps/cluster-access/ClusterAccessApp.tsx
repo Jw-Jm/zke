@@ -129,6 +129,22 @@ function installationCommand(manifestPath: string, token: string): string {
   return `curl -fsSL -H ${shellQuote(`Authorization: Bearer ${token}`)} ${shellQuote(manifestURL)} | kubectl apply -f -`;
 }
 
+const MANIFEST_PATH = "/agent-install/v1/manifest";
+
+/**
+ * Re-enrollment has to register again, but the install manifest deliberately
+ * never touches `zke-agent-identity`: an ordinary Pod restart must keep its
+ * identity. So the command removes the rejected identity first. Without it the
+ * Agent reuses its revoked certificate and the new credential is never
+ * consumed.
+ */
+function reenrollmentCommand(manifestPath: string, token: string, agentNamespace: string): string {
+  return [
+    `kubectl -n ${shellQuote(agentNamespace)} delete secret zke-agent-identity --ignore-not-found`,
+    installationCommand(manifestPath, token),
+  ].join("\n");
+}
+
 /**
  * The build version an Agent reported when it connected.
  *
@@ -263,9 +279,10 @@ function ClusterSection({
   const [statusTarget, setStatusTarget] = useState<ClusterAggregate | null>(null);
   const [reenrollTarget, setReenrollTarget] = useState<ClusterAggregate | null>(null);
   const reenrollKey = useSubmissionKey(reenrollTarget !== null);
-  const [reenrollResult, setReenrollResult] = useState<{ token: string; expiresAt: string } | null>(
-    null,
-  );
+  const [reenrollResult, setReenrollResult] = useState<{
+    command: string;
+    expiresAt: string;
+  } | null>(null);
 
   const query = useClusters(scope.projectId, {
     limit: DEFAULT_PAGE_SIZE,
@@ -632,6 +649,7 @@ function ClusterSection({
           "集群记录及其 Agent 身份、凭证被永久删除",
           "已连接的 Agent 立即断开，且无法再次接入",
           "集群名称随之释放，可被重新使用",
+          "再次接入前需在目标集群删除 zke-agent-identity Secret，再应用新的安装清单",
           "审计记录保留，并保存删除时的名称",
           "若只是临时冻结，请改用「停用」——停用不删除任何内容",
         ]}
@@ -683,7 +701,10 @@ function ClusterSection({
               clusterId: reenrollTarget.id,
               idempotencyKey: reenrollKey,
             });
-            setReenrollResult({ token: result.token, expiresAt: result.expires_at });
+            setReenrollResult({
+              command: reenrollmentCommand(MANIFEST_PATH, result.token, result.agent_namespace),
+              expiresAt: result.expires_at,
+            });
             setReenrollTarget(null);
           } catch {
             // Error is rendered inside the dialog.
@@ -701,9 +722,9 @@ function ClusterSection({
           </DialogHeader>
           {reenrollResult ? (
             <SecretReveal
-              label="Enrollment Token"
-              value={reenrollResult.token}
-              hint={`有效期至 ${reenrollResult.expiresAt}。`}
+              label="在目标集群执行"
+              value={reenrollResult.command}
+              hint={`有效期至 ${reenrollResult.expiresAt}。命令会先删除已失效的 zke-agent-identity，再用新凭证重新安装。`}
             />
           ) : null}
           <DialogFooter>
@@ -734,6 +755,7 @@ function EnrollmentSection({ scope }: { scope: ScopeSelection }) {
     token: string;
     manifestUrl: string;
     expiresAt: string;
+    agentNamespace: string;
   } | null>(null);
   const [revokeTarget, setRevokeTarget] = useState<ClusterEnrollmentRecord | null>(null);
 
@@ -959,6 +981,7 @@ function EnrollmentSection({ scope }: { scope: ScopeSelection }) {
                     token: result.token,
                     manifestUrl: new URL(result.manifest_path, window.location.origin).toString(),
                     expiresAt: result.expires_at,
+                    agentNamespace: result.agent_namespace,
                   });
                 } catch {
                   // Reported in place, above the footer.
@@ -1004,10 +1027,20 @@ function EnrollmentSection({ scope }: { scope: ScopeSelection }) {
                 hint={`有效期至 ${credentialResult.expiresAt}。`}
               />
               {resultMode === "command" ? (
-                <p className="text-subtle-foreground text-xs">
-                  Manifest 地址：
-                  <span className="zke-mono break-all"> {credentialResult.manifestUrl}</span>
-                </p>
+                <>
+                  <p className="text-subtle-foreground text-xs">
+                    Manifest 地址：
+                    <span className="zke-mono break-all"> {credentialResult.manifestUrl}</span>
+                  </p>
+                  <p className="text-subtle-foreground text-xs">
+                    如果该 Namespace 之前接入过 Agent，请先删除旧身份：
+                    <span className="zke-mono break-all">
+                      {" "}
+                      kubectl -n {credentialResult.agentNamespace} delete secret zke-agent-identity
+                      --ignore-not-found
+                    </span>
+                  </p>
+                </>
               ) : null}
             </div>
           ) : null}

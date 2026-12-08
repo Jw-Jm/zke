@@ -56,7 +56,8 @@ Agent 私钥不会发送给 Server。
 - `PUT /api/v1/clusters/{cluster_id}` 可将 `status` 置为 `suspended` 临时停用，或置回 `active` 恢复；
   停用不撤销任何身份或凭证，恢复后 Agent 以原身份自动重连；
 - `POST /api/v1/clusters/{cluster_id}/connection/revoke` 撤销当前连接身份；
-- `POST /api/v1/clusters/{cluster_id}/connection/reenroll` 为同一 Cluster 创建重新接入凭证；
+- `POST /api/v1/clusters/{cluster_id}/connection/reenroll` 为同一 Cluster 创建重新接入凭证；Console 同时给出
+  先删除 `zke-agent-identity` 再应用新清单的命令，Agent 也会在身份被拒时自动用当前凭证重新注册一次；
 - `GET /api/v1/events` 发送权限过滤后的 `cluster.status` SSE 事件。
 
 连接信息嵌套在 Cluster 的 `connection` 字段中，包括生命周期、健康状态、Agent/协议版本、证书状态、
