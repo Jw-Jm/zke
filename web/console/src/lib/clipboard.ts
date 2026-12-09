@@ -46,7 +46,15 @@ function copyBySelection(text: string): boolean {
   field.style.position = "fixed";
   field.style.top = "0";
   field.style.left = "-9999px";
-  document.body.append(field);
+  // A modal's focus trap pulls focus back into the dialog the moment it leaves,
+  // so a field appended to body loses the selection before the copy command
+  // runs. Keeping it inside the open dialog keeps focus where the trap expects
+  // it; outside a dialog, body is the right place.
+  const dialogs = document.querySelectorAll<HTMLElement>(
+    '[role="dialog"][data-state="open"], [role="alertdialog"][data-state="open"]',
+  );
+  const dialog = dialogs[dialogs.length - 1];
+  (dialog ?? document.body).append(field);
 
   const previous = document.activeElement;
   field.select();
