@@ -4,14 +4,14 @@
 
 ## Cluster 与 Agent 的统一语义
 
-管理端只暴露 `Cluster` 资源。一个接入 ZKE 的 Kubernetes Cluster 与部署在其中的 ZKE Agent 构成同一个
+管理端只暴露 `Cluster` 资源。一个接入 YCE 的 Kubernetes Cluster 与部署在其中的 YCE Agent 构成同一个
 管理共同体：Cluster 是稳定的外部资源和权限目标，Agent 是该 Cluster 当前使用的内部连接与执行身份。
 
 数据库仍分别保存 `clusters`、`agents` 和 `agent_credentials`，以保留重新接入、证书轮换、撤销和审计历史；
 这些内部 Agent ID 不出现在管理 API。重新接入会保留原 `cluster_id`，撤销旧内部身份并创建一个新的内部身份，
 同一 Cluster 同一时刻最多只有一个未撤销 Agent。
 
-Agent 主动连接 ZKE Server，不要求 Server 直接访问 Kubernetes API Server。总体模型参见
+Agent 主动连接 YCE Server，不要求 Server 直接访问 Kubernetes API Server。总体模型参见
 [Server + Agent 架构](../architecture/server-agent.md)，注册、证书与连接过程参见
 [Agent 注册与连接](../architecture/agent-enrollment-and-connection.md)。
 
@@ -57,7 +57,7 @@ Agent 私钥不会发送给 Server。
   停用不撤销任何身份或凭证，恢复后 Agent 以原身份自动重连；
 - `POST /api/v1/clusters/{cluster_id}/connection/revoke` 撤销当前连接身份；
 - `POST /api/v1/clusters/{cluster_id}/connection/reenroll` 为同一 Cluster 创建重新接入凭证；Console 同时给出
-  先删除 `zke-agent-identity` 再应用新清单的命令，Agent 也会在身份被拒时自动用当前凭证重新注册一次；
+  先删除 `yce-agent-identity` 再应用新清单的命令，Agent 也会在身份被拒时自动用当前凭证重新注册一次；
 - `GET /api/v1/events` 发送权限过滤后的 `cluster.status` SSE 事件。
 
 连接信息嵌套在 Cluster 的 `connection` 字段中，包括生命周期、健康状态、Agent/协议版本、证书状态、

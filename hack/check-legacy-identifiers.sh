@@ -75,6 +75,14 @@ is_allowed_line() {
     README.md)
       [[ "${line}" == *github.com/Jw-Jm/zke* ]] && return 0
       ;;
+    # The comparison records the original names alongside their replacements.
+    CHANGES.md)
+      case "${line}" in
+        '# 从原始 ZKE 到当前云策 YCE 的修改说明' | '| 方面 | 原始 ZKE | 当前 YCE |' | \
+        '| 工程与运行标识 | Go 模块为 `github.com/togettoyou/zke`，使用 `zke-server`、`zke-agent` 和 `ZKE_*` | Go 模块为 `yce`，'* | \
+        '| 集群指标身份 | 使用 `zke_cluster_id` 限定集群 | 采集、摄取和查询侧统一使用 `yce_cluster_id`。'*) return 0 ;;
+      esac
+      ;;
     # docs/README.md keeps the user's navigation entry for the v1.1 plan, whose
     # title records that the plan was based on the ZKE baseline.
     docs/README.md)

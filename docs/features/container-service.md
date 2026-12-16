@@ -4,7 +4,7 @@
 
 ## 已实现的能力
 
-具体路由、请求与响应结构以 [Server OpenAPI 3.1 契约](../../api/openapi/zke-server.v1.yaml)为准，本文不重复
+具体路由、请求与响应结构以 [Server OpenAPI 3.1 契约](../../api/openapi/yce-server.v1.yaml)为准，本文不重复
 维护端点清单；权限语义见[安全与权限](../security/authorization.md)。
 
 | 能力 | 当前范围 |
@@ -56,7 +56,7 @@ Node 列表当前通过 Resource Stream 传输完整 Kubernetes 对象，再由 
 
 资源用量同样只经 Resource Stream 读取目标集群，不要求 Server 直连 Kubernetes API。Node 指标按 Cluster
 列举，Pod 指标始终携带明确 Namespace；接口和 Console 每 30 秒重新读取，返回采样时间与 Metrics Server 的
-采样窗口，不把瞬时值保存为趋势。ZKE 不负责安装 Metrics Server：当 Discovery 中没有
+采样窗口，不把瞬时值保存为趋势。YCE 不负责安装 Metrics Server：当 Discovery 中没有
 `metrics.k8s.io/v1beta1` 时响应以 `available=false` 和 `metrics_api_not_installed` 提示安装；APIService 已存在但
 暂不可用时以 `metrics_api_unavailable` 提示检查 Metrics Server 与 APIService。Agent 离线、Agent
 ServiceAccount RBAC 被拒绝和其他访问错误仍返回相应错误，不伪装成可选组件缺失。Console 的「资源用量」分区
@@ -159,13 +159,13 @@ YAML、伸缩、删除、刷新等），整行不随内容滚动。三处理由�
 日志、终端、伸缩、滚动重启、暂停），删除在最后。次序本身就是说明——最左边的只读，越往右影响越大，最右边那个收不回来；
 如果十余个分区各排各的，操作者每进一个页面都要重新找一次删除在哪，而找错的代价并不对称。节点没有删除入口，
 行尾留给停止调度：那是该页面上影响面最大的动作。Secret 与 RBAC 对象同样从 YAML 开始；不可变的 Secret 与属于
-ZKE 自身的授权对象以只读方式打开，理由分别见下文。
+YCE 自身的授权对象以只读方式打开，理由分别见下文。
 
 支持删除的对象在详情页都有删除按钮，与列表行的删除入口走同一条确认链路：先服务端 DryRun 预检，再输入对象
 名称确认，请求携带打开页面时的 UID 与 resourceVersion。删除成功后详情页退回列表，因为它正在展示的对象已经
 不在了。确认对话框和仍以对话框形式存在的编辑表单都由分区本体渲染，不写在列表那条分支里：它们从列表和详情页
 都能打开，而只存在于列表分支的 JSX 在详情页上根本不会出现——按钮看起来没有反应，直到返回列表才弹出来。删除按钮在列表行和页头都只用危险色描边而不填充：一列纯红按钮会让「读」这件事让位于「删」，而这个
-操作真正的护栏是确认对话框；着色只是为了让它和旁边的按钮不是同一个颜色。ZKE Agent 自身的 RBAC 对象受保护，
+操作真正的护栏是确认对话框；着色只是为了让它和旁边的按钮不是同一个颜色。YCE Agent 自身的 RBAC 对象受保护，
 按钮出现但禁用，并用提示说明原因——一个不解释的禁用按钮读起来像是坏了。
 
 页头出现时工具栏整行隐藏，两者位置、内边距和高度一致，因此进入对象不会让页面在光标下抖动，同一时刻也只有一行
@@ -265,12 +265,12 @@ Console 同样用页面视图编辑污点，键与值按 Kubernetes 规则校验
 该页面只在命名空间恰好有一个不带 scope 的 ResourceQuota 时可编辑。Kubernetes 会同时执行一个命名空间中的所有
 ResourceQuota，带 `scopes` 或 `scopeSelector` 的配额又只统计其中一部分对象，因此命名空间有多个配额对象、或唯一
 的配额带作用域时，页面按对象只读展示并指向「策略管理 → ResourceQuota」，不把它们合并成一份无法说明数字归属的
-表单。命名空间原本没有配额时，保存会创建名为 `zke-namespace-quota` 的对象；把所有字段清空并保存则是删除该对象，
+表单。命名空间原本没有配额时，保存会创建名为 `yce-namespace-quota` 的对象；把所有字段清空并保存则是删除该对象，
 需要输入对象名称确认。创建、更新和删除复用既有链路：`cluster.resource.create/update/delete`、CSRF、DryRun 预检、
 显式确认、幂等键与审计，更新和删除携带打开页面时的 UID 与 resourceVersion。
 
 页面只发一个请求，而且只能是列表请求：目标对象的名称事先并不知道。命名空间可能没有配额、有一个由操作者或
-kubectl 以任意名称创建的配额，也可能有多个；`zke-namespace-quota` 只是本页自己创建时使用的名称，直接按该名称
+kubectl 以任意名称创建的配额，也可能有多个；`yce-namespace-quota` 只是本页自己创建时使用的名称，直接按该名称
 读取会把所有配额来自别处的命名空间报成「没有配额」。列表同时回答了有几个、那一个叫什么，以及编辑所需的
 `hard`、`used`、`scopes` 与 `scope_selector`。写入成功后列表失效重取，新的 resourceVersion 会让表单重新挂载并
 重新固定身份，因此连续两次保存不会用掉同一个版本号。
@@ -292,7 +292,7 @@ kubectl 以任意名称创建的配额，也可能有多个；`zke-namespace-quo
 工作负载后端返回统一元数据、镜像、状态和控制器副本信息，并按具体类型返回 Job 或 CronJob 状态；详情还包含
 Selector、容器、条件、更新策略等稳定字段。常用变更已提供类型化接口，底层继续复用通用 Patch/Delete
 执行链路与 `cluster.resource.*` 权限、CSRF、DryRun、显式确认、幂等和审计边界。滚动重启将
-`Idempotency-Key` 的 SHA-256 摘要写入 Pod Template 的 `zke.io/restart-request` 注解，使相同请求重试产生
+`Idempotency-Key` 的 SHA-256 摘要写入 Pod Template 的 `yce.io/restart-request` 注解，使相同请求重试产生
 完全相同的补丁；删除必须携带当前对象 UID，避免误删同名重建对象。
 
 修订历史与回滚只对 Deployment、StatefulSet 和 DaemonSet 提供，因为只有这三类控制器由 Kubernetes 记录历史：
@@ -325,7 +325,7 @@ Console 的「历史版本」入口在 Deployment、StatefulSet、DaemonSet 详�
 确认框写明本次只恢复 Pod 模板、控制器会按更新策略滚动替换全部 Pod，以及期间对象被改动时本次回滚会被拒绝。
 
 类型化创建支持名称、描述、标签、注解、完整的 Pod 模板，并按类型支持副本数、StatefulSet Service、Job 执行
-参数与 CronJob 调度参数。Server 使用资源类型和名称生成客户端不能覆盖的 `zke.io/workload-id` 标签；Deployment、
+参数与 CronJob 调度参数。Server 使用资源类型和名称生成客户端不能覆盖的 `yce.io/workload-id` 标签；Deployment、
 StatefulSet 和 DaemonSet 使用该标签作为 Pod Selector，Job 的 Selector 则由 Kubernetes 按控制器 UID 生成，
 避免不同控制器意外选中同一批 Pod。StatefulSet 的 `service_name` 必须引用同一 Namespace 中预先存在的
 Service；更新仍可使用通用资源接口。
@@ -334,7 +334,7 @@ Pod 模板部分对五类工作负载共用——一个 Deployment 和一个 Cro
 什么。容器层面接受镜像与拉取策略、运行命令与参数、工作目录、环境变量、资源 requests/limits、数据卷挂载、
 容器端口、存活与就绪探针、生命周期钩子和特权开关；Pod 层面接受数据卷、镜像访问凭证、节点标签选择、容忍调度、
 Node/Pod 亲和与反亲和以及拓扑分布约束。描述写入
-工作负载与 Pod 模板的 `zke.io/description` 注解，该键因此不接受在 `annotations` 中另行设置。
+工作负载与 Pod 模板的 `yce.io/description` 注解，该键因此不接受在 `annotations` 中另行设置。
 
 几处校验刻意比 Kubernetes 更早拦截：探针的 `exec`、`httpGet`、`tcpSocket` 必须且只能设置一个——没有处理器的
 探针不会执行，两个处理器没有确定语义；数据卷的六种来源同理；容器的挂载必须引用同一请求中声明的数据卷，挂载
@@ -364,13 +364,13 @@ Endpoints 按子集管理就绪地址、未就绪地址与端口；更新未改�
 Gateway API 是目标集群的可选 CRD 能力。每一种资源操作都先通过 Discovery 独立确认目标 GVR 存在：Gateway、
 HTTPRoute、GRPCRoute、TLSRoute 使用 `gateway.networking.k8s.io/v1`，TCPRoute 与 UDPRoute 使用实验通道的
 `v1alpha2`；未安装其中一种只影响该标签页并返回稳定的 `409 gateway_api_unavailable`，与已安装但
-Agent ServiceAccount 无权访问时的 `403` 区分。ZKE 不负责安装 Gateway API CRD、GatewayClass 或具体
+Agent ServiceAccount 无权访问时的 `403` 区分。YCE 不负责安装 Gateway API CRD、GatewayClass 或具体
 Controller，也不把 Gateway 的 `Programmed=True` 等同于外部流量已经可达。Route 类型化接口内部仍以完整的
 Kubernetes-native `spec` 为输入，按路径类型的官方 Gateway API Go 类型严格拒绝未知字段，再交给目标 API Server
 DryRun 执行该集群实际 CRD/CEL 与准入校验。Console 不要求用户编写 JSON：五类 Route 都以结构化表单编辑父级引用、
 主机名、HTTP/gRPC 匹配条件与后端引用。更新时，表单未建模的过滤器、超时、重试、会话保持和 Controller 扩展字段
 从原始 `spec` 原样合并，避免普通编辑静默删除高级配置；这些字段通过 YAML 入口修改。更新只替换完整 `spec`，保留
-metadata 与 status；跨 Namespace ParentRef/BackendRef 可以表达，但 ZKE 不代建 ReferenceGrant，也不追踪读取被引用
+metadata 与 status；跨 Namespace ParentRef/BackendRef 可以表达，但 YCE 不代建 ReferenceGrant，也不追踪读取被引用
 命名空间，授权与解析结果以 Controller 写入的 `Accepted`、`ResolvedRefs` Condition 为准。Gateway 的 TLS 同样只传递
 证书引用，不读取证书 Secret。
 
@@ -384,7 +384,7 @@ IngressClass、主机与已分配地址，Gateway 展示 GatewayClass、监听�
 该对象本身，把它现有的每一条都列出来——包括控制器写入的那些：一个只显示部分内容却整体替换的表单，会静默删掉
 使用者从未看见的注解。请求中省略这两个字段仍然表示保持原值，只有显式给出才替换，空对象才是清空。
 
-Service 与 Endpoint 的注解表单提供一键填入指标采集注解（`zke-metrics-collector.io/scrape` 及其 scheme、path），
+Service 与 Endpoint 的注解表单提供一键填入指标采集注解（`yce-metrics-collector.io/scrape` 及其 scheme、path），
 把工作负载自己的指标端点接入采集，不需要重装采集组件；详见[可观测性平台](observability.md)。
 Ingress、Gateway 与 Route 上没有这个入口：采集组件的服务发现只读 Service 与 EndpointSlice，
 把同一组键放在别的对象上只会让人以为已经在采集。写在 Endpoint 上的注解由 Kubernetes 的 mirroring controller
@@ -419,7 +419,7 @@ Terminate 且至少一个证书，Passthrough 不接受证书。有一条刻意�
 
 DryRun 预检通过不等于实际写入一定成功，NodePort 就是一例：Kubernetes 在端口分配器里检查
 `--service-node-port-range`，而 DryRun 请求不走分配这一步，因此超出范围的 NodePort 预检通过、实际创建被拒。
-ZKE 不能替 Kubernetes 补上这个检查——真实范围由该集群 API Server 的启动参数决定，按默认值拦截会挡住配置了
+YCE 不能替 Kubernetes 补上这个检查——真实范围由该集群 API Server 的启动参数决定，按默认值拦截会挡住配置了
 其他范围的集群——因此表单在填入 30000–32767 之外的 NodePort 时给出警告而不是阻止提交，并说明预检不会发现它。
 
 与之配套，Kubernetes 因对象本身不合法（`Invalid`）而拒绝写入时，API Server 自己的说明会原样返回给操作者，
@@ -449,7 +449,7 @@ Secret 有独立的类型化接口，不借用 ConfigMap 路由，也不经过�
 读要求 `cluster.secret.read`，写要求 `cluster.secret.manage`、CSRF 和幂等键。它复用 YAML 服务的单文档解析与
 身份核对，但走的是 Secret 服务自己的资源访问——那是进程内唯一会设置 `secret_access` 的地方——因此 Agent 的
 `secret_access` 判定原样生效。写入前另有一层校验：拒绝改变 `type`、拒绝写入已 immutable 的对象、拒绝给普通对象
-添上 `app.kubernetes.io/managed-by=zke-server`。
+添上 `app.kubernetes.io/managed-by=yce-server`。
 
 Console 配置管理页面列出所选命名空间的 ConfigMap，展示键名、总大小和 immutable 标记——列表接口不返回配置
 正文，页面也不去逐个补齐，否则等于把整个命名空间的配置搬进浏览器。内容只在详情页按对象读取：文本值按原样以
@@ -480,7 +480,7 @@ Secret 管理与 ConfigMap 放在同一个「配置管理」分区的两个标�
 - **Agent 二次判定**：Agent 只在请求带 `secret_access` 时才动 Secret。Agent 自身命名空间不再按名称永久拒绝；
   Server 要求调用者同时持有 `cluster.agent_namespace.manage` 与对应的 Secret 专用权限。这样被明确授权的管理员可以
   执行恢复操作，而普通 `cluster.resource.*` 角色仍不能进入该命名空间。
-- **平台对象标记**：`app.kubernetes.io/managed-by=zke-server` 继续标识对象来源，但不再形成永久拒绝。Agent Namespace
+- **平台对象标记**：`app.kubernetes.io/managed-by=yce-server` 继续标识对象来源，但不再形成永久拒绝。Agent Namespace
   中的这类 Secret 只有在同时持有 Agent Namespace 与 Secret 专用权限时才可读写；普通对象不能冒用该标记。
 
 安装清单为 Agent ServiceAccount 增加了 Secret 的 `get`、`list`、`create`、`update`、`delete`，没有 `watch`，
@@ -488,7 +488,7 @@ Secret 管理与 ConfigMap 放在同一个「配置管理」分区的两个标�
 
 这四条约束的是 **Secret 接口**，不是 Secret 里的字节。在普通业务命名空间，持有 `cluster.resource.create` 的人可以创建一个挂载了某个
 Secret 的 Deployment 或 Job，再用 `cluster.pod.logs.read` 或 `cluster.pod.exec` 把内容读出来，全程不经过
-`cluster.secret.*`。这不是 ZKE 的缺陷，而是 Kubernetes 本身的权限等价关系——`kubectl` 同样如此——但它意味着
+`cluster.secret.*`。这不是 YCE 的缺陷，而是 Kubernetes 本身的权限等价关系——`kubectl` 同样如此——但它意味着
 不授予 `cluster.secret.read` 并不等于该用户读不到 Secret。真正把两者分开，需要同时限制工作负载创建权限；
 在设计角色时应当把 `cluster.resource.create` 与 `cluster.pod.exec`、`cluster.pod.logs.read` 的组合视为等同于
 该 Namespace 的 Secret 读取权限。
@@ -557,7 +557,7 @@ PV 和 StorageClass 是集群级对象，PVC 是命名空间级，Server 也据�
 
 创建和编辑共用一个整页表单，占据整个应用视图而不是弹窗，与工作负载和服务与路由一致；从详情页进入编辑时详情
 仍在其下，离开表单回到详情而不是列表。表单按类型渲染：PV 需要容量、访问模式和来源（CSI/NFS/Local 三选一，
-字段随之切换），并明确说明 ZKE 不会创建底层存储、填写的卷必须已经存在；PVC 需要申请容量和访问模式，并把
+字段随之切换），并明确说明 YCE 不会创建底层存储、填写的卷必须已经存在；PVC 需要申请容量和访问模式，并把
 「使用集群默认 StorageClass」与「显式指定（留空表示不使用任何 StorageClass）」区分开，因为这两者在 Kubernetes
 中语义不同；StorageClass 需要 provisioner 和参数。访问模式用复选框而不是下拉，因为它本来就是集合而不是单选。
 
@@ -578,14 +578,14 @@ StorageClass 的参数只在详情中返回，因此编辑会先取一次详情�
 类型化写入首轮支持 Resource 和 ContainerResource 指标，Target 支持平均利用率或平均值；Behavior 支持
 ScaleUp/ScaleDown 稳定窗口、Max/Min/Disabled 选择策略，以及 Pods/Percent 策略。列表与详情仍能读取并标记
 已有 HPA 的 Object、Pods、External 等指标，但若要创建或完整编辑这些高级指标，应使用 YAML。资源利用率通常
-依赖 Metrics Server，其他指标依赖对应 Metrics API Adapter；ZKE 不安装也不伪造这些组件，指标不可用时 HPA
+依赖 Metrics Server，其他指标依赖对应 Metrics API Adapter；YCE 不安装也不伪造这些组件，指标不可用时 HPA
 可创建但会通过 `ScalingActive=False` 等 Condition 报告原因。
 
 HPA 与手动伸缩会同时写目标工作负载的 replicas；启用 HPA 后，手动副本数可能在下一次控制循环被覆盖。删除 HPA
 只停止后续自动调节，不删除目标工作负载，也不会自动把副本数恢复到启用前的值。实际写入继续要求 CSRF、DryRun、
 显式确认、幂等和审计。
 
-VPA 与 KEDA 是可选集成，ZKE 不安装对应控制器或 CRD。VPA 类型化接口固定 `autoscaling.k8s.io/v1`，创建时
+VPA 与 KEDA 是可选集成，YCE 不安装对应控制器或 CRD。VPA 类型化接口固定 `autoscaling.k8s.io/v1`，创建时
 不接受已废弃的 `Auto` 更新模式，而要求显式选择 Off、Initial、Recreate、InPlaceOrRecreate 或 InPlace；容器策略
 只允许 CPU/Memory 的正数 Kubernetes Quantity，且下界不得超过上界。KEDA 类型化接口固定
 `keda.sh/v1alpha1`，每个触发器必须提供非空 metadata；密码、Token、Secret、API Key、账户密钥、SAS Token
@@ -661,7 +661,7 @@ matchExpressions——按当前值原样回传并在界面上说明，需要修�
 约束，例如删除 NetworkPolicy 后未被其他策略选中的 Pod 会回到默认放行。
 
 策略是否真正生效取决于集群自身：NetworkPolicy 需要支持它的 CNI，配额与限制范围由 API Server 准入控制执行。
-ZKE 不安装网络插件，也不为不支持的插件伪造效果。
+YCE 不安装网络插件，也不为不支持的插件伪造效果。
 
 资源对象浏览器不是又一个类型化模块，而是通用 Discovery 与通用 Resource 接口的一个视图：左侧资源树直接来自
 目标集群 Agent 的 API Discovery，按 API Group、Version 和资源名分层，右侧按 Kubernetes 原样列出该类型的对象。
@@ -672,7 +672,7 @@ ZKE 不安装网络插件，也不为不支持的插件伪造效果。
 浏览器只提供读取、YAML 编辑和删除三件事，且都复用既有链路：读取要求 `cluster.read`，YAML 编辑走
 `cluster.resource.update`，删除走 `cluster.resource.delete` 并携带该对象当前的 UID 与 resourceVersion 前置
 条件、Background 传播策略、DryRun 与显式确认；目标是 core/v1 Node 时改用 `cluster.node.manage`，与节点分区
-里的入口是同一项权限。它不为未知类型编造类型化表单——对一个 ZKE 不认识其语义的 CR，
+里的入口是同一项权限。它不为未知类型编造类型化表单——对一个 YCE 不认识其语义的 CR，
 YAML 是唯一诚实的编辑方式。命名空间选择器提供「所有命名空间」，对应通用接口省略 Namespace 参数的跨命名空间
 查询；名称筛选只作用于已加载的当前页并在界面上说明，因为 Kubernetes Field Selector 只能精确匹配名称，把它
 当成模糊搜索会静默变成另一种语义。Secret、Event 和五类 Kubernetes 授权资源不出现在这里：它们分别被通用接口
@@ -686,7 +686,7 @@ YAML 是唯一诚实的编辑方式。命名空间选择器提供「所有命名
 YAML 清单是资源对象浏览器的写入侧对应物：浏览器读任意类型，它写任意类型。支持上传 `.yaml`/`.yml` 文件
 （可多选，按 `---` 拼成一份清单）或直接手动输入，然后以多文档清单整体应用或删除。
 
-**apply 使用 Server-Side Apply**，field manager 固定为 `zke-manifest`，不由客户端指定：Apply 只有在
+**apply 使用 Server-Side Apply**，field manager 固定为 `yce-manifest`，不由客户端指定：Apply 只有在
 manager 保持不变时才会在重复运行中收敛，客户端可选会让第二次应用把第一次拥有的字段变成孤儿。对象不存在则创建、
 存在则合并，一条请求路径覆盖 `kubectl apply -f` 的语义，也没有读改写窗口让对象在中间发生变化。字段所有权冲突
 默认拒绝，可显式勾选强制接管。既有的单对象 YAML 编辑器**语义不变**——它仍是「整份替换 + UID/resourceVersion
@@ -712,7 +712,7 @@ Kind」失败。能不能写仍然由 grant 判定，与其他条目一样。
 
 **服务端 DryRun 有一个固有盲区，界面据实呈现。** 清单先创建 Namespace、再往里放对象，是多文档清单最常见的
 形态，而它整份都无法被预检：DryRun 创建的 Namespace 不落地，后续文档提交进去只会得到 Kubernetes 关于
-**Namespace** 的 `not found`，却挂在 ConfigMap 头上；按失败处理还会让执行停在第二个文档，等于这种清单在 ZKE
+**Namespace** 的 `not found`，却挂在 ConfigMap 头上；按失败处理还会让执行停在第二个文档，等于这种清单在 YCE
 里根本无法应用。因此 DryRun 不发送这些文档，逐条标记为「未预检」（响应里的 `previewed: false`），实际执行时
 照常应用。这确实少了一层校验，所以明说而不是藏起来——替代方案是直接拒绝整份清单。同一份文件里
 CustomResourceDefinition 与其自定义资源有同样的限制，该情形目前尚未识别，仍会以 DryRun 失败呈现。
@@ -775,20 +775,20 @@ DryRun/确认和审计链路，并在提交前重跑类型化接口的全部规�
 
 该能力使用独立的 `cluster.rbac.read/manage`，并从通用 Resource/YAML 入口排除上述五类资源——那条排除正是这里
 需要专用 YAML 路由的原因：把它们放回通用入口，等于让持有 `cluster.resource.update` 的角色改写 RoleBinding。
-ZKE 安装清单不会给 Agent `escalate`、`bind` 或 `impersonate`；类型化规则与 YAML 守卫同样拒绝这些 Verb 和
+YCE 安装清单不会给 Agent `escalate`、`bind` 或 `impersonate`；类型化规则与 YAML 守卫同样拒绝这些 Verb 和
 ServiceAccount Token，也不能改写 `roleRef`，API Server 还会拒绝其他超出 Agent 当前权限上限的规则或绑定。
 
 规则里出现 `secrets` 不再被无条件拒绝，而是要求调用者在该 Cluster 上持有对应权限：只读 Verb 要
 `cluster.secret.read`，其余 Verb 或通配符要 `cluster.secret.manage`，`resources: ["*"]` 视同点名 Secret，不满足
 返回 `403 secret_rule_forbidden`。原因是 RBAC 规则本身就是在把访问权交给别人，所以它遵守和平台角色一样的
-「不得授出自己没有的权限」；一刀切的代价则是无法用 ZKE 给 ServiceAccount 授予读取自身配置 Secret 的权限，
+「不得授出自己没有的权限」；一刀切的代价则是无法用 YCE 给 ServiceAccount 授予读取自身配置 Secret 的权限，
 而那几乎是每个应用都要的。
 
-指向 `zke-agent` 的绑定始终被拒绝，创建和给已有绑定追加主体都算——后者一度是缺口：Kubernetes 在这里不会拦，
+指向 `yce-agent` 的绑定始终被拒绝，创建和给已有绑定追加主体都算——后者一度是缺口：Kubernetes 在这里不会拦，
 因为执行者就是 Agent 自己、目标角色恰好是它自己的权限集；`managed-by` 标签也不会，因为新建的绑定不带该标签。
-带 `app.kubernetes.io/managed-by=zke-server` 的 Agent ServiceAccount、Role 和 RoleBinding 不再永久禁用；这些
+带 `app.kubernetes.io/managed-by=yce-server` 的 Agent ServiceAccount、Role 和 RoleBinding 不再永久禁用；这些
 命名空间级对象在同时持有 `cluster.rbac.manage` 与 Agent Namespace 权限时可以更新或删除。普通对象仍不能通过提交
-冒用该标签。ZKE 管理的 ClusterRole、ClusterRoleBinding 没有 Namespace 可供独立权限定域，仍保留对象级保护。
+冒用该标签。YCE 管理的 ClusterRole、ClusterRoleBinding 没有 Namespace 可供独立权限定域，仍保留对象级保护。
 
 Console 授权管理页面按 ServiceAccount、Role、ClusterRole、RoleBinding、ClusterRoleBinding 五个标签页组织，
 作用域与后端一致：前三类中的 ServiceAccount 和 Role 以及 RoleBinding 按命名空间定域，ClusterRole 与
@@ -800,7 +800,7 @@ ClusterRoleBinding 是集群级对象，工具栏的命名空间选择器只在�
 ServiceAccount 作为 core/v1 对象仍要求 DNS 子域名。Server 与表单用同一套规则——按 DNS 子域名校验会把集群里
 每一个内置角色都判成非法输入，而它们恰好是最常被打开的那些对象。
 
-不可操作的对象不给假入口：ZKE 管理的 Agent 授权对象在列表和详情中都不提供编辑与删除，并用 tooltip 和提示条
+不可操作的对象不给假入口：YCE 管理的 Agent 授权对象在列表和详情中都不提供编辑与删除，并用 tooltip 和提示条
 说明原因；聚合 ClusterRole 不提供类型化编辑，因为它的规则由控制器合成。绑定的编辑表单只替换 Subjects，
 RoleRef 显示为只读并说明「要指向其他角色需要删除后重建」——Kubernetes 本就不允许改，而静默地重新指向一个
 已有授权是最不容易被察觉的变更。
@@ -815,7 +815,7 @@ Kubernetes 拒绝；涉及 `secrets` 的规则还要求提交者本人持有对�
 
 YAML 不是绕过类型化护栏的通道：提交前会重跑同一套规则——拒绝 `escalate`、`bind`、`impersonate` 与
 `serviceaccounts/token`，`secrets` 按调用者持有的 Secret 权限条件放行（与类型化表单同一份判定），拒绝引用内置
-`zke-agent` 角色，拒绝改写 `roleRef`，拒绝给对象添上 ZKE 的 managed-by 标签，ZKE 管理的授权对象只读打开。不这么做的话，这个编辑器就不是「表单没建模的字段的出口」，而是任何持有
+`yce-agent` 角色，拒绝改写 `roleRef`，拒绝给对象添上 YCE 的 managed-by 标签，YCE 管理的授权对象只读打开。不这么做的话，这个编辑器就不是「表单没建模的字段的出口」，而是任何持有
 `cluster.rbac.manage` 的人绕开全部检查去改写授权的地方。
 
 聚合 ClusterRole 是这里唯一比表单更宽的地方：类型化编辑拒绝它，因为表单表达不了 `aggregationRule`，而一份
@@ -883,13 +883,13 @@ Pod HTTP 访问使用独立的 `cluster.pod.port_forward` 权限和 `pod-port-fo
 通用资源权限。Console 不再发送一次 HTTP GET 后显示原始响应，而是向 Server 申请短时、一次性的 Pod Access
 激活地址。地址位于 `pod_access.external_url` 指定的独立 Origin；激活成功后该 Origin 从根路径反向代理普通
 HTTP、流式响应、SSE 和 WebSocket，因此使用 `/assets`、`/api` 等绝对根路径的应用不需要为每次随机会话配置
-Base Path。它只代理所选 Pod 端口，不挂载 Console、认证或任何 ZKE API 路由。
+Base Path。它只代理所选 Pod 端口，不挂载 Console、认证或任何 YCE API 路由。
 
 Pod Access Listener 与主 HTTP Listener 运行在同一个 Server 进程，可以绑定相同 IP 的另一个端口，也可以由
 云入口映射为第二个固定域名。Listener 的 TLS 可选：配置 `pod_access.tls` 时 Server 原生提供 HTTPS；留空时可由
 上游网关终止 HTTPS 并向 Listener 转发 HTTP，也可以直接使用 HTTP external URL。经过不可信网络时应使用 HTTPS
 保护 Bearer 激活凭证和访问 Cookie。相同主机的 Cookie 不按端口隔离，所以 Listener 会删除所有非本访问会话的 Cookie，绝不把
-`zke_session`、CSRF Cookie 或 Pod Access Cookie 发给 Pod；Pod 的 `Set-Cookie` 则按访问会话随机前缀改名，回送
+`yce_session`、CSRF Cookie 或 Pod Access Cookie 发给 Pod；Pod 的 `Set-Cookie` 则按访问会话随机前缀改名，回送
 Pod 前恢复原名并去掉 Domain，避免 Pod 页面覆盖 Console 登录态或与另一条 Pod 会话串用 Cookie。
 
 创建请求通过 CSRF、幂等键、显式确认和 `cluster.pod.port_forward` 判权，绑定用户、登录 Session、Cluster、
@@ -1083,7 +1083,7 @@ Console YAML 入口出现在支持它的各分区详情页（节点、命名空�
 textarea resize 角使用当前主题的 `surface` 色，避免深色主题回退成浏览器默认白块。保存走两步，先服务端 DryRun，
 再在确认弹窗中要求输入对象名称，并说明整份文档会替换现有对象、文档中
 未出现的字段会被移除。保存成功后重新读取一次，使编辑器持有新的 resourceVersion 而不是刚刚被用掉的那个。
-没有对应写权限时页面只读并说明原因；不可变的 Secret 与 ZKE 自身的授权对象同样只读打开，说明的是「为什么不能
+没有对应写权限时页面只读并说明原因；不可变的 Secret 与 YCE 自身的授权对象同样只读打开，说明的是「为什么不能
 写」而不是「你没有权限」——那是两件不同的事。文档超过 4 MiB 时在提交前就拒绝，不做无谓往返。
 
 编辑器自带查找与替换。浏览器自己的 `Ctrl`/`⌘ + F` 看不见 textarea 里的内容，在这一个控件上按下去等于什么都
@@ -1218,7 +1218,7 @@ CronJob 的「立即运行」等价于 `kubectl create job --from=cronjob/<name>
 不适用的字段，因此空值必须是缺席而不是空串。表单在提交前对全部字段做一次与 Server 同形的校验：名称按类型的
 长度上限、标签与注解的键名和取值、数据卷来源、容器名与镜像、环境变量及其引用的对象名与键、CPU/内存/GPU 数值
 与 requests 不大于 limits、挂载路径与子路径、探针和钩子的端口与参数、容忍的取值与时长、集合数量上限，以及
-CronJob 的 Cron 表达式形状和时区，`zke.io/workload-id` 与 `zke.io/description` 作为保留键在表单中被拒绝；最终
+CronJob 的 Cron 表达式形状和时区，`yce.io/workload-id` 与 `yce.io/description` 作为保留键在表单中被拒绝；最终
 判定仍由 Server 执行。创建同样走 DryRun 预检和确认弹窗，确认弹窗会点出特权容器、主机路径数据卷和容忍调度这三
 类需要注意的配置。
 
@@ -1236,7 +1236,7 @@ DryRun 或确认创建前发生变化会返回冲突，避免确认的配置和�
 清空探针与生命周期钩子，因为初始化容器不接受它们。常用字段（名称、镜像、镜像版本、拉取策略、环境变量、
 CPU/内存、GPU）直接展开，其余收在「显示高级设置」之后。CPU 以核、内存以 MiB、emptyDir 容量上限以 MiB 输入，
 提交时转换为 Kubernetes quantity；GPU 卡数写入 `nvidia.com/gpu` 限额，是否可用取决于集群是否安装了对应的设备
-插件，ZKE 不安装也不伪造它。数据卷在 Pod 层声明一次，容器的「数据卷挂载」只能从已声明的卷中选择，因此表单里
+插件，YCE 不安装也不伪造它。数据卷在 Pod 层声明一次，容器的「数据卷挂载」只能从已声明的卷中选择，因此表单里
 不存在一个指向不存在的卷的挂载。一次只看得到一个容器，因此有问题的容器会在标签条上标出——否则一个看不见的
 错误只会表现为一个没有原因的禁用按钮。同样地，校验消息显示在能够修正它的那个区块里，而不是堆在表单末尾：一条
 关于名称的提示出现在十屏之外没有意义；底部按钮旁只说明是哪个区块拦住了提交。
@@ -1250,7 +1250,7 @@ CPU/内存、GPU）直接展开，其余收在「显示高级设置」之后。C
 保存把它们一并删掉。因此 Server 先按 UID 与 resourceVersion 读回对象，把表单建模的字段写上去，其余文档原样
 保留：容器按名称合并，保留该容器的 hostPort、终止设置与 `securityContext` 其余字段；`fieldRef` 等本表单无法表达的
 环境变量来源、projected/CSI 等无法表达的数据卷来源、gRPC 等无法表达的探针，都在提交回来时保持原状——它们读取
-时就只返回一个名称，没有可显示的内容，写回时也不会被清空。滚动重启写在 Pod 模板上的 `zke.io/restart-request`
+时就只返回一个名称，没有可显示的内容，写回时也不会被清空。滚动重启写在 Pod 模板上的 `yce.io/restart-request`
 注解同样保留：删掉它本身就是一次模板变更，会再触发一轮滚动。
 
 Kubernetes 自身的不可变约束如实反映，不是本表单的取舍：名称与 StatefulSet 的 `serviceName` 只读并说明原因；
@@ -1278,15 +1278,15 @@ Console 的容器高级设置以结构化行编辑端口，不开放 hostPort。
 本身的层级拆成节点亲和性、Pod 亲和性、Pod 反亲和性和拓扑分布四个表单页签：NodeAffinity 的硬性规则组之间明确标为
 OR、组内标签与字段条件标为 AND；Pod 亲和与反亲和分别编辑 required/preferred、权重、拓扑键、Pod 与 Namespace
 选择器、显式 Namespace 和动态标签键；拓扑分布逐条编辑偏差、拓扑键、不可满足策略、最少拓扑域与节点纳入策略。
-创建和编辑都直接维护类型化结构，现有对象从详情无损回填，不存在需要用户学习的 ZKE JSON 方言。Console 在提交前检查
+创建和编辑都直接维护类型化结构，现有对象从详情无损回填，不存在需要用户学习的 YCE JSON 方言。Console 在提交前检查
 规则数量、键名、操作符和值组合、权重、重复项和字段联动，Server 继续执行同一组权威校验，最后仍由目标集群 DryRun
 判定 schema、版本和准入策略。更新中省略这些字段表示兼容旧客户端并保留当前值；Console 始终显式提交，空对象或空数组
 表示有意清除。该能力没有新增旁路接口，仍使用原工作负载创建/更新的权限、目标作用域、审计与并发前置条件。
 
 通用接口返回 Unstructured JSON，并移除 `metadata.managedFields`。Discovery
 目录表示 API Server 暴露的资源，不代表 Agent ServiceAccount 已获授权；管理更多内置资源或任意 CR 时，安装方
-需要显式扩展该 ServiceAccount 的最小 RBAC，ZKE 无需增加新的资源协议或 HTTP Handler。
+需要显式扩展该 ServiceAccount 的最小 RBAC，YCE 无需增加新的资源协议或 HTTP Handler。
 
-仓库包含默认跳过的本地真实集群 E2E。设置 `ZKE_LIVE_KUBERNETES_E2E=1` 后，它使用当前 kubeconfig，通过
+仓库包含默认跳过的本地真实集群 E2E。设置 `YCE_LIVE_KUBERNETES_E2E=1` 后，它使用当前 kubeconfig，通过
 真实 QUIC Stream 验证 Namespace、ConfigMap、Deployment、CRD 和自定义资源的 CRUD、四类 Patch、DryRun、
 冲突与幂等重放，并使用随机名称和精确清理避免污染日常集群。

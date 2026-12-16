@@ -6,7 +6,7 @@
 > 由模型自行判断的主动打开工作区模块，以及配额、诊断效果评估与用户反馈；
 > 定时巡检与事件触发自动化仍在规划中。
 
-AIOps 是 ZKE 中的云端 Codex 式运维 App：一个把目标 Cluster 当作工作区的 Agent。用户用自然语言提出问题，模型
+AIOps 是 YCE 中的云端 Codex 式运维 App：一个把目标 Cluster 当作工作区的 Agent。用户用自然语言提出问题，模型
 自己决定读取哪些对象、Event、日志和指标，按什么顺序读取，读到什么程度算够；每一次调用、授权判断和返回结果都
 写进 append-only 轨迹。
 
@@ -65,11 +65,11 @@ AIOps 与容器服务一样使用 Console 当前 Tenant 和 Project，并在 App
 | `list_api_resources` | 目标 Cluster 支持的 API 资源类型，含 CRD | `cluster.read` |
 | `list_resources` | 按 Kind 列出对象，返回名称、创建时间与状态摘要 | `cluster.read` |
 | `get_resource` | 读取单个对象的完整定义 | `cluster.read` |
-| `describe_resource` | 对象的关键状态、ZKE 归纳的问题点和指向它的 Event | `cluster.read` + `cluster.event.read` |
+| `describe_resource` | 对象的关键状态、YCE 归纳的问题点和指向它的 Event | `cluster.read` + `cluster.event.read` |
 | `list_nodes` | Node 状态、可调度性、容量与 kubelet 版本 | `cluster.read` |
 | `get_pod_logs` | Pod 容器日志尾部（敏感），按 Pod 实例身份读取；单容器 Pod 可以省略容器名 | `cluster.pod.logs.read` |
 | `list_metric_queries` | 分页列出或按关键词搜索 396 个可用指标查询；每行包含查询名、标题、单位与参数标记 | `cluster.metrics.read` |
-| `query_metrics` | 执行目录中的一个查询，返回不含 ZKE Cluster 标识的可移植 MetricsQL，以及每条曲线的最新值、峰值与均值 | `cluster.metrics.read` |
+| `query_metrics` | 执行目录中的一个查询，返回不含 YCE Cluster 标识的可移植 MetricsQL，以及每条曲线的最新值、峰值与均值 | `cluster.metrics.read` |
 | `query_custom_metrics` | 执行一条自定义 MetricsQL；Server 把会话 Cluster 强制注入每个选择器，模型不提供 Cluster ID | `cluster.metrics.read` |
 | `list_cluster_changes` | 当前 Cluster 的变更时间线：合并普通提交与 AIOps 写工具调用，不把 DryRun 当作变更 | `audit.read` |
 | `verify_resource_change` | 验证对象当前健康、变更后 Warning Event、工作负载 generation 与副本收敛，返回三态结论 | `cluster.read` + `cluster.event.read` |
@@ -95,9 +95,9 @@ AIOps 与容器服务一样使用 Console 当前 Tenant 和 Project，并在 App
 | `preview_helm_uninstall` | 对一次卸载执行 DryRun，返回将删除的对象清单 | `cluster.read` + `cluster.helm.manage` + `cluster.secret.manage` + `cluster.resource.delete`，受保护 Namespace 再叠加 |
 | `apply_helm_release_change` | 使用 `preview_id` 提交已预检的安装 / 升级 / 回滚 / 卸载；批准后重新判权并再次 DryRun | 同对应预检；始终按敏感操作处理 |
 | `run_terminal_command` | 在本 Turn 复用的 Cluster Terminal 中执行一条非交互 Shell 命令，可使用 kubectl、BusyBox、curl 与 jq | `cluster.terminal.exec`；命令内 Kubernetes 操作再由本 Turn 冻结的权限快照决定，`kubectl exec` 还需 `cluster.pod.exec` |
-| `load_skill` | 读取一份 ZKE 发布的排查流程；只说明用哪些既有工具、按什么顺序取证 | `ai.run`（它不读取任何集群内容） |
+| `load_skill` | 读取一份 YCE 发布的排查流程；只说明用哪些既有工具、按什么顺序取证 | `ai.run`（它不读取任何集群内容） |
 | `run_subtasks` | 派发最多 3 个只读并行取证分支，汇总各自的结论、证据与失败分类 | `ai.run`；分支内的每次读取仍按该工具自己的权限逐次校验 |
-| `open_console_view` | 在操作者当前工作区打开一个 ZKE 模块并定位到指定视图，指标可在打开后直接执行查询 | `ai.run`（它不读取集群内容）；打开的视图按目标类型再校验 `cluster.read` / `cluster.event.read` / `cluster.metrics.read` / `cluster.pod.logs.read` / `cluster.secret.read` |
+| `open_console_view` | 在操作者当前工作区打开一个 YCE 模块并定位到指定视图，指标可在打开后直接执行查询 | `ai.run`（它不读取集群内容）；打开的视图按目标类型再校验 `cluster.read` / `cluster.event.read` / `cluster.metrics.read` / `cluster.pod.logs.read` / `cluster.secret.read` |
 
 指标目录扩大后不会被工具结果上限从中间裁掉：`list_metric_queries` 默认返回 40 条、最多 50 条，并明确给出下一页
 `offset`；也可直接用“控制面”“CoreDNS”“工作负载网络”“GPU”等关键词搜索。`query_metrics`、指标证据和
@@ -114,7 +114,7 @@ AIOps 与容器服务一样使用 Console 当前 Tenant 和 Project，并在 App
 AIOps 读到的就是 Console 图表读的那一份目录：查询目录由 Server 现场枚举，新增查询不需要在 AIOps 侧登记，
 权限也仍然是 `cluster.metrics.read` 按目标 Cluster 逐次校验。目录无法回答的问题可以调用 `query_custom_metrics`
 书写一条 MetricsQL；工具 Schema 不接受 Cluster ID，Server 复用监控「数据探索」的查询服务，把表达式里已有的
-`zke_cluster_id` 条件替换为会话固定 Cluster，并再次强制注入存储请求。模型引用的每条指标都会作为证据落进轨迹；
+`yce_cluster_id` 条件替换为会话固定 Cluster，并再次强制注入存储请求。模型引用的每条指标都会作为证据落进轨迹；
 具名查询点开对应图表分区，自定义表达式点开「数据探索」并带回原表达式。
 
 ## 变更时间线与变更后验证
@@ -223,7 +223,7 @@ AIOps 可以自己切换工作区中的其他模块来展示结论：说「看�
 
 ## 技能
 
-技能是 ZKE 随 Server 发布的排查流程（Playbook）：一份技能规定这一类问题该用目录里的哪些工具、按什么顺序取证、
+技能是 YCE 随 Server 发布的排查流程（Playbook）：一份技能规定这一类问题该用目录里的哪些工具、按什么顺序取证、
 以什么标准下结论、以及不该做什么。当前提供 Pod 反复重启、工作负载不就绪、Pod Pending 与节点压力、Service 与
 Ingress 不通、PVC 与卷挂载、资源饱和度评估、接入自定义指标采集、变更时间线与变更后验证、受控变更与回滚、
 Helm Release 的受控变更十份。
@@ -274,7 +274,7 @@ Helm Release 的受控变更十份。
 模式也会等待。DryRun 工具不标记为写操作。Manifest 与回滚预检成功后由 Server 保存 15 分钟有效的 `preview_id`，
 它绑定当前用户、Cluster、操作和原始内容；实际工具不接受新 YAML 或新回滚参数。批准后先重验当前 RBAC 并重新 DryRun，
 失败就不写入。首次实际提交固定预检的幂等键，成功后的重试直接返回缓存结果，不重复写 Agent。包含写工具的同一步调用
-按模型顺序执行。AIOps 明确拒绝 Secret 清单，即使账号持有 `cluster.secret.manage`，Secret 仍只能从 ZKE 专用入口修改。
+按模型顺序执行。AIOps 明确拒绝 Secret 清单，即使账号持有 `cluster.secret.manage`，Secret 仍只能从 YCE 专用入口修改。
 
 Cluster Terminal 命令始终同时标记为敏感和可能变更：“请求批准”和“帮我批准”都会逐次等待确认；“完全访问”只省略
 人工停顿，不扩大权限。Server 在本 Turn 首次命令批准后重新计算当前用户的全部 `cluster.*` 权限，仅移除 Secret 读写
@@ -317,7 +317,7 @@ token 时延可测。限流、5xx 与连接中断按指数退避重试；凭证�
 输入框旁的环形读数显示当前会话占了多少上下文，点开可以看到系统提示词、工具 Schema 与对话消息的分段，以及触发
 压缩的位置。它由 Server 计算，与循环每次请求前所做的是同一次测量。
 
-模型端点会收到用户问题、文本附件、显式引用的证据，以及工具返回的集群内容。ZKE Session Token、Agent 证书、模型
+模型端点会收到用户问题、文本附件、显式引用的证据，以及工具返回的集群内容。YCE Session Token、Agent 证书、模型
 API Key、Secret 明文和 kubeconfig 不会进入模型上下文或轨迹。
 
 ## 配额

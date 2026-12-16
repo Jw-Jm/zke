@@ -2,11 +2,11 @@
 
 终端是独立的单集群 App，为 Kubernetes 熟练用户提供浏览器内的临时 CloudShell。用户选择目标 Cluster 后显式
 确认创建会话；终端镜像内运行标准 `kubectl`，请求直接使用会话专属 ServiceAccount 访问目标 Kubernetes API
-Server。终端 Pod 与 ServiceAccount 固定创建在目标 Cluster 保存的 Agent Namespace（首次接入界面默认 `zke-system`），
+Server。终端 Pod 与 ServiceAccount 固定创建在目标 Cluster 保存的 Agent Namespace（首次接入界面默认 `yce-system`），
 Shell 的默认 kubectl
 Namespace 为 `default`。
 
-该能力不复用 ZKE Agent ServiceAccount。每个会话由目标 Cluster Agent 创建以下短生命周期资源：
+该能力不复用 YCE Agent ServiceAccount。每个会话由目标 Cluster Agent 创建以下短生命周期资源：
 
 - 一个不可提权、无宿主机挂载并带 CPU/内存上限的 Terminal Pod；
 - 一个自动挂载 projected ServiceAccount Token 的专属 ServiceAccount；
@@ -27,7 +27,7 @@ AIOps 的 `run_terminal_command` 复用这些短生命周期资源和权限映�
 删除 Pod 与临时 RBAC，且本 Turn 不会重新创建终端。Turn 正常结束、失败或取消走同一清理路径，Agent TTL 负责 Server
 进程异常时兜底。会话期间新授予的权限不会扩张冻结快照，要到下一 Turn 才生效。由于命令和输出会进入 AIOps 轨迹与
 模型上下文，AIOps 不投射 Secret 读写权限，其余权限（包括 Agent Namespace 管理）与独立终端、容器服务使用同一映射。命令容器通过 localhost 凭证代理访问 API Server，本身不接触
-ServiceAccount Token；代理还拒绝对任何 `zke-terminal-*` 会话 Pod 发起 exec、attach 或 port-forward，但不影响持有对应权限的用户进入 Agent Namespace 的其他 Pod。
+ServiceAccount Token；代理还拒绝对任何 `yce-terminal-*` 会话 Pod 发起 exec、attach 或 port-forward，但不影响持有对应权限的用户进入 Agent Namespace 的其他 Pod。
 
 复用的是 Pod，不是同一个交互式 Shell：每次调用仍启动独立的 `/bin/sh -c`，因此 `cd` 和 `export` 不会自动传给下一条
 命令；写入 `/workspace` 或 `/tmp` 的文件以及仍在运行的子进程会保留到本 Turn 清理。权限监控覆盖这些后台进程的存续期，
@@ -39,7 +39,7 @@ Turn 清理通过删除 Pod 终止全部剩余进程。
 Kubernetes 资源权限。Server 在创建会话时读取当前用户在目标 Cluster 实际持有的权限，Agent 按固定规则生成
 Kubernetes RBAC：
 
-| ZKE 权限                                                                | 终端中的 Kubernetes 能力                                          |
+| YCE 权限                                                                | 终端中的 Kubernetes 能力                                          |
 | ----------------------------------------------------------------------- | ----------------------------------------------------------------- |
 | `cluster.read`                                                          | 已支持主资源的 `get`、`list`、`watch`，包括 `kubectl get ... -A` |
 | `cluster.resource.create/update/delete`                                 | 普通 Namespace 中对应主资源的创建、更新/Patch、删除               |
@@ -59,7 +59,7 @@ Namespace 权限时才投射 Namespace 创建；只持有其中一类时仍可�
 权限不会自动进入已有 Role，需要重新打开终端。会话建立后新建的 Namespace 也不会自动出现 RoleBinding，重新打开
 终端后才会获得对应的命名空间级写权限；只读权限不受该 RoleBinding 限制。
 
-`cluster.rbac.manage` 仍受 Kubernetes 的提权检查约束，不包含 `bind`、`escalate` 或 `impersonate`。ZKE 管理的
+`cluster.rbac.manage` 仍受 Kubernetes 的提权检查约束，不包含 `bind`、`escalate` 或 `impersonate`。YCE 管理的
 Agent ClusterRole/ClusterRoleBinding 不会进入终端可更新或删除的对象名单；会话中新建的集群级授权对象需要重新
 打开终端后才能更新或删除。
 
@@ -69,8 +69,8 @@ Cluster Terminal 镜像、独立的 Image Pull Policy 与会话 Pod 的 CPU / �
 “平台配置 → 集群终端”管理，修改后立即用于新建会话。资源预算此前是 Agent 里的常量，现在随镜像一同下发；
 留空表示不在容器上设置该项。
 `build/agent/Dockerfile` 构建的
-`ghcr.io/togettoyou/zke-agent` 同时包含 Agent 二进制、kubectl、交互式 Shell、基础工具和默认启用的 kubectl
-Bash Tab 补全。Agent Deployment 使用镜像默认入口运行 `zke-agent`；Cluster Terminal Pod 会覆盖入口命令并直接
+`yce-agent` 镜像（由部署方发布到自己的仓库）同时包含 Agent 二进制、kubectl、交互式 Shell、基础工具和默认启用的 kubectl
+Bash Tab 补全。Agent Deployment 使用镜像默认入口运行 `yce-agent`；Cluster Terminal Pod 会覆盖入口命令并直接
 启动 Shell，因此两种能力默认共用一个镜像。会话存续时长同样在该页设置，可选 1 分钟至 1 小时，默认 15 分钟；它随镜像在同一次读取中解析，修改后立即用于新建会话，已经建立的会话
 不受影响。
 
@@ -84,16 +84,17 @@ Pod 与 RBAC，避免请求完成与实例卸载同时发生时留下临时资�
 不会触发 2 分钟空闲回收。切换项目或退出登录仍会卸载模块、关闭 WebSocket，并立即清理终端 Pod 与临时授权。
 
 统一镜像工作流为 Pull Request 只构建 `linux/amd64` 且不推送，用于验证 Dockerfile 仍可构建；合入 `main` 或推送
-Git Tag 时构建 `linux/amd64`、`linux/arm64` 两个平台并发布 `ghcr.io/togettoyou/zke-agent:latest` 或对应标签。
+Git Tag 时构建 `linux/amd64`、`linux/arm64` 两个平台，并由工作流发布到
+`ghcr.io/<repository-owner>/yce-agent:latest` 或对应标签。
 Server 默认把同一 Agent 镜像用于平台配置中的 Agent 镜像和 Cluster Terminal 镜像。
 
 ## 当前边界
 
 - Namespace 级写权限覆盖会话建立时已经存在的 Namespace，并按普通、`kube-*` 与 Agent 三类分别投射；新建 Namespace
   后需要重新打开会话才能获得其中的写权限。`cluster.read` 等只读权限使用 ClusterRoleBinding，可直接读取新 Namespace 并支持 `-A`。
-- 默认权限映射覆盖 ZKE 当前已经管理的内置资源和可选扩展。任意新 CRD 不会因 Discovery 自动获得写权限，需先
+- 默认权限映射覆盖 YCE 当前已经管理的内置资源和可选扩展。任意新 CRD 不会因 Discovery 自动获得写权限，需先
   扩展 Agent 安装 RBAC 和终端映射，避免通配符在未来新增资源时静默扩大权限。
-- ZKE 审计记录会话创建、目标和 Pod Exec 生命周期，不记录键盘输入、stdout 或 Secret 正文。逐条 Kubernetes API
-  请求的审计依赖目标集群启用 Kubernetes Audit；后续可将其接入 ZKE 统一审计。
+- YCE 审计记录会话创建、目标和 Pod Exec 生命周期，不记录键盘输入、stdout 或 Secret 正文。逐条 Kubernetes API
+  请求的审计依赖目标集群启用 Kubernetes Audit；后续可将其接入 YCE 统一审计。
 - 终端镜像只包含 kubectl、bash、Bash completion、CA 证书、curl 和 jq。第三方 kubectl plugin、Helm 和云厂商
   CLI 不属于当前交付范围。

@@ -1,13 +1,13 @@
 # 产品愿景与设计原则
 
-ZKE（Z Kubernetes Engine）是 AI 原生的 Kubernetes 云操作环境。
+云策 YCE 是 AI 原生的 Kubernetes 云操作环境。
 
-ZKE 通过 Server + Agent 连接分散在数据中心、私有云、公有云和边缘环境中的 Kubernetes 集群，把它们收敛成一个
+YCE 通过 Server + Agent 连接分散在数据中心、私有云、公有云和边缘环境中的 Kubernetes 集群，把它们收敛成一个
 可以直接操作的云环境：Console 用顶部全局栏、分组菜单和单一工作区组织平台能力，Server + Agent 负责把每一次操作
 定域到目标集群，Tenant / Project / RBAC 负责划定边界，审计与轨迹负责留痕。AIOps 作为常驻其中的运维 Agent，
 与人共用同一套权限、同一条 Agent 通道和同一份审计。
 
-ZKE 不是 Linux 发行版，不是 Kubernetes 的替代品，也不负责托管 Kubernetes 控制面。实际工作负载始终运行在明确的
+YCE 不是 Linux 发行版，不是 Kubernetes 的替代品，也不负责托管 Kubernetes 控制面。实际工作负载始终运行在明确的
 目标 Kubernetes 集群中。
 
 当前产品重点是多集群接入、安全治理、单集群容器资源管理与 AIOps；可观测性已实现指标链路，同样按单集群呈现。
@@ -15,10 +15,10 @@ ZKE 不是 Linux 发行版，不是 Kubernetes 的替代品，也不负责托管
 
 ## 操作环境的组成
 
-| 操作系统里的概念 | ZKE 中对应的东西 |
+| 操作系统里的概念 | YCE 中对应的东西 |
 | --- | --- |
 | 硬件 | 已接入的 Kubernetes 集群 |
-| 内核与驱动 | ZKE Server 与每个集群里的 Agent；Server 不直连任何集群的 Kubernetes API Server |
+| 内核与驱动 | YCE Server 与每个集群里的 Agent；Server 不直连任何集群的 Kubernetes API Server |
 | 系统调用 | 携带明确 Cluster、Namespace 与资源身份的具名操作，逐次判权并写入审计 |
 | 全局栏与工作区 | Console 的顶部全局栏、分组菜单与单一应用工作区 |
 | 应用 | 集群接入、组织与资源、容器服务、终端、监控、项目自定义应用、访问与审计、平台配置、AIOps |
@@ -26,7 +26,7 @@ ZKE 不是 Linux 发行版，不是 Kubernetes 的替代品，也不负责托管
 | 用户与权限 | Tenant、Project、RBAC 三层作用域与细粒度操作权限 |
 | 系统日志 | 审计事件，以及 AIOps 的 append-only 轨迹 |
 | 常驻的操作者 | AIOps：模型自主工具循环、敏感操作审批、结论携带证据引用 |
-| 进程调度 | 仍由 Kubernetes 自己负责，ZKE 不重新发明调度 |
+| 进程调度 | 仍由 Kubernetes 自己负责，YCE 不重新发明调度 |
 
 ## 设计原则
 

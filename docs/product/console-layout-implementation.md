@@ -1,4 +1,4 @@
-# ZKE Console 布局修改实施方案
+# YCE Console 布局修改实施方案
 
 ## 改造目标
 
@@ -30,10 +30,10 @@
 
 ### 登录页和原有 Logo
 
-- **登录页左上角**移除整个 `Brandmark`，包括图形 Logo、`ZKE Console` 和 `Z Kubernetes Engine`。桌面和窄屏都移除，同时收掉为品牌区预留的间距，重新对齐左侧图示与右侧表单。
-- **登录页布局与图示**在桌面和有足够宽度的中等窗口保持左侧流程图、右侧表单。复用原来的完整三集群 `Topology`，保持原有节点、曲线、动画与比例，把 `ZKE Server` 改成 `YUNCE Server`，同步更新无障碍描述。手机窄屏可上下排列，流程图仍使用同一原图并等比缩放。
+- **登录页左上角**移除整个 `Brandmark`，包括图形 Logo、`YCE Console` 和旧品牌字标。桌面和窄屏都移除，同时收掉为品牌区预留的间距，重新对齐左侧图示与右侧表单。
+- **登录页布局与图示**在桌面和有足够宽度的中等窗口保持左侧流程图、右侧表单。复用原来的完整三集群 `Topology`，保持原有节点、曲线、动画与比例，把 `YCE Server` 改成 `YCE Server`，同步更新无障碍描述。手机窄屏可上下排列，流程图仍使用同一原图并等比缩放。
 - **登录表单**将右侧标题改为「登录云策控制台」，窄屏表单使用同一标题。浏览器标签标题统一为「云策控制台」。
-- **全站旧 Logo**检查登录、首次初始化、登录后全局栏及其他页面，移除 `ZkeMark`、旧品牌字标和已无引用的资产，包括 `index.html` 里的旧 favicon 引用及 `public/favicon.svg`。侧栏的线性模块图标属于功能入口，按已确认设计使用。
+- **全站旧 Logo**检查登录、首次初始化、登录后全局栏及其他页面，移除 `YceMark`、旧品牌字标和已无引用的资产，包括 `index.html` 里的旧 favicon 引用及 `public/favicon.svg`。侧栏的线性模块图标属于功能入口，按已确认设计使用。
 
 ### GitHub 外链与默认地址
 
@@ -57,7 +57,7 @@
 
 ### 2. 同步清理 GitHub 入口和原有 Logo
 
-更新 `LoginPage.tsx`、`SetupPage.tsx`、`TopBar.tsx` 和 `index.html`，清理不再使用的 `OpenSourceLink`、`ZkeMark` 及旧 favicon。同步检查 `pkg/server/` 的用户可见输出，调整 Helm、Compose 和平台镜像初始化，确保前端改造与后端交付在同一批次验收。
+更新 `LoginPage.tsx`、`SetupPage.tsx`、`TopBar.tsx` 和 `index.html`，清理不再使用的 `OpenSourceLink`、`YceMark` 及旧 favicon。同步检查 `pkg/server/` 的用户可见输出，调整 Helm、Compose 和平台镜像初始化，确保前端改造与后端交付在同一批次验收。
 
 ### 3. 迁移可见性、跳转和应用生命周期
 
@@ -65,14 +65,14 @@
 
 ### 4. 迁移本地偏好并清理旧桌面入口
 
-以当前用户为单位写入独立的工作区偏好，仅记录作用域标识和最近模块。首次读取时可从 `zke.desktop.layout.<userId>` 导入旧作用域和仍可用的焦点应用，不导入窗口几何、层叠顺序或 Dock 偏好。新版记录优先，显式重置后不再从旧记录恢复。旧键保留供回退。将系统设置和账号菜单中的「重置桌面布局」更新为「重置工作区偏好」，保留主题和 AIOps 自动打开偏好。
+以当前用户为单位写入独立的工作区偏好，仅记录作用域标识和最近模块。首次读取时可从 `yce.desktop.layout.<userId>` 导入旧作用域和仍可用的焦点应用，不导入窗口几何、层叠顺序或 Dock 偏好。新版记录优先，显式重置后不再从旧记录恢复。旧键保留供回退。将系统设置和账号菜单中的「重置桌面布局」更新为「重置工作区偏好」，保留主题和 AIOps 自动打开偏好。
 
 所有模块迁移并通过回归后，移除已无引用的桌面网格、Dock、浮窗几何和窗口快捷键。同步项目首页与 `docs/` 中描述 Console、终端、自定义应用及 AIOps 跳转的段落。将本方案纳入仓库时，放入 `docs/product/` 并在 `docs/README.md` 增加入口。
 
 ## 验收与回退
 
 - [ ] **布局与视觉。** 在 1440、1024、768、390 px 检查深浅主题，覆盖抽屉切换、键盘焦点、选中态和窄屏滚动。宽屏只有一个外层一级导航，应用原有二级导航留在右侧。与改造前同一应用、同一作用域截图对照，检查筛选、工具栏、表格、详情、编辑、确认弹窗和业务反馈。
-- [ ] **登录布局、文案与全站 Logo。** 在 768、900、1024 和 1440 px 检查左图右表单，在 390 px 检查完整三集群原图等比缩放且页面可操作。图示及无障碍描述均使用 `YUNCE Server`，表单标题为「登录云策控制台」。检查登录、首次初始化、全局栏、各模块及浏览器标签图标，确认旧 Logo 和占位已清理，并回归登录与首次初始化。
+- [ ] **登录布局、文案与全站 Logo。** 在 768、900、1024 和 1440 px 检查左图右表单，在 390 px 检查完整三集群原图等比缩放且页面可操作。图示及无障碍描述均使用 `YCE Server`，表单标题为「登录云策控制台」。检查登录、首次初始化、全局栏、各模块及浏览器标签图标，确认旧 Logo 和占位已清理，并回归登录与首次初始化。
 - [ ] **GitHub 外链与镜像。** 检查未登录、首次初始化和登录后的 DOM、浏览器请求以及 Server 实际返回的页面、安装指引和清单。平台自带入口和默认流程不访问 `github.com`、`githubusercontent.com`、`github.io` 或 `ghcr.io`。核对 Helm、Compose 新装和已有数据升级，确认 Server、Agent 和集群终端能用目标镜像启动，且自定义镜像配置未被覆盖。涉及后端改动时运行相关 Go 测试和部署渲染检查。
 - [ ] **模块与权限。** 逐项打开 11 个内置模块，覆盖普通用户、全局管理员、AIOps 关闭、无项目和失效项目。确认访问与审计入口只展示权限允许的数据。验证 Helm、自定义应用入口和外链，切换到其他项目后旧 iframe 不再挂载。
 - [ ] **会话与定位。** 操作集群终端和 Pod 终端，跨模块切换后连接、输入输出与尺寸正常。监控轮询按可见性暂停和恢复。AIOps 会话可以返回，普通证据、指标查询、旧深链都能落到正确 Cluster、Namespace 和资源。覆盖目标已删除、权限回收、项目不匹配和业务确认中收到自动打开意图。
@@ -83,4 +83,4 @@
 
 ## 实现基线
 
-本方案以 ZKE `main` 的 `20e9f39548ae1` 为基线。前端入口见 `web/console/src/App.tsx`，登录页见 `web/console/src/auth/LoginPage.tsx`，模块注册和证据跳转分别见 `web/console/src/apps/registry.ts` 与 `web/console/src/apps/evidence-link.ts`。后端旧镜像默认值来自 `pkg/server/store/migrations/sql/000001_phase1_foundation.sql`，平台镜像配置实现见 `pkg/server/store/platform_settings.go`。
+本方案以 YCE `main` 的 `20e9f39548ae1` 为基线。前端入口见 `web/console/src/App.tsx`，登录页见 `web/console/src/auth/LoginPage.tsx`，模块注册和证据跳转分别见 `web/console/src/apps/registry.ts` 与 `web/console/src/apps/evidence-link.ts`。后端旧镜像默认值来自 `pkg/server/store/migrations/sql/000001_phase1_foundation.sql`，平台镜像配置实现见 `pkg/server/store/platform_settings.go`。

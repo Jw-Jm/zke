@@ -1,30 +1,25 @@
 <div align="center">
 
-# ZKE
+# YCE
 
 **AI 原生的 Kubernetes 云操作环境**
-
-[![CI](https://github.com/togettoyou/zke/actions/workflows/ci.yml/badge.svg)](https://github.com/togettoyou/zke/actions/workflows/ci.yml)
-[![Go Version](https://img.shields.io/github/go-mod/go-version/togettoyou/zke)](go.mod)
-[![License](https://img.shields.io/github/license/togettoyou/zke)](LICENSE)
-[![Stars](https://img.shields.io/github/stars/togettoyou/zke?style=flat)](https://github.com/togettoyou/zke/stargazers)
 
 [部署指南](docs/deployment.md) · [完整文档](docs/README.md) · [Roadmap](docs/roadmap.md)
 
 </div>
 
-ZKE（Z Kubernetes Engine）是一个 AI 原生的 Kubernetes 云操作环境，把分散在数据中心、私有云、公有云和边缘的 Kubernetes 集群，收敛成一个可以直接操作的云环境：Agent 从每个集群主动向 Server 建立 QUIC/mTLS 出向连接，Console 用顶部全局栏、分组菜单和单一工作区组织能力，AIOps 作为常驻其中的运维 Agent，与人共用同一套权限、同一条通道和同一份审计。
+云策 YCE 是一个 AI 原生的 Kubernetes 云操作环境，把分散在数据中心、私有云、公有云和边缘的 Kubernetes 集群，收敛成一个可以直接操作的云环境：Agent 从每个集群主动向 Server 建立 QUIC/mTLS 出向连接，Console 用顶部全局栏、分组菜单和单一工作区组织能力，AIOps 作为常驻其中的运维 Agent，与人共用同一套权限、同一条通道和同一份审计。
 
-ZKE Console 采用「顶部全局栏、左侧分组菜单、右侧单一工作区」的布局。集群接入管理、组织与资源、访问与审计、容器服务、Helm 应用、项目自定义应用、监控、终端和 AIOps 都以独立模块存在。切换模块时，已打开的终端、筛选、草稿和外部应用保持挂载，未显示的模块暂停按可见性发起的轮询；用户也可以保存自己的作用域与最近模块。这种组织方式并不只是视觉模仿。多集群运维很少是一条从上到下的单页面流程。排查一个异常工作负载时，操作者可能同时需要资源详情、事件、Pod 日志和终端，保留这些上下文能避免反复重建会话。
+YCE Console 采用「顶部全局栏、左侧分组菜单、右侧单一工作区」的布局。集群接入管理、组织与资源、访问与审计、容器服务、Helm 应用、项目自定义应用、监控、终端和 AIOps 都以独立模块存在。切换模块时，已打开的终端、筛选、草稿和外部应用保持挂载，未显示的模块暂停按可见性发起的轮询；用户也可以保存自己的作用域与最近模块。这种组织方式并不只是视觉模仿。多集群运维很少是一条从上到下的单页面流程。排查一个异常工作负载时，操作者可能同时需要资源详情、事件、Pod 日志和终端，保留这些上下文能避免反复重建会话。
 
 https://github.com/user-attachments/assets/f06f2229-48c2-4911-8e72-8cf60975d28f
 
 ## 把多集群当成一台机器来用
 
-| 操作系统里的概念 | ZKE 中对应的东西 |
+| 操作系统里的概念 | YCE 中对应的东西 |
 | --- | --- |
 | 硬件 | 你已有的 Kubernetes 集群，分布在数据中心、私有云、公有云和边缘 |
-| 内核与驱动 | ZKE Server 加每个集群里的 Agent；Server 不直连任何集群的 Kubernetes API Server |
+| 内核与驱动 | YCE Server 加每个集群里的 Agent；Server 不直连任何集群的 Kubernetes API Server |
 | 系统调用 | 携带明确 Cluster、Namespace 与资源身份的具名操作，逐次判权并写入审计 |
 | 全局栏与工作区 | Console 的顶部全局栏、分组菜单与单一应用工作区 |
 | 应用 | 集群接入、组织与资源、容器服务、Helm 应用、终端、监控、访问与审计、平台配置、AIOps |
@@ -85,31 +80,35 @@ https://github.com/user-attachments/assets/f06f2229-48c2-4911-8e72-8cf60975d28f
 
 ## 快速开始
 
-ZKE Server 是单个二进制，内置 Console 静态资源，依赖 PostgreSQL、一个持久目录，以及启用多集群指标时的
-VictoriaMetrics。镜像由部署方自行构建或同步到可拉取的仓库，仓库不提供公共镜像默认地址。准备好 Server 一体镜像
-和 Agent/集群终端镜像后，可以一条命令启动：
+YCE Server 是单个二进制，内置 Console 静态资源，依赖一个 PostgreSQL 兼容数据库、一个持久目录，以及启用多集群
+指标时的 VictoriaMetrics。开发和测试使用 IvorySQL，预生产与生产使用瀚高数据库管理系统 V9.0。镜像由部署方自行
+构建或同步到可拉取的仓库，仓库不提供公共镜像默认地址。准备好 Server 一体镜像和 Agent/集群终端镜像后，可以一条
+命令启动：
 
 ```bash
-docker run -d --name zke \
+docker run -d --name yce \
   -p 8080:8080 -p 8081:8081 -p 8443:8443/udp \
-  -v zke-data:/data \
-  -v zke-postgresql-data:/var/lib/postgresql/data \
-  -v zke-metrics-data:/var/lib/victoria-metrics \
-  -e ZKE_WORKLOAD_IMAGES_AGENT='<your-registry>/zke-agent:<tag>' \
-  <your-registry>/zke-server-all:<tag>
+  -v yce-data:/data \
+  -v yce-database-data:/var/local/ivorysql/ivorysql-5/data \
+  -v yce-metrics-data:/var/lib/victoria-metrics \
+  -e IVORYSQL_PASSWORD='<password>' \
+  -e YCE_WORKLOAD_IMAGES_AGENT='<your-registry>/yce-agent:<tag>' \
+  <your-registry>/yce-server-all:<tag>
 ```
 
 把两个镜像地址换成本部署已构建或已同步的引用；Agent/集群终端镜像必须显式传入，否则新数据库启动时会报配置错误。
-本机 OrbStack 构建时也可以直接使用本地标签。完整的镜像准备、端口、数据卷与配置说明见[部署指南](docs/deployment.md)。
+本机 OrbStack 构建时也可以直接使用本地标签。首次启动会在 `/data/tls` 生成开发用私有 CA，浏览器信任其中的
+`ca.crt` 后访问 `https://127.0.0.1:8080`；数据库与指标存储同样走 TLS。生产环境改用企业 CA 签发的证书。
+完整的镜像准备、端口、数据卷与配置说明见[部署指南](docs/deployment.md)。
 
 启动后打开 <http://127.0.0.1:8080>，Console 会引导设置第一个全局管理员的用户名和密码。
 
 > **端口：** TCP `8080` 是 Console 与 API，TCP `8081` 是 Pod Access，UDP `8443` 接收 Agent 的 QUIC/mTLS 连接。
 >
-> **数据：** 请务必保留 `zke-data`，它保存 Server Managed PKI，丢失后已接入的 Agent 无法继续连接。
+> **数据：** 请务必保留 `yce-data`，它保存 Server Managed PKI，丢失后已接入的 Agent 无法继续连接。
 >
 > **指标：** 指标默认启用，接入集群后在「监控 → 采集接入」中一键安装三个采集组件即可看到曲线。
-> 用 `-e ZKE_OBSERVABILITY_METRICS_ENABLED=false` 关闭。
+> 用 `-e YCE_OBSERVABILITY_METRICS_ENABLED=false` 关闭。
 >
 > **AIOps：** 在「平台配置 → AI 模型」中填写 OpenAI Responses 或 Chat Completions 兼容端点并启用，再把
 > `ai.run` 授予需要的角色。未启用时功能菜单不显示 AIOps。
@@ -118,7 +117,7 @@ docker run -d --name zke \
 
 1. 在「组织与资源」中创建 Tenant 和 Project；
 2. 在「集群接入管理」中创建接入凭证，填写凭证名称、选择接入端点并指定 Agent Namespace；
-3. 复制生成的 `curl | kubectl apply` 命令，在目标集群执行，即可部署 ZKE Agent。
+3. 复制生成的 `curl | kubectl apply` 命令，在目标集群执行，即可部署 YCE Agent。
 
 Agent 需要能访问 Server 的 HTTP 注册地址和 QUIC/UDP 地址。本机 Docker Desktop / OrbStack 集群可直接使用内置
 端点预设；跨主机或跨网络接入时，先在「平台配置」中添加目标集群可达的接入端点。
@@ -146,13 +145,13 @@ Docker Compose、Helm 等其他部署方式，以及完整的配置、升级与�
 
 ## 架构
 
-每个接入集群部署一个 ZKE Agent。Agent 主动建立 QUIC/mTLS 长连接，ZKE Server 通过对应连接将查询和操作定域到目标集群。
+每个接入集群部署一个 YCE Agent。Agent 主动建立 QUIC/mTLS 长连接，YCE Server 通过对应连接将查询和操作定域到目标集群。
 多集群指标复用同一条出向连接：集群内 vmagent 抓取 kubelet、kube-state-metrics 与 node-exporter 后经 Agent
-回传，Server 摄取时按连接身份写入 `zke_cluster_id` 再存入 VictoriaMetrics。三个采集组件由该集群的 Agent
+回传，Server 摄取时按连接身份写入 `yce_cluster_id` 再存入 VictoriaMetrics。三个采集组件由该集群的 Agent
 一并安装与卸载。AIOps 不新增通道，模型请求的每次读写都落在同一条 Agent 连接上。日志采集与 VictoriaLogs 仍在
 规划中，图中以虚线标注。
 
-![ZKE 架构：平台用户经 Server，Agent 从各集群主动出向连接，vmagent 采集指标经 Agent 回传至 VictoriaMetrics，日志链路规划中](docs/images/architecture.svg)
+![YCE 架构：平台用户经 Server，Agent 从各集群主动出向连接，vmagent 采集指标经 Agent 回传至 VictoriaMetrics，日志链路规划中](docs/images/architecture.svg)
 
 - [系统架构](docs/architecture/overview.md)
 - [Server + Agent 架构](docs/architecture/server-agent.md)
@@ -166,15 +165,15 @@ Docker Compose、Helm 等其他部署方式，以及完整的配置、升级与�
 - **规划中：** 日志、告警、集群间资源对比，以及 AIOps 的定时巡检和事件触发自动化。
 
 规划不代表发布时间或交付承诺。完整规划见 [Roadmap](docs/roadmap.md)；产品、架构、功能与安全设计统一收录在
-[ZKE 文档导航](docs/README.md)。
+[YCE 文档导航](docs/README.md)。
 
 ## 参与贡献
 
-欢迎通过 [Issues](https://github.com/togettoyou/zke/issues) 反馈问题和需求，
-或直接提交 Pull Request。提交前请阅读 [ZKE 开发协作指南](AGENTS.md)。
+欢迎通过项目仓库的 Issue 反馈问题和需求，
+或直接提交 Pull Request。提交前请阅读 [YCE 开发协作指南](AGENTS.md)。
 
-如果 ZKE 对你有帮助，欢迎点一个 Star，这对项目很有意义。
+如果 YCE 对你有帮助，欢迎点一个 Star，这对项目很有意义。
 
 ## License
 
-ZKE 基于 [Apache License 2.0](LICENSE) 开源。
+YCE 基于 [Apache License 2.0](LICENSE) 开源，源自 ZKE 源码基线（[Jw-Jm/zke · 6611223](https://github.com/Jw-Jm/zke/tree/661122335a6200d8eafe4c30eab26e30e610748c)）。

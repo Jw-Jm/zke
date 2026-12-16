@@ -1,12 +1,12 @@
 # Agent 注册与连接
 
-本文说明当前 ZKE Agent 从首次注册到建立 QUIC/mTLS 长连接的完整流程、相关凭据和证书的职责，以及各步骤的必要性。
+本文说明当前 YCE Agent 从首次注册到建立 QUIC/mTLS 长连接的完整流程、相关凭据和证书的职责，以及各步骤的必要性。
 内容以仓库现有实现为准。Agent 首次安装由 Server 按目标 Cluster 和一次性 Enrollment 动态生成 Kubernetes
 Manifest。
 
 ## 1. 总体模型
 
-管理面把 Kubernetes Cluster 与其中的 ZKE Agent 视为一个共同体，只暴露稳定的 Cluster 资源。下文中的 Agent ID
+管理面把 Kubernetes Cluster 与其中的 YCE Agent 视为一个共同体，只暴露稳定的 Cluster 资源。下文中的 Agent ID
 是证书、连接和 Credential 使用的内部身份，不是独立的管理 API 资源。首次接入创建 Cluster 和内部 Agent 身份；
 重新接入保持 Cluster ID 不变并替换内部身份。
 
@@ -21,10 +21,10 @@ Secret 并连接 QUIC Listener，不再访问注册接口。
 ```mermaid
 sequenceDiagram
     participant Operator as 管理员或部署系统
-    participant HTTP as ZKE Server HTTP API
-    participant Agent as ZKE Agent
+    participant HTTP as YCE Server HTTP API
+    participant Agent as YCE Agent
     participant QUIC as Agent QUIC Listener
-    participant DB as PostgreSQL
+    participant DB as PostgreSQL 兼容数据库
 
     Operator->>HTTP: 创建 Enrollment
     HTTP->>DB: 保存 Token 摘要、Project、集群名称和有效期
@@ -61,12 +61,12 @@ Server 首次启动会在配置目录生成以下六个 PKI 文件。该目录�
 
 | 文件                    | 运行时使用者 | 作用                                  | 生命周期                                 |
 | ----------------------- | ------------ | ------------------------------------- | ---------------------------------------- |
-| `agent-client-ca.crt`   | ZKE Server   | 验证 Agent 客户端证书                 | 默认 10 年；CA 到期前人工规划轮换        |
-| `agent-client-ca.key`   | ZKE Server   | 注册和续期时签发 Agent 客户端证书     | 高敏感；CA 轮换时更换                    |
-| `agent-listener-ca.crt` | ZKE Agent    | 验证 QUIC Listener 的服务端证书       | 默认 20 年；CA 到期前人工规划轮换        |
-| `agent-listener-ca.key` | ZKE Server   | 自动签发或续期 Agent Listener 证书    | 高敏感；保存在受保护 PV                  |
-| `agent-listener.crt`    | ZKE Server   | QUIC Listener 向 Agent 证明服务端身份 | 默认 10 年；启动时进入续期窗口会自动续期 |
-| `agent-listener.key`    | ZKE Server   | QUIC Listener TLS 私钥                | Listener 续期时复用                      |
+| `agent-client-ca.crt`   | YCE Server   | 验证 Agent 客户端证书                 | 默认 10 年；CA 到期前人工规划轮换        |
+| `agent-client-ca.key`   | YCE Server   | 注册和续期时签发 Agent 客户端证书     | 高敏感；CA 轮换时更换                    |
+| `agent-listener-ca.crt` | YCE Agent    | 验证 QUIC Listener 的服务端证书       | 默认 20 年；CA 到期前人工规划轮换        |
+| `agent-listener-ca.key` | YCE Server   | 自动签发或续期 Agent Listener 证书    | 高敏感；保存在受保护 PV                  |
+| `agent-listener.crt`    | YCE Server   | QUIC Listener 向 Agent 证明服务端身份 | 默认 10 年；启动时进入续期窗口会自动续期 |
+| `agent-listener.key`    | YCE Server   | QUIC Listener TLS 私钥                | Listener 续期时复用                      |
 
 两条 CA 信任链在密码学上可以合并，但不建议这样做：
 
@@ -74,7 +74,7 @@ Server 首次启动会在配置目录生成以下六个 PKI 文件。该目录�
 - Agent Listener CA 私钥只用于签发 Listener 证书，为自动续期而在线保存在受保护 PV；
 - 两者泄露后的影响范围和轮换节奏不同。
 
-Server 以 PostgreSQL advisory lock 串行化 PKI 初始化，并在数据库保存三张证书的 SHA-256 指纹与过期
+Server 以 PostgreSQL 兼容协议的 advisory lock 串行化 PKI 初始化，并在数据库保存三张证书的 SHA-256 指纹与过期
 时间。只在“数据库没有 PKI/已注册 Agent 安全状态且目录完全为空”时生成 CA；目录只有部分文件会拒绝启动；
 数据库已有状态但 PV 文件丢失时也会拒绝启动，绝不静默生成新的信任根。文件完整但数据库无 PKI 状态时允许
 导入并登记，便于现有开发 PKI 迁移。私钥权限为 `0600`，目录为 `0700`。
@@ -83,7 +83,7 @@ Server 以 PostgreSQL advisory lock 串行化 PKI 初始化，并在数据库保
 CA 比叶子证书更长，避免叶子证书声明的有效期晚于签发 CA。Listener 叶子证书可自动续期，但两张 CA 不会自动
 轮换；CA 轮换需要明确的双信任窗口和运维方案。
 
-CA 与 Listener 私钥保存在受保护的持久目录。启用的 Agent 接入端点由 PostgreSQL 提供 Listener SAN。创建或修改
+CA 与 Listener 私钥保存在受保护的持久目录。启用的 Agent 接入端点由 PostgreSQL 兼容数据库提供 Listener SAN。创建或修改
 启用端点时，Server 在写入端点前先复用 Listener 私钥
 重签叶子证书，再通过内存中的原子引用切换新证书；编辑、停用或删除端点会把不再需要的 SAN 一并移除，数据库写入
 失败时恢复原 SAN 集合。既有 QUIC 连接保留原 TLS 状态，新握手立即使用新证书。CA 不因端点变化而轮换，端点更新
@@ -92,7 +92,7 @@ CA 与 Listener 私钥保存在受保护的持久目录。启用的 Agent 接入
 ### 2.2 Agent identity Secret
 
 每个 Agent 在自己的 Kubernetes 集群中维护一个长期身份 Secret，默认名称为
-`zke-system/zke-agent-identity`：
+`yce-system/yce-agent-identity`：
 
 | Secret Key                   | 内容                              | 使用阶段                         |
 | ---------------------------- | --------------------------------- | -------------------------------- |
@@ -117,13 +117,13 @@ Enrollment Token 是 Agent 尚未取得客户端证书时使用的引导凭据�
 
 - Server 生成 32 字节随机值并以 Base64URL 表示；
 - 明文只在创建 Enrollment 的响应中返回一次；
-- PostgreSQL 只保存 SHA-256 摘要；
+- PostgreSQL 兼容数据库只保存 SHA-256 摘要；
 - 当前有效期为 15 分钟；
 - Token 与 Tenant、Project 和集群名称间接绑定；
 - 成功注册后被消费，不能创建第二个并行有效连接身份。
 
 部署系统应把 Token 写入独立的 Kubernetes Secret。Agent 通过 client-go 读取固定名称
-`zke-agent-enrollment` 的 `token` Key，不把 Token 写入 YAML 或宿主机文件。Agent 完成身份后不会再读取
+`yce-agent-enrollment` 的 `token` Key，不把 Token 写入 YAML 或宿主机文件。Agent 完成身份后不会再读取
 Token，Server 也已经单次消费该 Token，因此 Secret 可以保留以简化 Pod 重建；它仍属于敏感引导数据，应限制
 读取权限，并可由外部 Secret 生命周期策略按需清理。
 
@@ -173,7 +173,7 @@ POST /api/v1/projects/{project_id}/cluster-installations
 
 ```bash
 curl -fsSL -H 'Authorization: Bearer <Enrollment Token>' \
-  'https://zke.example.com/agent-install/v1/manifest' | kubectl apply -f -
+  'https://yce.example.com/agent-install/v1/manifest' | kubectl apply -f -
 ```
 
 Manifest 下载端点是 `GET /agent-install/v1/manifest`。Token 放在 Authorization Header 而不是 URL，避免进入
@@ -184,7 +184,7 @@ Agent ConfigMap、ServiceAccount、最小 Role/RoleBinding、覆盖当前后端�
 单副本 Deployment，以及指标摄取端点使用的 ClusterIP Service。该 Service 只面向集群内的采集组件，因此没有
 Ingress、NodePort 或外部名称，并且无条件安装——后续启用指标只需要 Server 配置加 Console 中的一次操作，不必
 让每个集群重新应用一遍清单。Agent 与 Server 之间仍然只有主动出站连接。不会创建 PVC，因为长期身份由
-`zke-agent-identity` Secret 持久化；也不会预创建或 `apply` 该 identity Secret，避免覆盖 Agent 已签发的身份。
+`yce-agent-identity` Secret 持久化；也不会预创建或 `apply` 该 identity Secret，避免覆盖 Agent 已签发的身份。
 Enrollment Secret 默认保留；Agent 通过 Kubernetes API 读取 Enrollment/Trust Secret，Deployment 不挂载这两个
 Secret。
 
@@ -200,7 +200,7 @@ Kubernetes 拒绝创建一个包含创建者本身没有的权限的 ClusterRole
 Agent 的通用 Discovery/CRUD 能力不会自动扩大其他 Kubernetes 权限。
 
 安装清单每次由 Server 按当前能力生成，因此用较早版本清单接入的集群不会自动获得后续新增能力所需的权限，表现为
-对应功能返回权限错误。补齐方式是照当前版本生成的 `zke-agent` ClusterRole 更新该集群中的同名对象；需要读取或
+对应功能返回权限错误。补齐方式是照当前版本生成的 `yce-agent` ClusterRole 更新该集群中的同名对象；需要读取或
 变更清单之外的内置资源、CRD 或 CR 时，同样由安装方为该 ServiceAccount 增加明确的最小 RBAC。任何情况下都不得
 为了省事绑定 `cluster-admin` 或扩大到通配资源。
 
@@ -269,7 +269,7 @@ Server 依次执行：
 - URI SAN：
 
 ```text
-zke://agent/tenants/{tenant_id}/projects/{project_id}/clusters/{cluster_id}/agents/{agent_id}
+yce://agent/tenants/{tenant_id}/projects/{project_id}/clusters/{cluster_id}/agents/{agent_id}
 ```
 
 默认有效期为 30 天，并且不会超过 Agent Client CA 的有效期。把 Tenant、Project、Cluster 和 Agent 作用域写入
@@ -293,7 +293,7 @@ Agent 收到注册结果后检查：
 ## 5. HTTP TLS
 
 注册阶段的 Agent 尚无客户端证书，因此使用 Bearer Token 而不是 mTLS。注册接口支持 HTTP 和 HTTPS；使用 HTTPS
-时，TLS 可以由 ZKE Server 原生终止，也可以由上游网关终止。
+时，TLS 可以由 YCE Server 原生终止，也可以由上游网关终止。
 
 ### 5.1 Server 原生 HTTPS
 
@@ -301,22 +301,22 @@ Agent 收到注册结果后检查：
 http:
   address: 0.0.0.0:8080
   tls:
-    certificate_file: /var/run/secrets/zke-http/tls.crt
-    private_key_file: /var/run/secrets/zke-http/tls.key
+    certificate_file: /var/run/secrets/yce-http/tls.crt
+    private_key_file: /var/run/secrets/yce-http/tls.key
 ```
 
 Agent 使用公有 CA 时只需要 HTTPS URL；使用私有 CA 时额外配置：
 
 ```yaml
 registration:
-  server_url: https://zke.example.com:8080
+  server_url: https://yce.example.com:8080
   ca_certificate_file: /path/to/registration-ca.crt
 ```
 
 ### 5.2 网关终止 HTTPS
 
 ```text
-Agent -> HTTPS Gateway -> ZKE Server HTTP Listener
+Agent -> HTTPS Gateway -> YCE Server HTTP Listener
 ```
 
 此时 Server 可以省略 `http.tls`，Agent 验证的是网关证书。私有网关 CA 配置在
@@ -333,7 +333,7 @@ HTTP TLS 身份与 Agent Listener TLS 身份相互独立，不建议复用证书
 
 ### 6.1 TLS 1.3 双向认证
 
-Agent 从 identity Secret 加载 `tls.crt` 和 `tls.key`，默认从 `zke-agent-trust` Secret 的
+Agent 从 identity Secret 加载 `tls.crt` 和 `tls.key`，默认从 `yce-agent-trust` Secret 的
 `agent-listener-ca.crt` Key 加载 Agent Listener 专用信任根，然后主动连接
 `connection.server_address`。特殊部署可用 `connection.ca_certificate_file` 覆盖。该 TLS 配置使用独立的
 新证书池，不加入操作系统根证书，因此只信任专用 Listener CA。
@@ -342,7 +342,7 @@ QUIC Listener：
 
 - 使用 `agent-listener.crt` 和 `agent-listener.key` 提供服务端身份；
 - 使用 `agent-client-ca.crt` 验证 Agent 客户端证书；
-- 要求 TLS 1.3 和 ZKE Agent ALPN；
+- 要求 TLS 1.3 和 YCE Agent ALPN；
 - 要求并验证客户端证书；
 - 禁止 0-RTT。
 
@@ -364,7 +364,7 @@ identity Secret 中的 tls.key
 ### 6.2 证书身份和数据库状态
 
 TLS 验证成功后，Server 从 Agent 客户端证书中提取 Tenant ID、Project ID、Cluster ID、Agent ID 和证书序列号，
-然后查询 PostgreSQL 检查：
+然后查询 PostgreSQL 兼容数据库检查：
 
 - Cluster 和 Agent 是否存在且未撤销；
 - Credential 序列号是否与连接证书一致；
@@ -402,7 +402,7 @@ ClientHello 重复携带部分证书身份不是密码学必需，但可以防�
 
 Agent 按 Server 指定的间隔发送带递增序号、发送时间和健康状态的 Heartbeat；Server 返回相同序号的
 `HeartbeatAck`。Server 在内存中即时更新连接状态，并按 `last_seen_write_interval` 限频持久化
-`last_seen_at`，避免每次心跳都写 PostgreSQL。
+`last_seen_at`，避免每次心跳都写 PostgreSQL 兼容数据库。
 
 连接断开后，网络类错误使用有上限的指数退避与抖动重连；证书、身份和协议错误视为永久错误，不进行无限重试。
 正常退出时 Agent 尝试发送 `ClientGoodbye`。
@@ -430,7 +430,7 @@ Agent 默认在证书剩余有效期进入 `identity.renew_before` 窗口时续�
 
 ### 6.6 撤销和连接关闭
 
-Credential 或 Agent 身份被撤销时，数据库触发器通过 PostgreSQL `NOTIFY` 广播撤销事件。每个 Server 实例
+Credential 或 Agent 身份被撤销时，数据库触发器通过 PostgreSQL 兼容数据库 `NOTIFY` 广播撤销事件。每个 Server 实例
 监听该事件，匹配当前内存中的 Agent 会话，发送 `GoAway(credential_revoked)` 或
 `GoAway(agent_revoked)`，并用认证错误关闭 QUIC 连接；后续重连仍会经过数据库状态校验并被拒绝。
 
@@ -448,13 +448,13 @@ Tenant、Project 或 Cluster 停用使用同一通知通道匹配并关闭作用
 绑定现有 Cluster；消费时保留原 `cluster_id`、创建新的内部 Agent 身份并保留历史身份。连接尚未撤销或 Cluster
 已停用时，重新接入返回状态冲突；已删除时目标不存在。
 
-重新接入必须让 Agent 重新注册，而安装清单不会覆盖 `zke-agent-identity`。因此 Console 为重新接入生成的命令会
-先在目标集群删除 `zke-agent-identity`，再应用新清单。Agent 自身也会在服务端明确拒绝当前身份、且 Namespace 中
+重新接入必须让 Agent 重新注册，而安装清单不会覆盖 `yce-agent-identity`。因此 Console 为重新接入生成的命令会
+先在目标集群删除 `yce-agent-identity`，再应用新清单。Agent 自身也会在服务端明确拒绝当前身份、且 Namespace 中
 仍有接入凭证时，删除旧身份并用该凭证重新注册一次；否则删除集群后在相同 Namespace 重新接入会复用已失效的
 证书，表现为 `Agent credential rejected` 与 `CrashLoopBackOff`，而新凭证始终不会被消费。
 
 Server 也会按当前客户端证书的 `NotAfter` 安排连接关闭，避免一条在证书有效期内建立的长连接越过证书到期时间
-后继续存活。PostgreSQL 通知用于多 Server 实例间传播，不依赖撤销请求落到持有连接的同一实例。
+后继续存活。数据库通知用于多 Server 实例间传播，不依赖撤销请求落到持有连接的同一实例。
 
 ## 7. 为什么不在 8443 上完成首次注册
 
@@ -508,7 +508,7 @@ Server 也会按当前客户端证书的 `NotAfter` 安排连接关闭，避免�
 
 ## 9. 当前缺口和后续改进
 
-1. **Agent 升级管理**：ZKE Server 已提供部署用 Helm Chart；目标集群中的 Agent 当前仍由 Server 动态生成
+1. **Agent 升级管理**：YCE Server 已提供部署用 Helm Chart；目标集群中的 Agent 当前仍由 Server 动态生成
    Kubernetes Manifest，尚无 Agent 专用 Helm 升级和版本兼容编排。
 2. **在线 CA 私钥保护**：两个 CA 私钥保存在 Server PV；KMS/HSM 或独立签发服务尚未实现。
 3. **过期后的自动恢复**：正常续期已实现，但 Agent 离线至证书过期后仍需通过 Cluster 重新接入流程恢复。

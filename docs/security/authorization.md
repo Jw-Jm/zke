@@ -1,6 +1,6 @@
 # 安全与权限
 
-ZKE 的安全模型遵循以下原则：
+YCE 的安全模型遵循以下原则：
 
 - **最小权限**：用户、服务与 Agent 只获得完成任务所需的权限。
 - **作用域明确**：所有查询和操作均关联租户、项目、集群及必要的 Namespace。
@@ -9,7 +9,7 @@ ZKE 的安全模型遵循以下原则：
 - **受控审批**：AI 操作必须遵守会话审批模式，任何模式都不能绕过授权、目标校验、幂等与审计。
 - **Agent 定域执行**：集群操作由目标集群中的 Agent 执行。
 - **全程审计**：记录操作发起者、目标、请求、结果和必要的分析依据。
-- **凭证保护**：ZKE Session Token、Agent 证书、模型 API Key 和 kubeconfig 不得进入日志、轨迹或 AI 上下文。
+- **凭证保护**：YCE Session Token、Agent 证书、模型 API Key 和 kubeconfig 不得进入日志、轨迹或 AI 上下文。
 
 ## 权限边界
 
@@ -104,9 +104,10 @@ Project，跨作用域访问会被拒绝。
 角色是一组权限的命名集合，`role_bindings.role` 以外键引用它。权限词表本身仍然固定在 Server 代码里——它同时
 是审计动作的一部分——但哪些权限组成一个角色由操作者决定。
 
-内置角色只有 `admin` 与 `viewer` 两个，由 Server 定义，不可编辑也不可删除。`admin` 的语义是"Server 定义的
-全部权限"而不是一份清单，`viewer` 则是一份固定清单——因为"只读"是一个需要有人明确决定的判断，新增的读权限
-不会自动进入。
+内置角色有 `admin`、`viewer` 与 `auditor` 三个，由 Server 定义，不可编辑也不可删除。`admin` 的语义是"Server
+定义的全部权限"而不是一份清单，`viewer` 则是一份固定的最小只读清单——因为"只读"是一个需要有人明确决定的判断，
+新增的读权限不会自动进入。`auditor` 是安全审计员：只持有用户、角色、租户、项目、集群的读取权限与
+`audit.read`，不持有 `user.manage`、`rbac.manage` 或任何集群变更权限。
 
 两者的名称、说明和权限集只存在于代码（`pkg/server/rbac.BuiltinRoles`），由 Server 在每次启动时对账写入
 数据库。**Schema 不播种任何角色**：把 `admin` 的权限清单抄进 SQL 就是把同一件事维护两遍，而抄本会在下一次新增
@@ -120,6 +121,109 @@ Project，跨作用域访问会被拒绝。
 自定义角色可以创建、修改和删除。标识（`name`）创建后不可修改：绑定和历史审计记录都以它指代该角色，改名会
 让一条历史记录看起来在说另一件事；可修改的是显示名称、说明和权限集，其中权限集是整体替换而不是增量。仍被
 绑定的角色不能删除，这一条由数据库外键强制，服务端在同一事务内先读绑定计数以给出可操作的错误。
+
+### 授权有效期
+
+RoleBinding 可以带一个可选的 `expires_at`。未设置表示不自动失效，既有绑定在升级后保持原语义；设置后必须晚于
+当前时间且不超过五年，避免把"永久"写成日期。到期判定发生在每一次授权查询中，与数据库时钟比较，不依赖任何进程内
+缓存：请求级缓存只覆盖单个 HTTP 请求，长连接重新判权时使用 `WithoutBindingCache`。因此到期后不需要"刷新缓存"，
+下一条请求或下一次周期重验即拒绝。
+
+全局管理员计数、提权天花板、账号操作上限和角色可见性也使用同一到期条件。一个已过期的 `admin` 绑定不再计入
+"至少保留一名全局管理员"，也不再保护对应账号；否则过期只会让授权失效，却让保护规则继续按一条已经不生效的绑定
+行事。
+
+不过"至少一名"必须再收紧为**至少一名有效且绑定没有到期时间的全局管理员**。如果允许最后一名全局管理员只持有
+有时限的绑定，到期后部署就没有管理员，而 `setup` 按设计不会因此重新开放。因此删除、停用、删除绑定和登录锁定
+都会检查永久管理员计数：即可登录、全局绑定内置 `admin`、且 `expires_at IS NULL` 的账号。只添加有时限的全局
+管理员也不能把这名永久管理员替换掉；在没有永久管理员的历史部署中恢复时，应授予一名 active 账号不带到期时间的
+全局 `admin`。锁定判定使用同一集合，已过期的 `admin` 绑定不会让最后一名有效管理员被锁定。
+
+服务端不提供修改绑定的接口。延长有效期通过删除后重新创建完成，这使每一次续期都是一次新的、有审计的授权。
+
+### 权限审批
+
+当部署中存在两名及以上全局管理员账号时，直接创建以下全局授权会返回 `409 approval_required`：
+
+- 内置 `admin` 角色；
+- 任何包含 `rbac.manage` 或 `user.manage` 的自定义角色。
+
+调用方改用 `/api/v1/role-binding-approvals` 提交审批。请求保存的是将被写入的完整授权——对象、角色、作用域、
+失效时间与角色当时的权限快照——而不是一段描述；批准时不会重新填写，也不会改用角色当前另一套权限。请求默认 24
+小时后过期，但请求截止时间不会晚于拟授予授权的到期时间：一个两小时后到期的授权不能获得一整天的批准窗口。读取
+时超过任一时限即显示为 `expired`，批准或拒绝返回 `409 approval_expired`，不会落到绑定表的约束错误。
+
+`pending`、`expired` 的筛选、总数和详情使用同一次请求的时钟。超过截止时间但尚未写入决定的存储行会从 `pending`
+结果中消失、出现在 `expired` 结果中，但读取本身不修改该行。
+
+批准人必须同时满足：
+
+- 是另一名用户，请求人不能批准或拒绝自己的请求，授权对象本人也不能决定授予自己的请求
+  （`403 approval_self_decision_forbidden`）；
+- 持有 `rbac.manage`，并持有该角色携带的全部权限（复用提权天花板）；
+- 授予全局 `admin` 时本身是全局管理员（复用全局管理员成员资格规则）。
+
+批准还在授权锁和同一数据库事务内重新验证**申请人当前仍然有效、仍持有该请求所需的权限**，并重新读取角色。角色
+权限与申请时的快照不一致时返回 `409 approval_role_changed`，不静默批准；申请人被禁用、删除或失去所需权限时
+返回 `409 approval_requester_invalid`。这两条防的是把申请人过去的权限当成一次可以延迟兑现的凭据。
+
+申请、批准、拒绝和实际写入绑定都是 `rbac.manage` 操作。路由会先按该权限放行，但同一个授权锁和事务内会重做一次
+检查：申请人、批准人、拒绝人以及写入绑定的批准人当前都必须持有全局 `rbac.manage`。申请人失去它时返回
+`409 approval_requester_invalid`，即使其仍持有拟授予角色中的全部权限——例如角色只剩 `user.manage`，只比较角色
+权限会错误地认为申请仍然有效；批准人或拒绝人失去它时返回 `403 approval_manager_required`。这样，撤权发生在
+路由判权之后也不会继续写入绑定或审批决定，也不会留下第二条批准审计。
+
+批准与写入、审批状态更新、绑定创建审计与审批决定审计在同一个数据库事务内完成，并共用授权变更 advisory lock。
+并发重复批准只有一个成功，其余返回 `409 approval_decided`，且不会重复写审计。
+
+请求本身按 `Idempotency-Key`
+派生不重复创建；同一个请求 ID 以不同发起者、对象、角色、作用域、有效期或理由重放时返回冲突，而不是返回另一条
+申请。审批历史是证据，不是外键：已决定或待决定的请求不会永久阻止后续合法删除角色、项目或用户。
+
+直接创建或删除 RoleBinding、创建、修改和删除自定义角色同样是全局 `rbac.manage` 操作。路由先按该权限放行，
+这五个写入入口在取得同一授权锁后、写入前重新核验发起账号仍为 `active` 且当前持有有效的全局 `rbac.manage`。
+权限有效期以锁后的数据库实际时间（`clock_timestamp()`）判断，而不是事务起点：请求排队等待锁期间发生的撤权或
+绑定到期必须对写入生效。只保留被授予角色中的普通权限不构成管理权。拒绝返回 `403 rbac_manager_required`，并
+按普通失败路径写入失败审计，不创建成功审计，也不改写角色、绑定或审批状态。内置角色对账与初始化路径保持独立，
+不经过这项请求级检查。
+
+**只有一个全局管理员账号**时才不开审批流程：此时不存在第二名批准人，强制审批会让部署永远无法增加第二名
+管理员。该唯一管理员本来就持有全部权限，直接授予不扩大其实际能力。判断按账号而不是按当前可用的批准人：另一名
+管理员被临时锁定、停用或绑定已过期时，不会被当成"没有其他人"而绕过审批；恢复该账号（解锁、启用）或删除已经
+失效的绑定后，才回到单管理员引导状态。第二名管理员出现后，审批约束立即生效。
+
+审批请求、批准与拒绝分别写入 `role_binding_approval.request`、`role_binding_approval.approve` 与
+`role_binding_approval.reject` 审计动作，目标类型为 `role_binding_approval`；被拒绝的尝试也记录为 `denied`。
+
+### 职责分离与审计记录保护
+
+自定义角色不得同时包含 `audit.read` 与 `rbac.manage` 或 `user.manage`，否则返回 `400 role_duty_conflict` 并
+列出冲突权限。这样，能够读取审计的人与能够授予、撤销权限的人不会由同一个自定义角色合并；内置 `admin` 按定义持有
+全部权限，是这一规则的唯一例外，因此需要审计职责分离的部署应为审计员绑定内置 `auditor`，而不是自定义一个
+"只读 + 审计"角色。
+
+审计记录在产品层没有更新或删除接口，数据库层再由 `audit_events_append_only` 触发器拒绝 `UPDATE` 与 `DELETE`。
+普通管理员无法通过任何 YCE API 改写已有事件；`TRUNCATE` 仍保留给 schema 重置与测试夹具，因为它是显式的整体清理，
+而不是"改一条、留其余"。审计保留策略仍属于运营方决策，本次不新增自动删除。
+
+### 服务身份与未实现来源
+
+授权主体由服务端显式建模，而不是"能通过认证的就是用户"。每个主体携带主体类型、固定作用域（自然人除外，其作用
+域由每次读取的 RoleBinding 解析）、有效期和授权版本四项；任一项缺失或过期即拒绝。
+
+当前可验证的主体只有两类：
+
+- 自然人登录会话：只接受 `yce_session` Cookie。用户路由若同时出现 `Authorization: Bearer`，即使 Cookie 有效也
+  返回 `401 unsupported_principal`，不会从两个身份中挑一个继续判权。
+- Agent：独立的 QUIC/mTLS 连接身份，绑定 Tenant/Project/Cluster 与 Agent ID，授权版本为证书序列号，有效期为证书
+  `NotAfter`，并由 Server 的凭据记录与撤销状态复核。它不经过用户会话，不能调用用户管理 API。
+
+API Token、MCP 客户端、委派任务与算法服务尚未建立可登录的服务身份，因此不提供认证入口。它们的主体类型已在
+`pkg/server/auth` 中命名并有测试覆盖：即使字段完整，授权函数也返回"未实现"并拒绝，而不是映射到某个虚构用户，
+也不因为持有 `ai.run` 获得任何集群权限。服务身份落地时必须沿用本节的边界：主体类型、目标作用域、权限集合与
+有效期缺一不可；服务身份不进入 `role_bindings.subject_id`（该列引用人类用户），不共享人类会话，并且在每次调用
+与长连接周期重验时重新读取有效期、授权版本与撤销状态。Cluster 仍按当前 Project 归属解析，跨项目转移后旧项目的
+授权在下一次判权即不再适用。
 
 ### 提权防护
 
@@ -157,13 +261,20 @@ Project，跨作用域访问会被拒绝。
 「无法保存：创建项目、创建租户、管理租户」。改个说明、改个名称都得先做一次破坏。现在两个集合里都存在的权限
 不参与判定，这类修改照常保存。
 
+**已绑定到全局的自定义角色不能通过修改角色扩权。** 角色是一条活授权：只要存在未过期的全局绑定，修改权限集就等于
+直接改变所有持有者的权限，而审批流程只发生在创建绑定时，看不到这次修改。因此，角色有有效全局绑定且本次编辑
+新增 `rbac.manage` 或 `user.manage` 时，或角色本身已含这两项而本次新增任何权限时，返回 `409 role_bound_privilege`
+并列出新增权限；操作者应新建角色，再按审批流程创建绑定。纯缩权、权限不变只改显示名或说明、以及没有全局绑定
+的普通角色更新不受影响。绑定存在性检查与角色行锁定、授权变更 advisory lock 在同一事务内完成，并发创建绑定
+不能绕过。
+
 创建角色、修改角色、创建或删除绑定的最终判定都在数据库写事务内完成。事务先取得授权变更 advisory lock，再读取
 调用者的 Global 权限与目标角色；角色行也会被锁定。服务层保留的创建预检只用于更早返回可读错误，不是安全边界。
 这避免了调用者权限被并发撤销、目标角色被并发改写后，先前的检查结果仍被提交。
 
 以 Global 作用域为准，而不是调用者当前所在的作用域：角色是全局对象，可以在之后被绑定到任何地方，因此一个只在
 某个 Project 内持有的权限，否则就能通过写进角色变成在任何地方可用。Kubernetes 用 `escalate` 和 `bind` 解决
-同一个问题，ZKE 没有对应的豁免动词，这是有意的。
+同一个问题，YCE 没有对应的豁免动词，这是有意的。
 
 依赖缺失按拒绝处理：Server 在构造时注入权限判定服务，缺少它时角色写入直接失败，而不是跳过检查。
 
@@ -203,7 +314,8 @@ Project，跨作用域访问会被拒绝。
 **全局管理员**指在 Global 作用域绑定了内置 `admin` 角色的 `active` 账号——不是「持有等价权限集的账号」。
 围绕它有两条规则，缺一不可：
 
-1. **必须始终存在至少一个。** 否则该部署除了直连数据库没有任何回到管理态的途径。
+1. **必须始终存在至少一个有效且绑定不到期的全局管理员。** 否则该部署除了直连数据库没有任何回到管理态的途径；
+   到期后 `setup` 也不会重新开放。删除、停用、删除绑定和登录锁定都按这一集合判定。
 2. **只有全局管理员可以控制全局管理员。** 持有自定义角色不算，哪怕那个角色包含全部权限。
 
 第二条是针对账号被攻破的。它一度不存在：判定曾按「谁还持有 `user.manage` 与 `rbac.manage`」来算，于是一个
@@ -336,16 +448,17 @@ RoleBinding 是不可变授权关系，修改通过删除后重新创建完成�
 重置会撤销目标用户现有 Session，删除则在同一事务中永久移除用户、全部 Session 和全部 RoleBinding，用户名
 随之释放。Enrollment、资源创建幂等记录和审计事件保留原用户 ID，审计事件还保留删除时的用户名。
 
-账户错误密码计数和锁定期限持久化在 PostgreSQL，不因 Server 重启丢失。达到配置阈值后账户进入 `locked`，
+账户错误密码计数和锁定期限持久化在 PostgreSQL 兼容数据库，不因 Server 重启丢失。达到配置阈值后账户进入 `locked`，
 现有 Session 被撤销；锁定期满后的首次正确登录会自动恢复，Global 管理员也可显式解锁。登录错误、账户锁定、
 自动恢复、管理员解锁和密码重置均写入不包含密码的审计事件。
 
-最后一个处于 `active` 状态的 Global `admin` 不会被锁定。账户锁定本身是一种针对已知用户名的拒绝服务手段：
-若唯一管理员被锁定，没有第二个管理员可以调用解锁 API；首次初始化接口也不会绕过已有的 Global `admin` 绑定，
-该部署将失去全部管理入口。这与“禁止删除或移除最后一个有效 Global `admin`”是同一条不变量的两面，因此按同样的理由拒绝。
-即将跨过锁定阈值的失败请求会取得与删除、禁用和解绑相同的全局管理员不变量 advisory lock，再统计活跃管理员并
-写入状态。普通失败计数不取得该锁。这样两个管理员同时达到阈值，或锁定与另一名管理员的禁用、解绑并发发生时，
-也只会有一个操作移除活跃管理员，至少保留一个可登录账号。
+最后一个处于 `active` 状态、且绑定没有到期时间的 Global `admin` 不会被锁定。账户锁定本身是一种针对已知用户名
+的拒绝服务手段：若唯一管理员被锁定，没有第二个管理员可以调用解锁 API；首次初始化接口也不会绕过已有的 Global
+`admin` 绑定，该部署将失去全部管理入口。这与“禁止删除或移除最后一个有效永久 Global `admin`”是同一条不变量的
+两面，因此按同样的理由拒绝。已过期的 `admin` 绑定不计入活跃或永久管理员，不能把最后一名有效管理员"凑"成第二
+名。即将跨过锁定阈值的失败请求会取得与删除、禁用和解绑相同的全局管理员不变量 advisory lock，再统计活跃与永久
+管理员并写入状态。普通失败计数不取得该锁。这样两个管理员同时达到阈值，或锁定与另一名管理员的禁用、解绑并发
+发生时，也只会有一个操作移除活跃管理员，至少保留一个可登录的永久管理员。
 
 被豁免的只有锁定本身：失败次数照常累计并可在用户列表中看到，审计事件照常写入，按账户的登录限流
 （`auth.login_rate_limit.max_attempts_per_account`）继续生效，因此该账户仍然受到节流。阈值被跨过而未锁定时
@@ -393,7 +506,7 @@ DryRun 使用独立的 `.dry_run` 审计动作，不会与实际写入混记。
 普通 `cluster.resource.create/update/delete` 与 `cluster.namespace.manage` 不能单独修改系统命名空间。目标为
 `kube-*` 时，资源增删改和 Namespace 生命周期改用 `cluster.system_namespace.manage`；`default` 内的普通资源仍按
 通用资源权限管理，但创建、修改或删除 `default` Namespace 本身同样使用系统命名空间权限。目标为该 Cluster
-保存的 Agent Namespace（首次接入界面默认 `zke-system`）时，资源和 Namespace 的增删改改用
+保存的 Agent Namespace（首次接入界面默认 `yce-system`）时，资源和 Namespace 的增删改改用
 `cluster.agent_namespace.manage`。两项权限均可在 Global、Tenant 或 Project 作用域授予，内置 `admin` 由权限词表
 自动获得，其他角色不会因持有通用资源权限而自动获得。
 
@@ -508,7 +621,7 @@ HPA 指标趋势只是对受 `cluster.read` 保护的 HPA status 进行有界采
 保留一小时，Server 进程内最多 2000 个序列并淘汰最旧项。它不读取 Metrics API、Pod 日志或 Secret，也不持久化。
 
 ResourceQuota、LimitRange、NetworkPolicy、PodDisruptionBudget 与 PriorityClass 同样沿用 `cluster.read` 和
-`cluster.resource.create/update/delete`：这五类对象约束工作负载可以做什么，但不能提升调用者自身在 ZKE 或
+`cluster.resource.create/update/delete`：这五类对象约束工作负载可以做什么，但不能提升调用者自身在 YCE 或
 Kubernetes 中的权限，因此不引入独立权限位，也不从通用 Resource/YAML 入口排除。HTTP 与领域层同时校验作用域，
 前四类必须指定 Namespace，PriorityClass 必须是集群级。更新替换整份托管 spec，并在写入前重新读取对象核对
 UID/resourceVersion；ResourceQuota 的 scopes、PriorityClass 的 value 和 PodDisruptionBudget 的 selector 不接受
@@ -519,7 +632,7 @@ Kubernetes Secret 使用独立的 `cluster.secret.read` 与 `cluster.secret.mana
 Resource 与 YAML API 对 Secret 的拒绝保持不变，专用 Secret 服务是进程内唯一会在 Resource Stream 请求上设置
 `secret_access` 的地方，而该字段在 Go 中不可导出。Agent 侧再判定一次：只在带该字段时才动 Secret。Agent 自身
 命名空间不再按名称永久拒绝，而由 `cluster.agent_namespace.manage` 与 Secret 专用权限共同控制；这允许被明确授权的
-恢复操作，同时避免普通资源角色接触 Agent 凭证。`app.kubernetes.io/managed-by=zke-server` 仅作为来源标记；调用者
+恢复操作，同时避免普通资源角色接触 Agent 凭证。`app.kubernetes.io/managed-by=yce-server` 仅作为来源标记；调用者
 持有 Agent Namespace 与 Secret 两项权限后可读写这类对象，但不能给普通对象新加该标记。列表不返回任何取值，详情
 返回的取值默认在界面上遮蔽。
 
@@ -550,7 +663,7 @@ values、渲染出的清单和 NOTES 都在它的 `release` 取值里。因此 `
 Helm 的 Release 存储本身就是一个 Secret，而它保存的 values 就是这个 Secret 的内容。受保护命名空间的附加判定
 同样覆盖这四条路由：往 `kube-system` 装一个 Release 就是往 `kube-system` 写 Secret 和对象。
 
-渲染与写入由目标集群的 Agent 用 Helm 自己的引擎完成，Server 不渲染 Chart，也不代写 Release Secret——由 ZKE 拼一个
+渲染与写入由目标集群的 Agent 用 Helm 自己的引擎完成，Server 不渲染 Chart，也不代写 Release Secret——由 YCE 拼一个
 「差不多」的实现去写 Release Secret 会破坏 `helm` 客户端依赖的历史记录。不具备该能力的 Agent 直接返回
 `424 helm_unsupported`，没有降级路径。
 
@@ -579,7 +692,7 @@ Agent 上的 Helm 仍是权威；它移动的是失败的位置——集群不�
 Secret 的 YAML 是一对独立路由，读要求 `cluster.secret.read`，写要求 `cluster.secret.manage`，不经过通用 YAML
 入口——后者对 Secret 的拒绝没有放开。该路由使用 Secret 服务自己的资源访问，其只接受 `core/v1 Secret`，并保留
 Agent 的 `secret_access` 判定。写入前另外拒绝改变 `type`、拒绝写入已 immutable 的对象、拒绝为对象添加
-`app.kubernetes.io/managed-by=zke-server`。一份 YAML 会一次返回该 Secret 的全部取值，与详情接口逐键遮蔽的呈现
+`app.kubernetes.io/managed-by=yce-server`。一份 YAML 会一次返回该 Secret 的全部取值，与详情接口逐键遮蔽的呈现
 方式不同，但两者要求的是同一个 `cluster.secret.read`，也记入同一个 `kubernetes_secret.read` 审计动作——按更
 显眼的那个动作筛选的人不该因此漏掉暴露面更大的那条路径；审计仍不记录正文。
 
@@ -589,10 +702,10 @@ Agent 的 `secret_access` 判定。写入前另外拒绝改变 `type`、拒绝�
 `cluster.rbac.read/manage` 上的专用 YAML 路由（按作用域分为命名空间级与集群级两条，作用域不符即拒绝）。
 写入需要 CSRF、DryRun、确认、幂等、UID/resourceVersion 与审计；ServiceAccount 响应不返回 Secret 名称或正文。
 Agent ClusterRole 不包含 `escalate`、`bind`、`impersonate`；类型化规则与 YAML 守卫同时拒绝这些 Verb 和
-ServiceAccount Token，最终提权检查仍由 Kubernetes API Server 执行。ZKE 管理的命名空间级 Agent 授权对象在同时
+ServiceAccount Token，最终提权检查仍由 Kubernetes API Server 执行。YCE 管理的命名空间级 Agent 授权对象在同时
 持有 `cluster.rbac.manage` 与 Agent Namespace 权限时可以更新或删除；ClusterRole、ClusterRoleBinding 没有 Namespace
 可供独立权限定域，因此仍保留对象级保护。提交的文档不能给普通对象添加
-`app.kubernetes.io/managed-by=zke-server`。YAML 与
+`app.kubernetes.io/managed-by=yce-server`。YAML 与
 类型化接口执行同一套规则是这条路由能够存在的前提：两者若不一致，宽的那条就是另一条的旁路。
 
 #### PolicyRule 中的 Secret：按调用者权限条件放行
@@ -609,15 +722,15 @@ Kubernetes RBAC 本身就是一种「把访问权交给别人」的手段，因�
 提交就会被写入。这条限制与平台角色的提权天花板是同一条原则——**不得授出自己没有的权限**——只是作用在
 Kubernetes RBAC 这一侧。类型化接口与 YAML 守卫共用同一份判定。
 
-在此之前这类规则被无条件拒绝，代价是无法用 ZKE 给 ServiceAccount 授予读取自身配置 Secret 的权限——一个几乎每个
-应用都需要的授权，运维只能退回 `kubectl`，而那比在 ZKE 里做更缺少审计。
+在此之前这类规则被无条件拒绝，代价是无法用 YCE 给 ServiceAccount 授予读取自身配置 Secret 的权限——一个几乎每个
+应用都需要的授权，运维只能退回 `kubectl`，而那比在 YCE 里做更缺少审计。
 
 #### 绑定不得指向 Agent 自身的 ClusterRole
 
-创建绑定和**给已有绑定追加主体**都会拒绝指向 `zke-agent` 的 `roleRef`，`roleRef` 本身也不可改写。
+创建绑定和**给已有绑定追加主体**都会拒绝指向 `yce-agent` 的 `roleRef`，`roleRef` 本身也不可改写。
 
-这一条是 ZKE 独有的，Kubernetes 帮不上忙：创建绑定要求执行者持有目标角色的全部权限，而执行者正是 Agent 的
-ServiceAccount，`zke-agent` ClusterRole 恰好就是它自己的权限集，所以 API Server 会放行。`managed-by` 标签也盖
+这一条是 YCE 独有的，Kubernetes 帮不上忙：创建绑定要求执行者持有目标角色的全部权限，而执行者正是 Agent 的
+ServiceAccount，`yce-agent` ClusterRole 恰好就是它自己的权限集，所以 API Server 会放行。`managed-by` 标签也盖
 不住——它保护那个 ClusterRole 不被改删，而绑定到它创建的是一个不带该标签的新对象。角色名取自安装器常量而非
 字面量，重命名 ServiceAccount 不会让这道检查静默失效。
 
@@ -626,7 +739,7 @@ ServiceAccount，`zke-agent` ClusterRole 恰好就是它自己的权限集，所
 幂等键与显式确认；目标为 core/v1 Node 时按上文改用 `cluster.node.manage`。它能看到的范围就是通用 Resource
 接口的范围——Secret 与 Event 被 Agent 拒绝，五类 Kubernetes 授权资源被 Server 从该入口排除；Namespace 的增删改按目标名称要求独立的普通、系统或 Agent 命名空间权限——因此
 浏览器不会成为绕过 `cluster.rbac.*`、命名空间独立权限或敏感资源限制的旁路。CRD 判定所需的
-`customresourcedefinitions` 只读权限属于 Agent ServiceAccount，不改变调用者在 ZKE 中的权限。
+`customresourcedefinitions` 只读权限属于 Agent ServiceAccount，不改变调用者在 YCE 中的权限。
 
 `pkg/server/httpapi.TestDiscoveryOmitsAuthorizationResources` 断言资源目录不返回那五类资源，
 `TestDiscoveryNarrowsNamespaceVerbs` 断言它不为 Namespace 报告 `create`、`delete`、`patch`。两者守的是
@@ -688,7 +801,7 @@ Namespace 对 apply 一律要求与目标名称对应的独立命名空间权限
 够不到它们；打开这两道边界的唯一入口是 `kubernetesresource.ManifestAccess`，且只对**已经通过该族权限判定**的
 文档打开。边界没有被放宽，只是被同一套判定从另一条路径抵达。
 
-各族自己的守卫同样在清单路径上重跑，不是只在类型化路径上跑：普通对象不得声明 ZKE 的 `managed-by` 标签、
+各族自己的守卫同样在清单路径上重跑，不是只在类型化路径上跑：普通对象不得声明 YCE 的 `managed-by` 标签、
 Secret 的 `type` 与不可变性、RoleBinding 的 `roleRef` 不可改（创建时不适用，
 因为无从谈起「改」）、以及 PolicyRule 中的 Secret 授予必须由调用者自身持有对应 `cluster.secret.*`——
 最后一条尤其关键：少了它，一份清单就会把 `cluster.rbac.manage` 变成平台里所有 Secret 权限。
@@ -793,7 +906,7 @@ append-only 轨迹并发送到配置的模型端点，所以该工具固定为�
 `cluster.agent_namespace.manage` 和 `cluster.system_namespace.manage`。调用入口要求 `cluster.terminal.exec`；批准后重新计算当前 Cluster 权限，命令里的
 `kubectl exec` 还必须由 Kubernetes `pods/exec` RBAC 验证 `cluster.pod.exec`。Namespace 级只读规则通过 ClusterRoleBinding 投射，因此 `cluster.read` 包含
 `kubectl get ... -A`；写规则继续通过分类 RoleBinding 限制到会话建立时已存在的 Namespace。AIOps 命令容器不挂载
-ServiceAccount Token，而是通过同 Pod、只监听 localhost 的凭证代理访问 API Server；代理明确拒绝对 `zke-terminal-*` 会话 Pod 的 exec、attach 与 port-forward。一个 Turn 首次执行命令时创建
+ServiceAccount Token，而是通过同 Pod、只监听 localhost 的凭证代理访问 API Server；代理明确拒绝对 `yce-terminal-*` 会话 Pod 的 exec、attach 与 port-forward。一个 Turn 首次执行命令时创建
 Pod 并冻结权限快照，后续命令复用；Turn 结束、失败或取消时删除 Pod、ServiceAccount 和临时 RBAC，TTL 清理兜底。
 周期重验覆盖命令执行和命令间空闲期，快照内任一权限被撤销都会取消命令、立即清理并阻止本 Turn 重新创建终端；新授予
 权限要到下一 Turn 才会进入快照。撤权不会回滚此前已经完成的操作。审计保存工具名、会话、目标和结果，不复制命令或
@@ -818,13 +931,13 @@ Server 以 Cluster UUID 与 Pod UID 唯一定域待激活和活跃入口。已�
 全部相关连接，内存中只短期保留
 Cookie 摘要对应的终止原因，不保存 Token 或流量正文。
 
-浏览器入口使用不承载任何 ZKE API 的独立 Pod Access Origin。激活 Token 与访问 Cookie 使用 256-bit 随机值并
+浏览器入口使用不承载任何 YCE API 的独立 Pod Access Origin。激活 Token 与访问 Cookie 使用 256-bit 随机值并
 短时有效，Token 消费后从 URL 清除；除短期幂等响应外，服务端只持有摘要。Listener 不信任 Pod 内容：进入 Pod
-前删除 ZKE Session、CSRF 与其他非当前访问会话 Cookie，返回浏览器的 Pod Cookie 使用会话级命名空间并移除
+前删除 YCE Session、CSRF 与其他非当前访问会话 Cookie，返回浏览器的 Pod Cookie 使用会话级命名空间并移除
 Domain。即使 Access Listener 与 API 使用同一 IP 的不同端口——Cookie 本身并不按端口隔离——Pod 也拿不到
 平台登录凭证，不能通过 `Set-Cookie` 覆盖它。`Clear-Site-Data`、HSTS、Alt-Svc 等会改变共享 Host 状态的响应头
-同样由 Listener 删除，只能由部署入口设置。外部访问地址支持 HTTP 与 HTTPS，Listener 原生 TLS 也可由受信上游
-网关的 TLS 终止替代；经过不可信网络时应使用 HTTPS 保护激活 Token 与访问 Cookie。双向流量正文、Token、Cookie、Authorization 和响应头不
+同样由 Listener 删除，只能由部署入口设置。外部访问地址必须是 HTTPS，Listener 也只提供原生 TLS。前置网关必须
+透传 TLS 或重新以 TLS 转发，不得终止后以明文 HTTP 转发。双向流量正文、Token、Cookie、Authorization 和响应头不
 进入日志、审计或 AI 上下文；审计只记录创建者、目标 Cluster/Namespace/Pod UID、端口、时长与会话结果。
 
 Kubernetes Event 同样不复用 `cluster.read`。Server 和 Agent 的通用 Resource 接口会拒绝并从 Discovery 中

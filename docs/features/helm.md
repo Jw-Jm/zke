@@ -85,7 +85,7 @@ Agent 还可以声明 `helm-progress.v1`。声明了的，在操作进行当中�
 
 ## Chart 仓库目录
 
-Chart 必须有来源，而 ZKE 不接受调用方临时指定的来源：能装什么由持有 `helm.repository.manage` 的平台管理员决定。
+Chart 必须有来源，而 YCE 不接受调用方临时指定的来源：能装什么由持有 `helm.repository.manage` 的平台管理员决定。
 目录是平台级的——Chart 是软件来源，不是某个 Project 的基础设施；而「能否把它装进某个集群」由集群权限决定，
 与它来自哪个仓库无关。
 
@@ -106,9 +106,9 @@ Chart 必须有来源，而 ZKE 不接受调用方临时指定的来源：能装
 先得自己知道一个地址、并且持有 `helm.repository.manage`。
 
 它是起点而不是承诺：这就是一条普通记录，可以改名、改地址、停用或删除，Server 里没有任何代码把它的 ID 当作特殊
-的；在有人打开目录之前，ZKE 也不会向它发出任何请求。**不想让部署自带一个公共仓库的，删掉它就是一个请求的事。**
+的；在有人打开目录之前，YCE 也不会向它发出任何请求。**不想让部署自带一个公共仓库的，删掉它就是一个请求的事。**
 它的签名策略保持 `disabled`，因为更强的策略需要发布方自己的公钥，而随产品附带一份没人在这个部署里选择过的密钥环，
-等于让 ZKE 替第三方的 Chart 背书——密钥得由决定信任它的人自己带来。
+等于让 YCE 替第三方的 Chart 背书——密钥得由决定信任它的人自己带来。
 
 搜索在 Server 端完成：公开仓库的索引动辄数千个 Chart，把它们全下发到浏览器里过滤，正是缓存要避免的下载。
 
@@ -121,7 +121,7 @@ Helm 3.8 之后 Chart 可以推送到镜像仓库而不是静态归档服务器�
 列出全部 Chart 与版本的 `index.yaml`，只是那些版本的 `urls` 是 `oci://` 引用。**索引仍然回答「有什么、有哪些
 版本」，所以搜索、列表和版本历史全都照旧，变的只有下载这一步。**
 
-ZKE 直接按 OCI distribution 协议拉取，而不是调用 Helm 自己的 registry 客户端：后者会读 `~/.docker/config.json`
+YCE 直接按 OCI distribution 协议拉取，而不是调用 Helm 自己的 registry 客户端：后者会读 `~/.docker/config.json`
 与 Helm 的凭证文件，那会让这台 Server 能拉到什么取决于谁在这台机器上登录过，也会把那些凭证发给索引恰好指到的
 任何主机。这里**不读任何环境里的凭证**。
 
@@ -307,7 +307,7 @@ data/helm/<repository-id>/charts/<name>-<version>-<hash>.tgz.prov
 ## Chart 文件浏览
 
 `values.yaml` 与 README 说明一个 Chart 是做什么的，但它们不说明这个 Chart 会创建什么——那只写在模板里。
-读不到模板的人会去别处下载这个归档，而那正是 ZKE 无从判断他们拿到了什么的地方。所以 Chart 详情页可以浏览
+读不到模板的人会去别处下载这个归档，而那正是 YCE 无从判断他们拿到了什么的地方。所以 Chart 详情页可以浏览
 整个归档，内容就是仓库发布的那一份。
 
 - **文件列表是单独的一条接口**（`GET .../charts/{chart}/files`），只在文件浏览器被打开时才请求。多数人打开一个
@@ -426,20 +426,20 @@ Helm 的写入是本 Server 上权限栈最长的一组路由，每一条回答�
 
 ### Agent 的 Kubernetes 权限上限
 
-Agent 在目标集群里的 ClusterRole 是一份显式清单，只覆盖 ZKE 自身功能涉及的资源类型。Chart 会创建它声明的任何
+Agent 在目标集群里的 ClusterRole 是一份显式清单，只覆盖 YCE 自身功能涉及的资源类型。Chart 会创建它声明的任何
 类型，因此**一个需要清单之外类型的 Chart 会被 Kubernetes 拒绝**，错误里指名是哪个类型——这是 Kubernetes 的
-拒绝，不是 ZKE 的。
+拒绝，不是 YCE 的。
 
-为此 Agent 绑定的 ClusterRole 是一个聚合角色：ZKE 自己的那份权限放在 `zke-agent-base` 里并带上聚合标签，集群
+为此 Agent 绑定的 ClusterRole 是一个聚合角色：YCE 自己的那份权限放在 `yce-agent-base` 里并带上聚合标签，集群
 管理员可以创建自己的 ClusterRole、打上同一个标签来扩展它，Kubernetes 会把它们合并进来。
 
 ```yaml
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRole
 metadata:
-  name: zke-agent-extra
+  name: yce-agent-extra
   labels:
-    zke.io/aggregate-to-agent: "true"
+    yce.io/aggregate-to-agent: "true"
 rules:
   - apiGroups: ["apiextensions.k8s.io"]
     resources: ["customresourcedefinitions"]
@@ -447,7 +447,7 @@ rules:
 ```
 
 这样授权是集群管理员做出的、写在他们自己集群里的、`kubectl get clusterrole -l` 能看见的，也能在不重装 Agent
-的情况下收回；ZKE 不会替他们决定发一份覆盖一切的权限。
+的情况下收回；YCE 不会替他们决定发一份覆盖一切的权限。
 
 ## AIOps 接入
 
@@ -536,7 +536,7 @@ AIOps Turn 里。
 换到了一个没人批准过的仓库的 Chart 上」。解析后的实际版本在同一次操作返回的 Release 报告里。
 
 审计目标名沿用 Secret 家族并附上 Release 名，这样按「谁改了这个命名空间的 Secret」筛选的人不会漏掉这条路径。
-Release 的说明里会记下发起者，`helm history` 在 ZKE 之外也能读到。
+Release 的说明里会记下发起者，`helm history` 在 YCE 之外也能读到。
 
 ## 重试与幂等
 
@@ -561,13 +561,13 @@ renderer 在应用之前运行）。其余一律按「可能已经写入」处�
 
 - 只支持 Secret 存储驱动。使用 ConfigMap 或 SQL 驱动的 Release 不会出现在列表里，也不能由这里管理。
 - 来源证明只支持 Helm 自己的 PGP `.prov`。Sigstore / cosign 签名不在支持范围内。
-- 校验只针对**归档整体**：摘要表里的容器镜像摘要（Helm 的 `images` 字段）不参与判断，ZKE 不代替镜像仓库回答
+- 校验只针对**归档整体**：摘要表里的容器镜像摘要（Helm 的 `images` 字段）不参与判断，YCE 不代替镜像仓库回答
   镜像是什么。
 - 单份 `.prov` 有大小上限（1 MiB），密钥环有大小与数量上限（256 KiB、64 把密钥）。
 - **仓库地址**只支持 HTTP(S)：目录里录入的是一个能读到 `index.yaml` 的地址。把地址本身写成 `oci://`
   不受支持——镜像仓库没有索引，distribution 规范的 `_catalog` 是可选接口且主流公共 registry 并不开放，
   没有可以浏览的东西。**索引里的 `urls` 可以是 `oci://`**，那条路径是支持的，见上文。
-- Chart 必须自带依赖（`charts/` 已打包）。ZKE 不会在安装时去解析和下载子 Chart，未打包依赖的 Chart 会被拒绝，
+- Chart 必须自带依赖（`charts/` 已打包）。YCE 不会在安装时去解析和下载子 Chart，未打包依赖的 Chart 会被拒绝，
   而不是装出一个缺了一半的应用。
 - 每个集群同一时刻只执行一个 Release 变更。两个并发操作会在 Helm 自己的存储上竞争，而 Helm 没有锁可以阻止
   它们；第二个操作会以 `helm_busy` 结束并提示稍后重试，而不是排队等待。

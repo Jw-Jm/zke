@@ -1,19 +1,19 @@
 # Server + Agent 架构
 
-ZKE Server 是统一管理面，每个接入的 Kubernetes 集群部署一个 ZKE Agent。Agent 主动连接 Server，Server 不需要
+YCE Server 是统一管理面，每个接入的 Kubernetes 集群部署一个 YCE Agent。Agent 主动连接 Server，Server 不需要
 直接访问目标集群的 Kubernetes API Server。
 
 ## 职责边界
 
-ZKE Server 负责：
+YCE Server 负责：
 
 - 用户认证、Tenant、Project 与 RBAC；
 - Cluster、Agent 连接身份和接入凭证管理；
 - HTTP API、Console、敏感操作确认、幂等与审计；
 - 将资源请求定域到目标 Cluster 的当前 Agent；
-- PostgreSQL 主数据与 Managed Agent PKI。
+- PostgreSQL 兼容数据库主数据与 Managed Agent PKI。
 
-ZKE Agent 负责：
+YCE Agent 负责：
 
 - 注册、身份 Secret、QUIC/mTLS 连接、心跳、重连和客户端证书续期；
 - 使用目标集群内的 Kubernetes 身份执行资源查询和操作；
@@ -28,7 +28,7 @@ ZKE Agent 负责：
 ```mermaid
 sequenceDiagram
     participant User as Console / API Client
-    participant Server as ZKE Server
+    participant Server as YCE Server
     participant Agent as Target Cluster Agent
     participant K8s as Kubernetes API Server
 
@@ -62,7 +62,7 @@ ServiceAccount，而是为每个会话创建短生命周期的 ServiceAccount �
 
 ## 当前部署边界
 
-ZKE Server 当前只支持单副本部署。连接快照、状态事件扇出和部分限流状态保存在进程内；同时运行多个 Server
+YCE Server 当前只支持单副本部署。连接快照、状态事件扇出和部分限流状态保存在进程内；同时运行多个 Server
 副本会产生不一致的在线状态，且尚无跨实例业务 Stream 路由。Server 重启后，Agent 会自动重连，但内存中的离线
 断开详情不会保留。
 

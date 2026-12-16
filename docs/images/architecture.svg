@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 500" width="1000" height="500" role="img" aria-labelledby="zke-arch-title zke-arch-desc">
-  <title id="zke-arch-title">ZKE 架构图</title>
-  <desc id="zke-arch-desc">平台用户经 HTTP/WebSocket 访问 ZKE Server；每个 Kubernetes 集群内的 ZKE Agent 主动建立 QUIC/mTLS 出向连接，在集群内定域执行 Kubernetes API 操作；集群内 vmagent 抓取指标后经 Agent 回传，Server 摄取后写入 VictoriaMetrics；日志采集与 VictoriaLogs 链路尚在规划中。</desc>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 500" width="1000" height="500" role="img" aria-labelledby="yce-arch-title yce-arch-desc">
+  <title id="yce-arch-title">YCE 架构图</title>
+  <desc id="yce-arch-desc">平台用户经 HTTP/WebSocket 访问 YCE Server；每个 Kubernetes 集群内的 YCE Agent 主动建立 QUIC/mTLS 出向连接，在集群内定域执行 Kubernetes API 操作；集群内 vmagent 抓取指标后经 Agent 回传，Server 摄取后写入 VictoriaMetrics；日志采集与 VictoriaLogs 链路尚在规划中。</desc>
 
   <style>
     svg { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", "Helvetica Neue", Arial, sans-serif; }
@@ -60,25 +60,25 @@
 
   <!-- 平台用户 -->
   <rect class="card" x="150" y="16" width="200" height="52" rx="8"/>
-  <text class="t-n ink" x="250" y="38" text-anchor="middle">平台用户 · ZKE Console</text>
+  <text class="t-n ink" x="250" y="38" text-anchor="middle">平台用户 · YCE Console</text>
   <text class="t-s muted" x="250" y="56" text-anchor="middle">统一入口 · 一次登录</text>
 
   <!-- Server 侧 -->
   <rect class="panel" x="20" y="88" width="420" height="320" rx="12"/>
-  <text class="t-s muted" x="36" y="112">ZKE Server 侧（控制面）</text>
+  <text class="t-s muted" x="36" y="112">YCE Server 侧（控制面）</text>
 
   <path class="line" marker-end="url(#a)" d="M250 70 V124"/>
   <text class="t-e muted" x="258" y="102">HTTP / WebSocket</text>
 
   <rect class="card-a" x="44" y="128" width="372" height="150" rx="9"/>
-  <text class="t-h accent" x="58" y="152">ZKE Server</text>
+  <text class="t-h accent" x="58" y="152">YCE Server</text>
   <text class="t-s muted" x="402" y="152" text-anchor="end">单二进制 · 内置 Console</text>
 
   <rect class="chip" x="58" y="162" width="344" height="28" rx="6"/>
   <text class="t-c ink" x="70" y="181">管理 API · WebSocket（终端 / Pod 日志）</text>
 
   <rect class="chip" x="58" y="194" width="344" height="28" rx="6"/>
-  <text class="t-c ink" x="70" y="213">摄取网关：按 mTLS 身份强制写入 zke_cluster_id</text>
+  <text class="t-c ink" x="70" y="213">摄取网关：按 mTLS 身份强制写入 yce_cluster_id</text>
 
   <rect class="chip" x="58" y="226" width="344" height="28" rx="6"/>
   <text class="t-c ink" x="70" y="245">查询：具名目录 / 表达式强制注入集群条件</text>
@@ -108,7 +108,7 @@
   <text class="t-s muted" x="590" y="42">Kubernetes Cluster A（每个接入集群）</text>
 
   <rect class="card-c" x="590" y="54" width="173" height="84" rx="8"/>
-  <text class="t-n green" x="676" y="80" text-anchor="middle">ZKE Agent</text>
+  <text class="t-n green" x="676" y="80" text-anchor="middle">YCE Agent</text>
   <text class="t-s muted" x="676" y="99" text-anchor="middle">主动出向 QUIC/mTLS</text>
   <text class="t-s muted" x="676" y="115" text-anchor="middle">集群内摄取端点 :8429</text>
 
@@ -151,7 +151,7 @@
   <!-- Cluster B … N -->
   <rect class="panel-dash" x="570" y="410" width="410" height="68" rx="12"/>
   <text class="t-n ink" x="590" y="438">Kubernetes Cluster B … N</text>
-  <text class="t-s muted" x="590" y="458">同样部署 ZKE Agent 与 vmagent，各自建立出向连接</text>
+  <text class="t-s muted" x="590" y="458">同样部署 YCE Agent 与 vmagent，各自建立出向连接</text>
 
   <!-- Agent -> Server -->
   <path class="line" marker-end="url(#a)" d="M590 96 H555 V196 H420"/>

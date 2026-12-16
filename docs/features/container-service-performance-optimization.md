@@ -4,7 +4,7 @@
 >
 > 本文既是设计说明也是实现记录。凡描述当前行为的段落以代码和测试为准；标注为“计划”或
 > 列在未完成项中的内容尚未实现。接口层面的真实契约以
-> [Server OpenAPI 契约](../../api/openapi/zke-server.v1.yaml)为准。
+> [Server OpenAPI 契约](../../api/openapi/yce-server.v1.yaml)为准。
 
 ## 实现状态
 
@@ -28,7 +28,7 @@
 
 ## 背景
 
-ZKE 的容器服务遵循 Server + Agent 架构。Server 不直接访问 Kubernetes API Server，而是通过目标集群中的 Agent
+YCE 的容器服务遵循 Server + Agent 架构。Server 不直接访问 Kubernetes API Server，而是通过目标集群中的 Agent
 执行资源查询。本节描述本次改动之前的实现：资源列表和集群概览复用通用 Resource Stream，Agent 调用 Kubernetes
 API，序列化完整对象后通过 QUIC 返回 Server，再由 Server 转换为面向 Console 的稳定响应。
 
@@ -140,7 +140,7 @@ flowchart LR
     P --> A[Overview Aggregator]
     X --> Q[Resource Summary Query]
     A --> O[Overview Snapshot]
-    Q -->|QUIC| S[ZKE Server]
+    Q -->|QUIC| S[YCE Server]
     O -->|QUIC| S
     S --> C[Console]
     S -->|详情 / YAML / 写操作| R[现有 Resource Stream]
@@ -473,7 +473,7 @@ QPS/Burst 的调整放在请求合并、缓存和优先级之后。配置需要�
 - Agent 与 Server 不同版本组合。
 
 资源规模应逐级增加，同时监控测试集群可用内存和 API Server 健康；不能在控制面资源不足时继续扩容并把 OOM 或控制面阻塞
-误判为单纯的 ZKE 网络性能问题。
+误判为单纯的 YCE 网络性能问题。
 
 ### 功能正确性
 

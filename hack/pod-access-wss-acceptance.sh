@@ -19,8 +19,8 @@
 #   - activation expiry returns 410;
 #   - audit records the operations and target without terminal/Pod content.
 #
-# Everything it creates is uniquely named by this run. Existing yce-system and
-# zke-system resources, cluster-scoped objects and user data are never touched
+# Everything it creates is uniquely named by this run. Existing application
+# namespaces, cluster-scoped objects and user data are never touched
 # or deleted. The temporary directory holding tokens and certificates is
 # removed on exit; only a redacted evidence directory is kept.
 #

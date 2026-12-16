@@ -1,13 +1,13 @@
 # Roadmap
 
 Roadmap 表示当前规划，不代表发布时间或交付承诺。已勾选条目表示主链路已实现；具体行为与限制以功能文档为准。
-ZKE Server 当前只支持单副本部署。
+YCE Server 当前只支持单副本部署。
 
 ## Phase 1：平台基础
 
-- [x] Server、Agent、PostgreSQL、版本化迁移和基础数据模型
+- [x] Server、Agent、PostgreSQL 兼容数据库、版本化迁移和基础数据模型
 - [x] 首个管理员引导、本地登录、Session、CSRF、账户与密码生命周期
-- [x] 固定权限词表、内置与自定义角色、Global/Tenant/Project RoleBinding 和提权防护
+- [x] 固定权限词表、内置与自定义角色、Global/Tenant/Project RoleBinding 和提权防护；授权有效期、特权全局授权的双人审批、内置安全审计员与审计事件追加写入保护
 - [x] Tenant、Project、Cluster 生命周期与权限定域审计
 - [x] Project 自定义应用：名称、说明、Logo、URL、统一工作区入口与独立的 `application.manage` 管理边界
 - [x] Cluster Enrollment、一次性 Token、安装 Manifest、撤销和重新接入
@@ -40,7 +40,7 @@ ZKE Server 当前只支持单副本部署。
 数据——指标族齐备的种子加上「每个基础目录条目至少返回一条序列」的断言，堵住了「模板能编译但选不到任何东西」
 这一类静默空图。扩展后的 396 个目录查询全部经过表达式构建、唯一性与作用域测试；新加入的控制面、CoreDNS、
 容器细分和 GPU 查询仍需要在暴露对应端点的真实集群逐项核对。基础查询读取的 kubelet resource、cAdvisor 与**全部** node-exporter 指标名，都在真实
-kubelet（v1.31.1）与真实 node-exporter（v1.12.1，使用 ZKE 下发的同一组 collector 参数）上核对过，采集质量
+kubelet（v1.31.1）与真实 node-exporter（v1.12.1，使用 YCE 下发的同一组 collector 参数）上核对过，采集质量
 视图读的抓取元信息也在真实 vmagent（v1.149.0）上核对过；kube-state-metrics 新增的封锁与就绪与 Job 与
 PVC/PV 状态、kubelet 自身健康、cAdvisor 的容器磁盘与 OOM **还没有做这一步核对**，它们需要真实的
 API Server 或 kubelet。三个采集
@@ -66,7 +66,7 @@ API Server 或 kubelet。三个采集
 产品形态与安全边界见 [Phase 4 AIOps：架构设计](architecture/ai-phase-4.md)，能力范围见
 [AIOps](features/ai-assistant.md)。
 
-AIOps 是运行在 ZKE 云端的 Codex 式运维 App：它跟随 Console 当前 Tenant/Project，每个会话固定一个 Cluster，并提供
+AIOps 是运行在 YCE 云端的 Codex 式运维 App：它跟随 Console 当前 Tenant/Project，每个会话固定一个 Cluster，并提供
 对话、后台任务与轨迹。它计划在用户授权范围内读写该集群资源、查询指标与日志、执行受控 Cluster Terminal 命令、
 部署和分析应用；每次操作仍由会话 Cluster 的 Agent 定域执行，不考虑跨 Cluster 会话。
 

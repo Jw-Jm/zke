@@ -1,7 +1,7 @@
 # Phase 3 可观测性架构设计
 
-本文定义 ZKE Phase 3 多集群可观测性的数据通路：集群内采集、经 Agent QUIC 连接回传、Server 摄取与作用域
-改写、集中存储，以及面向 Console 的查询、可视化与权限边界。可视化由 ZKE Console 自建，不依赖 Grafana。
+本文定义 YCE Phase 3 多集群可观测性的数据通路：集群内采集、经 Agent QUIC 连接回传、Server 摄取与作用域
+改写、集中存储，以及面向 Console 的查询、可视化与权限边界。可视化由 YCE Console 自建，不依赖 Grafana。
 
 > 状态：前三个切片已实现（见 §13）。协议层（`STREAM_KIND_METRICS_INGEST`、`STREAM_KIND_METRICS_COLLECTOR`
 > 与两个对应能力）、Agent 摄取端点与转发、Agent 侧**三个采集组件**（vmagent、kube-state-metrics、
@@ -21,22 +21,30 @@
 > 已验证：
 >
 > - 摄取网关与查询目录对着真实的 VictoriaMetrics v1.149.0 跑通——写入的样本可查回，集群侧伪造的
->   `zke_cluster_id` 被替换为连接身份，基础目录中的 119 个具名查询都能在真实存储上执行；扩展目录经过表达式构建与作用域验证。
+>   `yce_cluster_id` 被替换为连接身份，基础目录中的 119 个具名查询都能在真实存储上执行；扩展目录经过表达式构建与作用域验证。
 >   用例直接遍历目录本身，因此新增查询不会漏过语法构建检查。其中工作负载的两级归属（Deployment 而非 ReplicaSet）、未就绪副本的
 >   三控制器归一、Pod 密度的两族 join、对象概览并集的分支数与利用率的数值都做了断言
->   （`ZKE_TEST_METRICS_STORAGE_URL=http://127.0.0.1:8428 go test ./pkg/server/metricsingest ./pkg/server/metricsquery`）；
+>   （`YCE_TEST_METRICS_STORAGE_URL=http://127.0.0.1:8428 go test ./pkg/server/metricsingest ./pkg/server/metricsquery`；
+>   指标目录的发布验收入口为 `make test-metrics-catalogue`，见 §14）；
 > - Agent 在真实集群中安装采集组件：三个组件一并安装，对象被 API Server 接受、vmagent 启动并就绪，卸载后
->   包括凭证在内的对象全部消失（`ZKE_LIVE_KUBERNETES_E2E=1 go test ./pkg/agent -run LiveMetricsCollector`）。
+>   包括凭证在内的对象全部消失（`YCE_LIVE_KUBERNETES_E2E=1 go test ./pkg/agent -run LiveMetricsCollector`）。
 >   这一步抓出了替身客户端抓不到的两件事：vmagent 不接受 Kubernetes 的 `512Mi` 写法，缓冲上限必须换算成
 >   字节；Agent 的 ClusterRole 必须自己持有 `nodes/metrics` 才能把它授予采集组件；
 > - 完整链路在真实集群上跑通：集群内 vmagent → Agent 摄取端点 → Server 摄取网关 → 存储 → Console，
 >   图表中能读到该集群的曲线。
+> - 受管抓取链路的 TLS 在独立临时 kind 集群上对着真实 kubelet 验证：可信 CA 且证书 SAN 覆盖抓取地址时，
+>   三个 kubelet 端点实际抓取成功；同一 CA 换成只包含其他名称的证书、或换成无关 CA 时，三个端点都以
+>   `x509` 校验失败，而同一次安装中的 kube-state-metrics 保持 up；未预置 `yce-kubelet-serving-ca` 时
+>   kubelet Job 不生成、来源被标记为不可用，导出器照常抓取
+>   （`YCE_LIVE_KUBELET_TLS_E2E=1 go test ./pkg/agent -run LiveKubeletTLS`）。Helm Chart 的 NetworkPolicy
+>   也在该环境中完成真实允许/拒绝验证：默认拒绝生效，声明的服务端口、数据库 CIDR 与内置指标存储可达，
+>   未声明的端口和目的地被丢弃。
 >
 > 尚未验证：node-exporter 在 `restricted` Namespace 下的实际拒绝路径（需要一个这样的 Namespace，替身客户端
 > 只模拟过该拒绝）。每集群预算只在单元测试中验证过，没有观察过 vmagent 收到 `RESOURCE_EXHAUSTED` 后的退避
 > 与回灌行为；容量、保留期与预算的实际取值还没有基线数据，当前默认值是保护性取值，五个抓取任务合计约十二倍
 > 基数是按固定 allowlist 推算的结果而不是实测值。kubelet 的 cAdvisor 端点已对着真实组件核对过指标名与标签
-> 形状；node-exporter v1.12.1 在 ZKE 下发的同一组参数下，目录读取的**全部**族都已核对（见 §14），vmagent
+> 形状；node-exporter v1.12.1 在 YCE 下发的同一组参数下，目录读取的**全部**族都已核对（见 §14），vmagent
 > v1.149.0 每个抓取目标产生的七条元信息也已核对；**`kubelet_volume_stats_*` 仍未在带 CSI 卷的真实集群上
 > 抓到过序列**，kube-state-metrics 新增的封锁与调度失败/就绪/Job/PVC/PV 各族、kubelet 自身健康的五个族与
 > cAdvisor 的容器磁盘与 OOM 三族**只在种子数据上验证过查询本身，尚未对着真实组件核对**（见 §14）。
@@ -49,7 +57,7 @@
 ## 1. 目标
 
 - 在不要求 Server 直连任何集群网络的前提下，为接入的每一个集群提供指标查询与集群健康视图；
-- 可视化在 ZKE Console 内自建，与工作空间的权限和作用域模型保持一致，不引入第二套 UI、
+- 可视化在 YCE Console 内自建，与工作空间的权限和作用域模型保持一致，不引入第二套 UI、
   第二套登录与第二套权限体系；
 - 采集、回传、存储和查询的每一段都保留不可变的 `cluster_id`，多集群数据不串扰；
 - 查询结果严格受调用者的 Tenant、Project 与 RBAC 可见范围约束；
@@ -75,7 +83,7 @@
 - Server 不直接访问任何集群的 Kubernetes API Server，也不直接访问集群内的采集组件；
 - Agent 主动出向连接 Server，集群侧只需要一条出向通道；
 - 授权作用域止于 Cluster，Namespace 不是授权层级；
-- ZKE Server 当前只支持单副本部署；
+- YCE Server 当前只支持单副本部署；
 - Agent 使用最小权限 ServiceAccount，新增采集能力必须显式扩展 RBAC，不得复用现有资源权限；
 - 敏感正文不进入日志、审计与错误消息。
 
@@ -86,12 +94,12 @@ flowchart LR
     subgraph Cluster["Kubernetes Cluster（每个接入集群）"]
         Targets["kubelet（资源 / cAdvisor / 卷统计）<br/>kube-state-metrics<br/>node-exporter"]
         VMAgent["vmagent"]
-        Agent["ZKE Agent<br/>集群内摄取端点"]
+        Agent["YCE Agent<br/>集群内摄取端点"]
         Targets -->|"scrape"| VMAgent
-        VMAgent -->|"remote write（集群内 HTTP）"| Agent
+        VMAgent -->|"remote write（集群内 HTTPS）"| Agent
     end
 
-    Agent -->|"主动出向 · QUIC/mTLS<br/>METRICS_INGEST Stream"| Server["ZKE Server<br/>摄取网关"]
+    Agent -->|"主动出向 · QUIC/mTLS<br/>METRICS_INGEST Stream"| Server["YCE Server<br/>摄取网关"]
     Server -->|"remote write"| Storage[("VictoriaMetrics")]
     Console["Console 监控应用<br/>自建图表"] -->|"HTTP · 固定查询目录"| Server
     Server -->|"受限查询"| Storage
@@ -101,11 +109,11 @@ flowchart LR
 
 | 段 | 归属 | 职责 | 不负责 |
 | --- | --- | --- | --- |
-| 采集 | 集群内 vmagent | 服务发现、抓取、relabel、失败重试与本地缓冲 | 认证 ZKE 用户、决定数据归属 |
-| 回传 | ZKE Agent + QUIC Stream | 有界转发、背压、连接生命周期 | 解释指标语义、改写作用域标签 |
-| 摄取 | ZKE Server | 强制作用域改写、限额、写入存储 | 抓取、长期存储 |
-| 查询 | ZKE Server | 权限过滤、具名查询目录、自定义表达式的作用域改写与成本上限、错误分类 | 透传原始查询接口 |
-| 展示 | ZKE Console | 图表渲染、时间范围与筛选、缺失与降级状态呈现 | 自行决定读哪个集群 |
+| 采集 | 集群内 vmagent | 服务发现、抓取、relabel、失败重试与本地缓冲 | 认证 YCE 用户、决定数据归属 |
+| 回传 | YCE Agent + QUIC Stream | 有界转发、背压、连接生命周期 | 解释指标语义、改写作用域标签 |
+| 摄取 | YCE Server | 强制作用域改写、限额、写入存储 | 抓取、长期存储 |
+| 查询 | YCE Server | 权限过滤、具名查询目录、自定义表达式的作用域改写与成本上限、错误分类 | 透传原始查询接口 |
+| 展示 | YCE Console | 图表渲染、时间范围与筛选、缺失与降级状态呈现 | 自行决定读哪个集群 |
 
 ## 5. 采集侧
 
@@ -115,7 +123,7 @@ Agent 内置抓取需要重新实现 Kubernetes 服务发现、relabel、stalene
 这些正是 vmagent 已经稳定提供的能力。自研会把一个采集器的长期维护成本加到 Agent 上，同时让 Agent 的内存
 占用随目标数量增长，而 Agent 还承担着终端、日志和资源请求等交互链路。
 
-因此采集由集群内独立的 vmagent 承担，ZKE Agent 只做一件事：把 vmagent 的 remote write 请求经已有的
+因此采集由集群内独立的 vmagent 承担，YCE Agent 只做一件事：把 vmagent 的 remote write 请求经已有的
 QUIC 连接转发给 Server。这也让"断线期间数据不丢"由 vmagent 的磁盘队列解决，Agent 不需要自建持久缓冲。
 
 ### 5.2 组件与安装形态
@@ -138,9 +146,9 @@ QUIC 连接转发给 Server。这也让"断线期间数据不丢"由 vmagent 的
   API 不会消失，但生成它的控制器正在退出一致性要求，那种失效是"读得到、但是空的"，不会报错。
   Secret 与 ConfigMap 不在其中：注解只能选择「不认证」或「携带采集组件自己的
   ServiceAccount Token」，不能引用集群里的任何凭证，否则一个指标注解就成了集群凭证读取器；
-- ZKE Agent 的 ClusterRole 因此需要持有 `nodes/metrics` 的 `get`——Kubernetes 拒绝创建一个包含创建者本身
+- YCE Agent 的 ClusterRole 因此需要持有 `nodes/metrics` 的 `get`——Kubernetes 拒绝创建一个包含创建者本身
   没有的权限的 ClusterRole。Agent 自己从不抓取 kubelet，持有它只是为了能够授予；
-- 安装是幂等的：重复安装不会替换已有的摄取凭证，运行中的采集不会因此中断。同名但不带 ZKE 管理标签的
+- 安装是幂等的：重复安装不会替换已有的摄取凭证，运行中的采集不会因此中断。同名但不带 YCE 管理标签的
   对象一律拒绝而不是接管——集群里可能本来就跑着使用者自己的 vmagent；
 - 卸载按安装的反序删除，凭证最后删除：不留下一个没有采集组件却仍然可用的令牌。Server 侧不保留任何
   "采集已启用"的记录，状态每次都问集群，因此有人手工删掉 Deployment 时 Console 会如实显示未安装；
@@ -163,7 +171,7 @@ QUIC 连接转发给 Server。这也让"断线期间数据不丢"由 vmagent 的
 | node-exporter | DaemonSet（每节点） | 磁盘、文件系统、网络、负载与 CPU 模式、连接跟踪与 TCP/UDP 计数、套接字、PSI 压力停顿、内核内存与分页、进程与文件描述符、时钟 | 存储与网络、节点饱和度、内存明细、系统与网络饱和视图为空 |
 
 **kube-state-metrics 是利用率的分母。** kubelet 的资源端点报告"用了多少"，从不报告"有多少"，因此在引入它
-之前，`node_cpu_usage` 说"4 核"而没人知道那个节点是 8 核还是 64 核。容量数据在 ZKE 里本来就有——集群资源
+之前，`node_cpu_usage` 说"4 核"而没人知道那个节点是 8 核还是 64 核。容量数据在 YCE 里本来就有——集群资源
 视图通过 Agent 实时查询 Node 对象——但那是"此刻的容量"，画不进时间序列，也就没法和用量放在同一张图上。
 让 Agent 把 Node 容量合成为指标上报的方案被否决了：那违反 §4 中"回传段不解释指标语义"的分工，Agent 一旦
 开始造指标，Server 侧的作用域改写就不再是唯一防线。
@@ -190,7 +198,7 @@ Kubernetes 拒绝创建包含创建者本身没有的权限的 ClusterRole，这
 
 **node-exporter 是唯一一个集群可以合法拒绝的组件。** 它的数字来自 `/proc`、`/sys` 和根文件系统，没有不用
 host 命名空间与 hostPath 就能读磁盘和网络的版本；运行在 `baseline` 或 `restricted` Pod Security 级别的
-Namespace 会拒绝它。ZKE **不改写别人 Namespace 的安全等级**——改变一个集群的安全姿态不是一次安装可以顺带
+Namespace 会拒绝它。YCE **不改写别人 Namespace 的安全等级**——改变一个集群的安全姿态不是一次安装可以顺带
 做的事。因此它的失败不使整个安装失败：其余链路没有它照常工作，拒绝的原因记录在采集组件 ConfigMap 的
 annotation 上（改 annotation 不会重挂配置卷），后续的状态查询仍能读到，Console 如实显示"已被集群拒绝"。
 不这样做的话，被拒绝的组件与"没人装过"在界面上完全一样，操作者会反复重装。
@@ -213,7 +221,7 @@ Pod 重建即恢复。
 
 它同时启用 `--collector.disable-defaults` 再逐项打开十四个 collector（cpu、meminfo、filesystem、diskstats、
 netdev、loadavg、netstat、conntrack、pressure、stat、vmstat、sockstat、filefd、timex）：默认约四十个
-collector 里大部分描述的是没人向 ZKE 提问的硬件，而每一个都会乘以节点数。文件系统排除 kubelet 与容器运行时
+collector 里大部分描述的是没人向 YCE 提问的硬件，而每一个都会乘以节点数。文件系统排除 kubelet 与容器运行时
 的挂载点，网络排除 veth/cali/cni 等虚拟接口——否则每个节点上每个 Pod 都会贡献一组序列。
 
 **文件系统的排除按路径片段而不是按前缀匹配。** 上游的写法锚在 `/var/lib/kubelet` 与 `/var/lib/docker`，
@@ -242,7 +250,8 @@ Kubernetes 对象，因此除了节点指标导出器没有第二个来源。
 `hwmon`、`thermal_zone` 与 `power_supply` 描述的硬件在虚拟节点上不存在，在裸金属上则以各不相同的传感器名
 暴露，没有可移植的查询写法。把它们留在关闭状态，意味着以后打开任何一个都是一次显式的改动。
 
-抓取配置只写这次安装真的放进集群的目标：kubelet 总是有，另外两个按是否安装成功决定。默认抓取间隔 30 秒。
+抓取配置只写这次安装真的放进集群的目标：kubelet 的三个端点只有在 Agent Namespace 存在可解析的
+`yce-kubelet-serving-ca` 时才写入，否则该来源不生成 Job 并标记为不可用；另外两个按是否安装成功决定。默认抓取间隔 30 秒。
 所有默认值都是资源保护配置，不是容量承诺；三个目标合计的基数估算见
 [§7.4 容量估算与默认预算](#74-容量估算与默认预算)，大约是只抓 kubelet 资源端点的十倍。
 
@@ -260,25 +269,96 @@ cAdvisor 还会给每条序列打上 cgroup id、镜像引用和运行时容器�
 的工作负载没有变化，序列数却在长——所以它们被 labeldrop 掉；目录里没有任何查询读它们。容器磁盘与 OOM 三族
 同时也会为 Pod 之外的 cgroup（根 cgroup、kubelet 自己的 slice）上报，那些序列只靠 `id` 区分，因此在丢标签
 之前先按"没有 Pod 身份"丢弃：否则一次批次里会出现若干组标签完全相同的序列，写入端只能把它们当成重复样本。
-cAdvisor 的时间戳来自它自己的 housekeeping 周期，与抓取时刻不同步，因此这两个端点不使用 `honor_timestamps`，
-而资源端点使用。
+三个 kubelet 端点均设置 `honor_timestamps: false`。cAdvisor 的时间戳来自自己的 housekeeping 周期，
+与抓取时刻不同步。对 `/metrics/resource`，启用端点时间戳时，vmagent v1.149.0 切换抓取周期会复用上次
+抓取正文中的显式时间戳写入失效标记。若最近样本的覆盖记录已过期，且新样本与标记的时间差超过替代窗口，
+失效标记可能与上次正常样本以相同时间戳写入 VictoriaMetrics。查询因此可能缺失该序列，直到下一次有效抓取。
+本机从 30 秒切换到 25 秒时，9 条容器 CPU 序列中有 4 条各缺失了 25 个按秒查询点。
 
-**新增抓取端点需要重新安装采集。** 抓取配置随安装下发，Server 不会主动改写已经在集群里运行的采集组件；
-升级 Server 之后，依赖新端点或新指标族的视图（PVC、容器限流、Pod 网络与磁盘、kubelet 自身健康、节点的系统
-与套接字指标、Job 与存储对象状态）在旧安装上会一直为空。Console 在这些面板的空态里写明了这一点，而不是让它
-读起来像"集群很闲"。
+改用抓取时间后，健康目标在重载后的首个对齐样本可在替代窗口内抵消失效标记。资源样本的时间表示
+vmagent 抓取时刻，与 kubelet 实际采样时刻的差值取决于采样和抓取时序。真实抓取失败及序列消失仍按 §5.3 处理。
+该配置改动需要重新安装采集组件写入 ConfigMap 才会在既有集群生效。
+
+**新增抓取端点需要重新安装采集，重装后自动加载。** 抓取配置随安装下发，Server 不会主动改写已经在集群里
+运行的采集组件；升级 Server 之后，依赖新端点或新指标族的视图（PVC、容器限流、Pod 网络与磁盘、kubelet 自身
+健康、节点的系统与套接字指标、Job 与存储对象状态）在旧安装上会一直为空。Console 在这些面板的空态里写明了
+这一点，而不是让它读起来像"集群很闲"。在「采集接入」重新安装会重写 ConfigMap，运行中的 vmagent 以
+`-promscrape.configCheckInterval=30s` 重新读取挂载目录，不需要人工 `POST /-/reload`，也不需要删除或滚动
+Pod。旧版本安装在下一次重装时获得该参数，不另外做迁移。
+
+配置传播是有界的：kubelet 同步投影卷通常约一分钟，之后最多一个检查间隔；实测从改写 ConfigMap 到 `/config`
+出现新 Job 约 90 秒内。验证时读取 vmagent 自己的 `/config`，或查看
+`vm_promscrape_config_reloads_total` 与 `vm_promscrape_config_last_reload_successful`；Pod UID 和容器启动
+时间应保持不变。新配置无法解析时 vmagent 保留上一份有效配置继续抓取，`last_reload_successful` 变为 0、
+`vm_promscrape_config_reloads_errors_total` 增加，修复文件后恢复；相同内容不会触发重载。抓取配置以外的
+信任材料（kubelet CA、导出器证书）仍按各自路径读取，本机制只负责重新加载 `-promscrape.config`。
+
+**切换抓取周期不产生虚假空窗。** vmagent 以每个目标的 ScrapeWork 配置为键管理抓取循环；改动
+`scrape_interval` 会让旧循环停止并立即为上次抓取到的全部序列写 Prometheus 失效标记，而新循环按哈希相位延迟
+0..新周期才进行第一次抓取。直接写出这两个效果时，正常目标的系列会先在查询中消失，再在超过 VictoriaMetrics
+自身 staleness 估计的间隔后恢复，即使目标始终可用、`up` 始终为 1。修复分两处，缺一不可：
+
+- 生成的抓取配置为每个 Job 写 `scrape_align_interval: 250ms`，使重载后的新抓取循环在下一个 250ms 边界开始第一次
+  抓取，把跨重载的真实采样间隔限制在旧周期加 250ms 以内，不再落入查询的 staleness 空洞；稳态仍按
+  `scrape_interval` 抓取。该选项需要重新安装采集组件写入 ConfigMap 才会在既有集群生效。
+- Server 摄取网关在重写作用域标签时识别 Prometheus StaleNaN，把失效标记暂存在有界内存中。默认上限
+  50000 个失效事件（同一序列的多个独立缺口分别计数）或 32 MiB 是**所有集群共享的全局预算**；条目的键由
+  Server 自己写入的 `yce_cluster_id` 参与构成，并按集群锁串行刷新，因此相同标签的不同集群不会互相取消。
+  单个集群占满全局预算时，其他集群的新标记改为同步写入而不是获得独立配额，`up=0` 与删除仍按原语义生效。
+  暂存窗口默认是 `min(scrape_interval, 10s)+5s`：只有事件时间上位于标记之后、且不超过替代窗口
+  （`max(暂存窗口, 2s)`，生产默认即 15 秒）的真实样本才会取消该标记；批量补传中比标记晚数分钟才到达的
+  样本属于真实历史缺口，不会被误当作替代样本。窗口到期仍没有替代样本，则按原始时间戳写入存储。
+- 同一个 TimeSeries 可以同时携带普通样本和失效标记，混合批次内同标签序列也按同一规则处理：普通样本全部
+  保留，每个不同时间戳的失效事件都进入暂存或抵消判断——按该事件时间与相邻时序普通样本的时间匹配，而不是
+  只看最新标记或最大普通时间戳。同一序列的多个独立缺口分别保留并按各自首次到达计算截止时间；同一时间戳
+  的标记重复到达只保留一份，不重置首次截止时间。单 TimeSeries、同批多序列、跨批次乱序先到普通点后到旧标记
+  都遵循相同的替代窗口，因此真实抓取失败（`up=0`）、目标删除与单条业务时序消失仍会如实变为空值，`null`
+  语义、查询窗口、作用域隔离、TLS 与摄取预算都不放宽；也不启用全局 `-promscrape.noStaleMarkers`，
+  `scrape_series_added` 保持可用。拆分出的同一系列多个标记共享一份只读的标签编码，不再为每个标记复制
+  整套标签；该编码按实际标签长度紧凑分配，不借用整条 TimeSeries 载荷的大底层数组，暂存预算按共享编码
+  与每个标记自身样本字段的实际长度计入一次。unknown 兼容扩展字段脱离失效标记的生命周期：它们与标签一起
+  进入普通转发部分按重写后的作用域和标签原样写出一次（即使该部分没有普通样本，也不会伪造样本或强制写出
+  已被替代的标记），失效标记本身只携带标签与自身样本字段；因此标记在同批、跨批或溢出路径被抵消不会丢失
+  扩展字段，也不会重复传递。写出时先按批次序列数上限与最大字节数检查再在受限批次内串行编码，超容量
+  同步回退与重试也不会保留展开后的全部 body；重写完成后、任何配额扣减、转发或暂存修改之前，按重写后的
+  每条独立标记实际 wire 大小（含外层 tag 与长度）线性预检整批，任一条超过最大解压字节上限即按
+  `ErrPayloadTooLarge` 拒绝整批（向采集端返回不可重试的 `PayloadTooLarge`），零写入、不留新暂存，也不
+  抵消其他请求已暂存的标记；不会写出部分批次或陷入空批循环，恰好等于上限的标记正常接受并可分批写入。同一批中相同标签被拆成多个 TimeSeries 时，普通样本先按键合并再更新抵消与最近覆盖范围，
+  避免同键大量分片时重复扫描已暂存事件。
+- 暂存条目按事件键（序列、原始时间戳）与截止时间排序，过期刷新持有对应集群锁，保证恢复后的新样本不会被
+  并发刷出的旧标记覆盖；另外用默认 100000 个合并区间的有界缓存表示最近真实样本可替代的事件时间范围
+  （每个普通样本覆盖 `[N-窗口, N]`，区间按时间合并并在暂存窗口两倍后过期）。批次内与跨批次的失效事件都
+  在该覆盖范围内二分匹配，单批内按序列分组的排序与匹配为 O(n log n)，不会因高基数序列退化为平方复杂度。
+  队列乱序到达且晚于新样本的旧失效标记，只有在事件时间替代窗口内才直接丢弃；超出窗口的历史标记仍按原时间
+  戳写入，存储按时间戳保留较新的点。
+- 写入失败不再只记日志后返回成功：超容量同步回退的写入失败会把存储的限流、拒绝或不可用结果返回给采集端；
+  常规到期刷出失败最多尝试 3 次（首次失败后按从暂存窗口与 1 秒中取小的退避再试 2 次），仍失败时删除该批
+  并记录带 `cluster_id`、序列数与尝试次数的错误日志。Server 优雅退出时在 `min(write_timeout, 10s)` 内尽力刷新剩余标记，失败同样
+  记录错误。重试次数与关闭超时都有界，不会持锁无限等待；但存储长时间不可用时仍可能丢弃已确认批次的失效
+  标记，YCE 不承诺这种情况下零丢失，只保证丢弃可见且不会伪造健康。
+- 代价是真实目标删除最多延迟一个上述暂存窗口才在查询中消失，且进程异常崩溃会丢失尚未刷出的失效标记；
+  这些边界由 `up=0`、目标删除与单条业务指标负例覆盖。可重跑的隔离验收入口是
+  `hack/run-metrics-reload-acceptance.sh [after|before|both]`，它只使用带本次运行 ID 标签的临时容器，把逐项
+  结果写入 `~/.yce-acceptance/reload-window-*.json`。脚本拒绝测试被跳过、未实际执行、证据 JSON 缺失或不完整、
+  清理未通过；合成导出器、摄取监听和两个容器都只绑定本机回环（OrbStack `--network host`），测试端口不暴露
+  到外部。除原有 `up` 与合成业务序列外，验收还用带显式时间戳且每次抓取行序变化的合成 `kubelet-resource`
+  导出器覆盖容器 CPU 与内存，逐序列检查即时查询、按秒区间回放、原始样本与 `up=0`、单序列消失、目标删除
+  负例。`before` 复现修复前的 `honor_timestamps: true`（保留 250ms 对齐，暂存窗口取 14 秒，使约 30 秒前的
+  显式旧标记在回环环境下必然超出 28 秒最近覆盖 TTL，避免依赖队列抖动），不代表已部署配置；`after` 使用
+  产品渲染配置（`honor_timestamps: false`）与生产 15 秒暂存窗口。
 
 ### 5.4 集群内摄取端点与来源认证
 
-ZKE Agent 在集群内暴露一个仅供 remote write 使用的 HTTP 端点（默认 `:8429`，仅通过 ClusterIP Service
-暴露，不创建 Ingress）。它随 Agent 安装清单无条件部署：这样后续启用指标只需要 Server 配置加 Console 里的
-一次操作，而不必让每个集群重新应用一遍 Agent 清单。集群内任何 Pod 都能访问 ClusterIP，因此该端点必须
-认证：
+YCE Agent 在集群内暴露一个仅供 remote write 使用的 HTTPS 端点（默认 `:8429`，仅通过 ClusterIP Service
+暴露，不创建 Ingress）。服务端使用 Agent 自己签发的证书，采集端只信任同一 Secret 中的公开 CA，并在握手时
+校验 Service 名或 `metrics_ingest.advertised_url` 中声明的主机名；不接受跳过校验。它随 Agent 安装清单
+无条件部署：这样后续启用指标只需要 Server 配置加 Console 里的一次操作，而不必让每个集群重新应用一遍
+Agent 清单。集群内任何 Pod 都能访问 ClusterIP，因此该端点必须认证：
 
 - **凭证由 Agent 自己生成**，写入 Agent Namespace 下的 Secret，再挂载给 vmagent。Server 从不接触它：
   只有 Agent 需要校验它，让它经过 Server 只会凭空多出一段可能泄露的路径；
 - Agent 拒绝没有匹配 Token 的请求，返回 401，且不区分"Token 错误"与"Token 缺失"的细节；
-- Token 属于集群内凭证，只用于防止同集群内的误写与污染，不用于识别 ZKE 用户，也不参与 Server 侧鉴权；
+- Token 属于集群内凭证，只用于防止同集群内的误写与污染，不用于识别 YCE 用户，也不参与 Server 侧鉴权；
   Server 侧的数据归属完全由 mTLS 连接身份决定（见 §7.1）；
 - Agent 通过 client-go 读取该 Secret，并每分钟刷新一次，因此凭证变化不需要重启 Agent；Secret 中的
   `token` 与 `previous-token` 两个键都被接受，构成轮换的重叠窗口；
@@ -357,7 +437,7 @@ FIN
 - Agent 内存中同时只持有有限个未确认批次，超出即对 vmagent 返回 429，不排队；
 - Server 摄取网关到存储的写入失败或超时，映射为对该批次的非接受确认，不在 Server 侧堆积；
 - Agent 与 Server 断连期间，vmagent 按 `-remoteWrite.maxDiskUsagePerURL` 缓冲并在恢复后回灌，超出上限
-  由 vmagent 丢弃最旧数据。ZKE 不承诺断线期间零丢失，Console 需要能显示数据空洞而不是插值掩盖；
+  由 vmagent 丢弃最旧数据。YCE 不承诺断线期间零丢失，Console 需要能显示数据空洞而不是插值掩盖；
 - 摄取 Stream 的额度独立于其余业务 Stream，任何情况下不得挤占 Resource、日志与终端的额度。
 
 ### 6.4 Server incoming Stream 额度重新核算
@@ -380,18 +460,18 @@ FIN
 
 **Server 不信任任何来自集群侧的作用域标签。** 摄取网关解压并解析 remote write 正文后，对每个时间序列：
 
-1. 删除所有 `zke_` 前缀的标签，无论其原值是什么；
-2. 写入 `zke_cluster_id`，取值来自该 QUIC Connection 经 mTLS 与 Connection Registry 绑定的 Cluster；
+1. 删除所有 `yce_` 前缀的标签，无论其原值是什么；
+2. 写入 `yce_cluster_id`，取值来自该 QUIC Connection 经 mTLS 与 Connection Registry 绑定的 Cluster；
 3. 校验剩余标签数量、标签名合法性与单序列标签总长度，超限则拒绝整批。
 
-`zke_` 前缀是保留命名空间：这样集群里已有的 `cluster` 或 `tenant` 标签不会与 ZKE 的作用域身份冲突，
+`yce_` 前缀是保留命名空间：这样集群里已有的 `cluster` 或 `tenant` 标签不会与 YCE 的作用域身份冲突，
 也不会被误当作身份使用。改写发生在 Server 而不是 Agent，因为 Agent 运行在用户集群内、其配置与 Secret
 对集群管理员可见，把身份决定权放在集群侧等于允许一个集群冒充另一个集群。
 
 ### 7.2 为什么 `tenant_id` 与 `project_id` 不作为存储标签
 
 [可观测性平台](../features/observability.md)此前记录"指标必须携带 `cluster_id`、`tenant_id`、`project_id`"。
-本设计收敛为**只有 `zke_cluster_id` 进入存储**，理由是：
+本设计收敛为**只有 `yce_cluster_id` 进入存储**，理由是：
 
 - Cluster 归属的 Tenant 与 Project 是 Server 数据库中的可变关系，集群可以在生命周期内改变归属；
 - 时间序列标签一旦写入就不可回改。把可变归属写进标签，会产生同一集群的历史数据分裂成多组标签组合，
@@ -463,7 +543,7 @@ cAdvisor 每容器两条限流计数、每容器两条磁盘读写与一条 OOM 
 等待/退出原因，此外每个 Job 三条、每个 PVC 与 PV 各一条；node-exporter 中占大头的是 `node_cpu_seconds_total`，
 它按「核数 × 模式数」展开，其余 meminfo、filesystem、diskstats、netdev、loadavg 合计每节点约 140 条，
 netstat（已收窄到九个计数）、conntrack、pressure、stat、vmstat、sockstat、filefd、timex 与导出器自己的
-per-collector 状态再加约 75 条——后一半是在 v1.12.1 上照 ZKE 下发的参数实测的。
+per-collector 状态再加约 75 条——后一半是在 v1.12.1 上照 YCE 下发的参数实测的。
 
 例如 100 节点（每节点 16 核）、2000 Pod、3000 容器、500 个已挂载 PVC 的集群：抓取元信息约 2800 条、
 kubelet 资源端点约 10200 条、cAdvisor 约 23000 条、卷统计约 2000 条、kubelet 内部指标约 1200 条、
@@ -473,8 +553,8 @@ kube-state-metrics 约 58000 条、node-exporter 约 34300 条，合计约 13150
 容器状态原因、节点自身的内核与网络饱和信号，以及 kubelet 本身的健康，但它确实是十二倍，规划容量时要按这个
 数字算。拒绝 node-exporter 的集群按去掉最后一项估算。
 
-每个样本占用多少字节取决于压缩率，属于 VictoriaMetrics 的行为而不是 ZKE 的；请以上游文档的经验值做初次
-规划，并在运行一到两个保留周期后按实际磁盘增长修正。ZKE 不为此提供预估公式。
+每个样本占用多少字节取决于压缩率，属于 VictoriaMetrics 的行为而不是 YCE 的；请以上游文档的经验值做初次
+规划，并在运行一到两个保留周期后按实际磁盘增长修正。YCE 不为此提供预估公式。
 
 **默认预算。** §7.3 的两条限制默认取值如下，都远高于上面公式给出的正常量级，因此它们拦截的是失控而不是
 繁忙：
@@ -497,7 +577,7 @@ kube-state-metrics 约 58000 条、node-exporter 约 34300 条，合计约 13150
 
 ## 8. 存储后端
 
-ZKE 不实现时序存储，使用 VictoriaMetrics 作为后端：
+YCE 不实现时序存储，使用 VictoriaMetrics 作为后端：
 
 - Server 通过 remote write 写入，通过 `/prometheus/api/v1/*` 查询，两者都只在 Server 进程内使用，
   不向浏览器暴露；
@@ -528,7 +608,7 @@ Server 已有的安全立场是"不做透明 Kubernetes 代理"，查询侧沿�
 放开表达式就放弃了固定模板的两个性质，因此两者都以另一种方式买了回来：
 
 - **作用域**。表达式离开 Server 之前，其中**每一个**序列选择器都被改写为携带
-  `zke_cluster_id="<目标集群>"`，作者自己写在表达式里的同名条件先被删除——是替换而不是求交：把别人的表达式
+  `yce_cluster_id="<目标集群>"`，作者自己写在表达式里的同名条件先被删除——是替换而不是求交：把别人的表达式
   连同过滤条件一起粘过来的人，应该看到自己集群的结果，而不是一张需要解释十分钟的空图。改写使用
   VictoriaMetrics 自己的解析器（`github.com/VictoriaMetrics/metricsql`），而不是本仓库手写的词法分析：存储
   说的是 MetricsQL 而不是 PromQL，两者的差距恰好是手写守卫出错的地方——`1_000`、`8Ki`、`1.5h`、`[5i]`、
@@ -624,7 +704,7 @@ Server 已有的安全立场是"不做透明 Kubernetes 代理"，查询侧沿�
 **作用域是一个集群，不是一组。** 目标集群必填，来自当前项目的集群列表，与容器服务和终端读的是同一份列表。
 把多个集群的同名序列加在一起会得到一个不存在的数，把它们画在共享坐标轴上则是把两个问题塞进一张图；集群
 之间的对比是另一个功能，不是同一张折线图的默认行为。这条选择还让作用域过滤从对一个集合的正则匹配
-（`zke_cluster_id=~"a|b|c"`）变成对单个标签值的等值匹配（`zke_cluster_id="a"`）——后者直接走标签索引，
+（`yce_cluster_id=~"a|b|c"`）变成对单个标签值的等值匹配（`yce_cluster_id="a"`）——后者直接走标签索引，
 不需要对候选值逐个求值，而每一个打开的图表分区都是十几次这样的查询。
 
 **利用率与申请占比是两个问题。** 利用率是用量除以可分配量，申请占比是申请量除以可分配量。一个申请占比接近
@@ -716,6 +796,7 @@ Namespace 级的。
 
 - 时间戳统一为秒级 Unix 时间，数值统一在 Server 侧换算为响应声明的 `unit`，前端不做单位推断；
 - 缺失样本用 `null` 显式表示，不省略、不前值填充。数据空洞是真实信息，插值会把采集中断显示成平线；
+  §5.3 的重载暂存只阻止把抓取循环切换产生的瞬时失效标记写成空洞，真实缺信号与删除仍返回 `null` 或空序列；
 - `cluster_name` 由 Server 用当前数据库归属补齐，只作展示；`cluster_id` 才是序列身份（见 §7.2）；
 - 返回结果没有覆盖请求的全部范围时置 `partial=true`，并在 `issues` 中说明原因，与集群概览的既有语义保持
   一致。`issues` 只携带原因码与集群身份，不含正文、标签值或存储后端的消息。三种原因：
@@ -736,21 +817,21 @@ Namespace 级的。
 
 可视化由 Console 自建。不集成 Grafana 的理由：
 
-- **权限模型无法对齐。** Grafana 有自己的用户、组织与数据源权限体系，而 ZKE 的可见范围来自 Session
+- **权限模型无法对齐。** Grafana 有自己的用户、组织与数据源权限体系，而 YCE 的可见范围来自 Session
   解析出的 Tenant/Project/RBAC，且必须按查询逐次展开成 `cluster_id` 集合。要让 Grafana 正确执行这套
   过滤，只能给它一个已经受限的数据源或代理层——那等于把 §9.1、§9.2 的过滤再实现一遍，多一处实现就多
   一处跨租户泄露的可能；
 - **与作用域改写冲突。** Grafana 的价值在于自由编辑面板与表达式，而本设计里表达式必须经 Server 改写才会
-  执行（§9.1）。嵌入一个查询要先绕回 ZKE 才能加上作用域的 Grafana，既失去了它的长处，又保留了它的运维
+  执行（§9.1）。嵌入一个查询要先绕回 YCE 才能加上作用域的 Grafana，既失去了它的长处，又保留了它的运维
   成本；「数据探索」提供的是同一件事里真正需要的那部分——写表达式、当场看结果——而不必再引入一套用户、
   数据源与登录；
-- **产品形态不一致。** ZKE Console 由顶部全局栏、分组菜单和单一工作区组织。嵌入 iframe 会带来
+- **产品形态不一致。** YCE Console 由顶部全局栏、分组菜单和单一工作区组织。嵌入 iframe 会带来
   第二套导航、第二套主题、第二次登录与第二套会话过期行为；
 - **部署负担。** 自建采集与存储已经引入了 vmagent 与 VictoriaMetrics 两个组件，再加一个有状态的 Grafana
-  会继续抬高最小部署成本，而 ZKE 的定位是单二进制加一个数据库。
+  会继续抬高最小部署成本，而 YCE 的定位是单二进制加一个数据库。
 
-需要 Grafana 的使用者仍可以直接连接自己的 VictoriaMetrics 实例——那是他们的部署选择，不是 ZKE 的集成点。
-ZKE 不为此提供数据源、代理路由或凭证分发。
+需要 Grafana 的使用者仍可以直接连接自己的 VictoriaMetrics 实例——那是他们的部署选择，不是 YCE 的集成点。
+YCE 不为此提供数据源、代理路由或凭证分发。
 
 ### 9.5 Console 图表实现
 
@@ -881,7 +962,7 @@ Recharts / ECharts 等通用库（功能远超所需，体积与主题定制成�
 
 已实现的配置项：
 
-- 平台配置（PostgreSQL，Console 的「平台配置 → 指标采集」，全局管理员）：三个组件各自的镜像、拉取策略，
+- 平台配置（PostgreSQL 兼容数据库，Console 的「平台配置 → 指标采集」，全局管理员）：三个组件各自的镜像、拉取策略，
   以及各自的 CPU / 内存请求与限制。三者一并安装，因此版本也固定在同一页——分散到三处会让一个部署跑着
   今年的采集组件和去年的导出器；
 - Server `observability.metrics`：`enabled`、`storage_write_url`、`storage_query_url` 与各自的超时、
@@ -916,7 +997,7 @@ Phase 3 按可独立验证的切片推进，每个切片结束时链路端到端
    Console 在缺少组件时说明而不是呈现空图。此后在同一形状上补齐了 kubelet 的另外两个端点（容器 CPU 限流、
    Pod 网络、PVC 使用率与 inode）、容器维度用量、容器等待与退出原因、Namespace 配额，以及节点的连接跟踪、
    TCP 重传与 PSI 压力停顿——都没有引入第四个采集组件。集群内自己的工作负载则通过
-   `zke-metrics-collector.io/*` 注解接入：Service 或 Endpoints 打上注解即被服务发现纳入（发现走 EndpointSlice，
+   `yce-metrics-collector.io/*` 注解接入：Service 或 Endpoints 打上注解即被服务发现纳入（发现走 EndpointSlice，
    手工维护的 Endpoints 由 mirroring controller 把注解复制过去），scheme、path、port、认证模式与 TLS 校验都在
    这套受限词汇里表达，注解本身不能成为抓取配置；采集接入的集群详情按同一套取值规则列出当前生效的 Job 与
    就绪目标，因此界面说的和集群在抓的是同一件事。
@@ -933,7 +1014,7 @@ Phase 3 按可独立验证的切片推进，每个切片结束时链路端到端
 第一个切片至少覆盖：
 
 - 摄取 Stream 的能力协商：一端不声明时不建立，且不影响其他业务 Stream；
-- 作用域改写：集群侧伪造 `zke_cluster_id`、`zke_tenant_id` 等标签后，存储中的身份仍来自 mTLS 绑定；
+- 作用域改写：集群侧伪造 `yce_cluster_id`、`yce_tenant_id` 等标签后，存储中的身份仍来自 mTLS 绑定；
 - 权限过滤：跨 Tenant/Project 的用户查询不到范围外集群的任何样本，包括通过参数构造的越界请求；
 - 限额：超大正文、超高解压比例、超限基数与超前时间戳被拒绝且只影响当前批次；
 - 背压：Server 停止确认时 Agent 不无界占用内存，vmagent 收到 429 并退避；
@@ -967,33 +1048,53 @@ Phase 3 按可独立验证的切片推进，每个切片结束时链路端到端
   Kubernetes 自己的挂载点与虚拟网卡；
 - node-exporter 被拒绝时整个安装仍然成功，该组件报告原因，抓取配置不写它的 job，且原因在后续的状态查询中
   仍然可读；
-- 抓取配置只写这次真的安装了的目标，每个 job 都丢弃 `zke_` 前缀标签；
+- 抓取配置只写这次真的安装了的目标，每个 job 都丢弃 `yce_` 前缀标签；
 - kubelet 的三个端点各自按允许列表收窄，cAdvisor 的 cgroup id、镜像与运行时容器名被丢弃，只在 Pod 之外的
   cgroup 上出现的容器磁盘与 OOM 序列在丢标签之前先被丢掉，容器状态原因与 Pod 就绪条件在抓取处收窄到查询
   真正读取的取值（Agent 与 Server 读同一份清单）；
 - 旧 Server 的请求（不携带组件配置）仍然只安装采集组件，另外两个报告为未安装且**不带**原因；
-- 已有同名但非 ZKE 管理的对象一律拒绝而不是接管；
+- 已有同名但非 YCE 管理的对象一律拒绝而不是接管；
 - 工作负载归属：Deployment 的 Pod 归到 Deployment 而不是 ReplicaSet；利用率的除法两侧都能通过 join。
 
 已执行：上述条目由 `pkg/server/metricsingest`、`pkg/server/metricsquery` 与 `pkg/agent` 的单元测试覆盖
 （含并发摄取的 `-race` 用例，以及用 reactor 模拟 Pod Security 拒绝的用例）；基础目录 119 个查询在真实的
 VictoriaMetrics v1.149.0 上执行通过，其中工作负载两级归属与利用率的数值都做了断言。
 
-查询目录的集成测试现在还要求**每一个条目都真的选到序列**。此前它只断言查询不报 PromQL 错误，而一个引用了
-无人抓取的指标族、或 join 落在一侧没有的标签上的模板，同样不报错、同样返回空——在 Console 里就是一张采集
-健康的集群上的空图，是没有任何错误路径会报告的那一种失效。种子因此补齐了目录读取的全部指标族（cAdvisor
-的限流、Pod 网络与丢包、容器磁盘与 OOM，kubelet 卷统计与自身健康，容器等待与退出原因、就绪与调度失败、
-Job 与 PVC/PV 状态、ResourceQuota，conntrack、netstat 的九个计数、sockstat、PSI、stat、vmstat、filefd、
-timex，以及采集器自身的 `up`），被守卫的比值（限流比例、配额使用率、PVC 使用率、Swap 使用率、磁盘读写延迟、
-PLEG 平均时长）另外断言了数值。
+查询目录的集成测试现在还要求**每一个条目都真的选到序列，并返回声明过的数值**。此前它只断言查询不报 PromQL
+错误，而一个引用了无人抓取的指标族、或 join 落在一侧没有的标签上的模板，同样不报错、同样返回空——在 Console
+里就是一张采集健康的集群上的空图，是没有任何错误路径会报告的那一种失效。种子因此补齐了目录读取的全部指标族
+（cAdvisor 的限流、Pod 网络与丢包、容器磁盘与 OOM，kubelet 卷统计与自身健康，容器等待与退出原因、就绪与调度
+失败、Job 与 PVC/PV 状态、ResourceQuota，conntrack、netstat 的九个计数、sockstat、PSI、stat、vmstat、filefd、
+timex，以及采集器自身的 `up`）。
+
+每个查询的预期序列、关键标签、单位和数值现在单独声明在
+`pkg/server/metricsquery/testdata/catalog_expectations.json`，不从表达式或实际返回值反推；字段缺失或
+`null` 会被判为缺预期值而不是默认 `0`，合法零值必须显式声明。指标族与生产 `job_name` 的对应关系声明在
+`pkg/shared/metriccontract/sources.json`；Agent 测试渲染真实抓取配置核对允许列表与过滤规则，Server 测试
+核对表达式实际读取的族。`make test-metrics-catalogue` 是唯一验收入口：它启动空白、随机回环端口的临时
+VictoriaMetrics v1.149.0，以 `-count=1` 运行目录、GPU 采集归属与探索/负路径真实存储用例，以及
+`TestCatalogueCoverageContract`、`TestRenderedScrapeConfigProducesDeclaredFamilies`、
+`TestCoverageContractRejectsIncompleteDeclarations` 三个契约用例；`hack/check-go-test-report.py` 对照由
+目录动态生成的完整子用例清单解析 `go test -json`，把跳过、未执行、零项、目录或 Namespace 子用例缺失、
+存储不可达和失败都判为门禁失败，并报告通过/失败/跳过/未执行计数与失败项。自测入口
+`make test-metrics-catalogue-selftest` 对每个变异使用干净临时副本、要求命中目标文本并出现对应断言失败，
+证明缺采集、缺查询、缺样本、缺预期/缺失值、错误单位或数值、跳过、未匹配、子用例缺失/跳过/失败、存储
+不可达、真实门禁路径的容器启动失败以及中断都会被阻断并清理，且不删除同一 TMPDIR 中的其他任务文件。
+每次门禁运行生成唯一标识，临时 VictoriaMetrics 与 GPU relabel 测试启动的 vmagent 容器都带该标识标签，
+vmagent 配置目录也使用同一标识；成功、失败或中断时外层门禁按该标识精确兜底清理两个容器和 Go 测试临时
+目录，能覆盖 Docker 创建时序，并把 Go 的 `t.Cleanup` 在强制中断时不执行视为预期情况，不会按宽泛前缀
+清理其他并行运行。自测在中断路径中等待真实 vmagent 容器启动并核对其 `scrape.yaml` 挂载来自本次
+TMPDIR 后才发出 SIGINT，随后核对存储与 vmagent 两个容器及临时文件均已清理。
+CI 的 `metrics-catalogue` job 调用同一 Make 目标，发布 job 通过 `needs` 依赖它。以上为本机两次全新实例的
+执行结果，未声称远端 CI 已运行。
 
 指标名不是本仓库能决定的，因此另外对着真实组件核对过：kubelet v1.31.1 的 `/metrics/resource` 与
 `/metrics/cadvisor` 确认了六个 kubelet 指标族与 cAdvisor 四个族的名称与标签形状（Pod 级网络序列的
 `container` 为空、每个 Pod 每张网卡一条，因此 labeldrop 掉 `id`/`image`/`name` 之后不会产生重复序列）；
-node-exporter v1.12.1 在 ZKE 下发的同一组 collector 参数下确认了 conntrack、netstat 四个字段与三个 PSI
+node-exporter v1.12.1 在 YCE 下发的同一组 collector 参数下确认了 conntrack、netstat 四个字段与三个 PSI
 指标族，且 `--collector.netstat.fields` 之后暴露的恰好是目录读取的那四个。
 
-扩充之后又补做了一次同样的核对：node-exporter v1.12.1 按 ZKE 下发的同一组参数启动，目录读取的**全部**
+扩充之后又补做了一次同样的核对：node-exporter v1.12.1 按 YCE 下发的同一组参数启动，目录读取的**全部**
 node-exporter 指标族都在它的 `/metrics` 里，包括 stat、vmstat、sockstat、filefd、timex 五个新 collector 的
 族，以及 `--collector.netstat.fields` 之后恰好暴露的那九个计数（不多不少）；`node_cpu_seconds_total` 确实
 带 `steal` 模式，`node_filesystem_*` 在这一版上多带一个 `device_error` 标签（查询按挂载点归约，因此不受
@@ -1009,7 +1110,7 @@ node-exporter 指标族都在它的 `/metrics` 里，包括 stat、vmstat、sock
 
 Console 通过 `typecheck`、`lint`、`format:check` 与生产构建。
 
-三个组件在真实集群上一起装过（`ZKE_LIVE_KUBERNETES_E2E=1 go test ./pkg/agent -run LiveMetricsCollector`），
+三个组件在真实集群上一起装过（`YCE_LIVE_KUBERNETES_E2E=1 go test ./pkg/agent -run LiveMetricsCollector`），
 完整链路也跑通到 Console 的图表。
 
 **未执行**：node-exporter 在 `restricted` Namespace 下的实际拒绝路径只用 reactor 模拟过，没有对着真实的

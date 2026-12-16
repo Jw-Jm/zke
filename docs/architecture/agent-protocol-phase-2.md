@@ -1,6 +1,6 @@
 # Phase 2 Server–Agent 协议设计
 
-本文定义 ZKE Phase 2 容器服务使用的 Server–Agent 业务协议，包括 QUIC Stream 模型、通用 Kubernetes
+本文定义 YCE Phase 2 容器服务使用的 Server–Agent 业务协议，包括 QUIC Stream 模型、通用 Kubernetes
 资源请求、取消语义、并发与背压、安全边界以及当前实现约束。
 
 > 状态：已实现。当前协议包含 Resource、Resource Watch、Pod Logs、Pod Exec、Pod Port Forward 和独立终端会话
@@ -127,7 +127,7 @@ api/agent/v1/
 ```
 
 ```protobuf
-package zke.agent.v1;
+package yce.agent.v1;
 ```
 
 文件职责：
@@ -383,7 +383,7 @@ Server 通过 `DISCOVER` 获取目标 Cluster 当前 API Discovery 目录。Agen
 - Aggregated API 部分不可用时可以返回 `partial=true` 的可用目录；
 - 目录只表示 API Server 暴露的资源，不表示当前 Agent ServiceAccount 一定拥有访问权限；
 - 实际 CRUD 仍由 Agent 策略和 Kubernetes RBAC 双重裁决；
-- 新增 CRD 后无需升级 ZKE；Discovery 目录刷新后即可使用其 GVR；
+- 新增 CRD 后无需升级 YCE；Discovery 目录刷新后即可使用其 GVR；
 - `resource-discovery.v1` 能力独立协商，未声明该能力的旧 Agent 不接收 `DISCOVER`；
 - `resource-write.v1` 能力独立协商，未声明该能力的任一端都只能使用 Discovery/List/Get。
 
@@ -513,8 +513,8 @@ FIN
 
 ```mermaid
 sequenceDiagram
-    participant S as ZKE Server
-    participant A as ZKE Agent
+    participant S as YCE Server
+    participant A as YCE Agent
     participant K as Kubernetes API
 
     S->>A: OpenStreamSync(ctx)
@@ -656,7 +656,7 @@ Metrics Ingest 每个 Connection 至多一条，Server 侧另有实例级并发�
 长连接与终端会话不得耗尽全部 Stream，导致 Resource 请求无法执行。超过应用层额度的请求应尽快
 返回 `RESOURCE_EXHAUSTED` 并重置当前 Stream，不进入无界应用层队列。
 
-仓库默认额度记录在 `configs/zke-server.yaml` 与 `configs/zke-agent.yaml`，它们是资源保护配置，不是性能或
+仓库默认额度记录在 `configs/yce-server.yaml` 与 `configs/yce-agent.yaml`，它们是资源保护配置，不是性能或
 生产容量承诺。调整时必须同时验证小型请求、大列表、日志与 Watch、交互式会话、慢客户端、多 Agent 并发和重连；
 还要保留 Server 实例级与 Cluster 级限制，避免单 Agent 额度被连接数量放大。
 

@@ -18,7 +18,7 @@ Agent 提供摄取能力，集群侧也不部署采集组件，Console 会直接
 
 ## 技术选型
 
-指标与日志由 ZKE 自建链路采集与存储，不依赖 Server 直连集群网络：
+指标与日志由 YCE 自建链路采集与存储，不依赖 Server 直连集群网络：
 
 - 集群内部署三个组件：vmagent 负责抓取与回传（kubelet 的三个端点各抓一次：资源用量，cAdvisor 的限流、
   Pod 网络与磁盘、容器 OOM，以及卷统计与 kubelet 自身健康），kube-state-metrics 提供节点可分配量与容量、
@@ -26,17 +26,19 @@ Agent 提供摄取能力，集群侧也不部署采集组件，Console 会直接
   ResourceQuota、Job/CronJob 生命周期、Service、Ingress、PVC 与持久卷状态，node-exporter 提供磁盘与磁盘延迟、文件系统、网络吞吐与包速率、负载、
   CPU 模式、连接跟踪与 TCP/UDP 计数、套接字、PSI 压力停顿、内核内存与分页、进程与文件描述符、时钟。
   三者由该集群的 Agent **一并安装、一并卸载**，
-  Console 中一次操作即可，不需要使用者自己执行 `kubectl apply`；未安装采集的集群行为不变；
+  Console 中一次操作即可，不需要使用者自己执行 `kubectl apply`；未安装采集的集群行为不变；kube-state-metrics
+  与 node-exporter 由 Agent 用该集群独立的 CA 签发证书并以 HTTPS 提供服务，kubelet 使用集群自身的证书，
+  按集群加载信任材料；
 - 集群内自己的工作负载通过注解接入：给 Service 或 Endpoints 打上
-  `zke-metrics-collector.io/scrape=true` 即可被 vmagent 的 Kubernetes 服务发现抓取，
+  `yce-metrics-collector.io/scrape=true` 即可被 vmagent 的 Kubernetes 服务发现抓取，
   scheme、path、port、认证与 TLS 校验用同一组注解描述，不需要重新安装采集组件。
   服务发现读的是 `discovery.k8s.io/v1 EndpointSlice` 而不是已弃用的 `v1 Endpoints`；
-- 采集数据经该集群 ZKE Agent 已有的 QUIC/mTLS 出向连接回传，不新增网络开通要求；
+- 采集数据经该集群 YCE Agent 已有的 QUIC/mTLS 出向连接回传，不新增网络开通要求；
 - Server 侧集中存储在 VictoriaMetrics（指标）与后续的 VictoriaLogs（日志）；三个组件各自的镜像、拉取策略与
   资源请求/限制都在「平台配置 → 指标采集」中管理，默认 `victoriametrics/vmagent:v1.149.0`、
   `registry.k8s.io/kube-state-metrics/kube-state-metrics:v2.19.1` 与
   `quay.io/prometheus/node-exporter:v1.12.1`；
-- 可视化由 ZKE Console 自建，不集成、不嵌入 Grafana，也不提供 Grafana 数据源。
+- 可视化由 YCE Console 自建，不集成、不嵌入 Grafana，也不提供 Grafana 数据源。
 
 ## 已实现
 
@@ -57,7 +59,7 @@ Agent 提供摄取能力，集群侧也不部署采集组件，Console 会直接
   | GPU 监控 | 自动发现已有 DCGM Exporter 后，按 Cluster、Node、Pod 与设备展示 GPU、显存、引擎、PCIe、NVLink、时钟、能耗、温度、限制和 XID 错误 |
   | 采集质量 | 采集链路自己的状态：各抓取目标的健康度与耗时、每次抓取的样本数与新增序列、节点导出器各 collector 的失败节点数 |
 
-每个图表右上角都可展开为大图，也可查看和复制当前参数对应、且不含内部 `zke_cluster_id` 的可移植 MetricsQL；
+每个图表右上角都可展开为大图，也可查看和复制当前参数对应、且不含内部 `yce_cluster_id` 的可移植 MetricsQL；
 实际执行仍由 Server 强制注入目标 Cluster。大图保留时间范围选择、光标读数、图例统计与曲线开关。参考指标的逐类覆盖与平台差异见
 [容器监控指标覆盖](observability-metric-coverage.md)。
 
@@ -176,7 +178,8 @@ Agent 提供摄取能力，集群侧也不部署采集组件，Console 会直接
 - 依赖某个组件的视图在数据为空时说明它需要哪个组件，而不是给出一张没有解释的空图；依赖具体条件的视图
   同样如此：PVC、限流与 Pod 网络会说明它们读的是 kubelet 的哪个端点、以及旧的采集安装需要重新安装才会
   抓取它；配额视图说明没有配置 ResourceQuota 的 Namespace 本来就没有数据；压力停顿说明它需要较新的内核。
-  抓取配置随安装下发，Server 不会主动改写已经在集群里运行的采集组件；
+  抓取配置随安装下发，Server 不会主动改写已经在集群里运行的采集组件；重装会重写 ConfigMap，运行中的
+  采集进程随后自动加载，不需要人工热加载或删除 Pod；
 - 集群总览的两条用量曲线只依赖 kubelet：其余面板都读 kube-state-metrics，而对象导出器异常的集群不应该得到
   一整屏空白——用量数据这时仍在正常上报；
 - 每集群的样本速率与活跃序列上限，防止一个集群占满所有集群共用的存储。被拒绝不会静默发生：采集接入列出
@@ -188,8 +191,40 @@ Agent 提供摄取能力，集群侧也不部署采集组件，Console 会直接
 - kube-state-metrics 以 `--resources` 与 `--metric-allowlist` 双重收窄，只 `list`/`watch` Node、Pod、
   Namespace、ResourceQuota、Service、Ingress、PVC、持久卷与五类工作负载对象，**不包含 Secret 与 ConfigMap**，也没有任何写权限。
   安装不需要为 Agent 增加权限：授予它的范围是 Agent 已持有权限的子集，这一点由 Kubernetes 强制；
+- 受管采集链路逐跳校验证书：Agent 为该集群生成一套独立 CA，kube-state-metrics 与 node-exporter 各自持有服务端
+  证书并以 HTTPS 暴露（TLS 最低 1.2），采集端只信任该 CA，node-exporter 以固定服务名做 SAN 校验。证书在到期前
+  自动续签；导出器在每次握手重新读取挂载的证书与私钥，因此叶证书轮换不需要重启，CA 轮换后由采集组件滚动重连；
+- kubelet 的服务证书不属于 YCE，也不改节点。接入集群需在 Agent Namespace 预置只含公开 CA 的 ConfigMap
+  `yce-kubelet-serving-ca`（键 `ca.crt`）。采集端用它校验证书链、有效期和抓取地址对应的 SAN；ConfigMap 缺失或
+  CA 无法解析时，kubelet 相关 Job 不会生成，来源被标记为不可用，依赖它的图表为空，其余组件照常采集——不会
+  退回明文，也不会以跳过校验证书的方式继续抓取。集群里已有的 CoreDNS、kube-proxy、控制面与 DCGM 端点属于
+  运营方组件，YCE 只做只读发现，后续任务不改变它们的证书与监听；替换 kubelet 信任材料后需重新安装采集或重启
+  采集组件，使抓取客户端重新读取信任文件；
 - 采集配置随安装下发，Server 不会改写已经在集群里运行的采集组件。因此指标族扩充之后，旧安装上的相关面板
-  会一直为空，界面在这些面板的空态里写明需要在「采集接入」中重新安装采集，而不是让它读起来像"集群很闲"；
+  会一直为空，界面在这些面板的空态里写明需要在「采集接入」中重新安装采集，而不是让它读起来像"集群很闲"。
+  重装会重写 ConfigMap，vmagent 以 30 秒的检查间隔重新读取挂载目录，配置传播通常在一分钟内完成，不需要
+  人工 `/-/reload` 或删除 Pod；旧版本安装在下一次重装时获得该检查，无需单独迁移。新配置无法解析时保留上一份
+  有效配置继续抓取，并在 `vm_promscrape_config_last_reload_successful` 上报告失败，修复后自动恢复；
+- 切换 `scrape_interval` 时，采集配置通过 `scrape_align_interval: 250ms` 限制重载后首次抓取的等待，Server
+  摄取网关把 vmagent 暂时发出的失效标记有界暂存。同一序列只有在事件时间替代窗口（生产默认约 15 秒）内收到
+  更新的真实样本时才丢弃标记；批量补传中晚数分钟到达的样本不会抹掉真实历史缺口。普通样本在 TimeSeries 和
+  混合批次中全部保留，每个不同时间戳的失效事件都按自身时间与相邻普通样本匹配：同系列多个独立缺口分别保留，
+  被窗口内样本替代的标记抵消，其余按原时间戳写出；同一事件重复到达不重置首次截止时间，单 TimeSeries、同批
+  多序列与跨批乱序保持一致。正常周期切换不再让 `up` 与业务曲线短暂全空或缺失；真实抓取失败仍立即写
+  `up=0`，目标真实删除与单条业务序列消失最多延迟一个暂存窗口后如实消失。暂存上限默认 50000 个失效事件
+  （同一序列的多个缺口分别计数）或 32 MiB，是所有集群共享的全局预算，相同标签的集群通过 `yce_cluster_id`
+  和集群锁相互隔离；另有默认 100000 个合并区间的最近样本替代范围缓存用于处理乱序到达的标记，条目与匹配
+  复杂度都有界。同一 TimeSeries 拆出的多个标记共享一份按实际标签长度紧凑分配的只读标签编码，不会因
+  整条 TimeSeries 载荷较大而长期保留大底层数组；兼容扩展字段随标签进入普通转发部分原样写出一次（即使该
+  部分没有普通样本），不依附于可被抵消的失效标记，因此同批或跨批抵消不会丢失或重复扩展字段；标记只携带
+  标签与自身样本，暂存与写出前按共享编码和批次字节上限检查后才在受限批次内序列化，单条超限在转发前按
+  大小错误拒绝；同批相同标签的多个分片先按键合并再更新抵消范围。到期刷出失败会有限重试并在最终丢弃时记录错误；超容量同步写入失败会向采集端返回可重试或
+  拒绝结果，不再记日志后返回成功；Server 优雅退出时的刷新有固定超时。存储长时间不可用时仍可能丢弃已确认
+  批次的失效标记，此时日志可见，但不承诺零丢失。既有集群需在「采集接入」重新安装采集组件以获得新的抓取
+  对齐配置；仅升级 Server 会先获得失效标记暂存，但旧采集配置在重载后仍可能产生跨度过大的采样间隔，因此
+  完整修复需要同时升级 Server 与重装采集组件。kubelet 的三个端点均不启用 `honor_timestamps`，避免 vmagent
+  重载失效标记复用上一份抓取正文中的显式时间戳而在 kubelet-resource 容器 CPU/内存序列上留下跨周期空窗；代价是
+  资源样本时间采用抓取时刻而非 kubelet 自身样本时间，两者可能存在时间差，既有集群需重装采集组件获得；
 - 权限按集群定域且读写分离：`cluster.metrics.read` 决定能查哪些集群的指标、采集组件状态与当前采集 Job，
   `cluster.metrics.manage` 决定能否安装或卸载采集组件——只能看图表的人可以知道数据从哪来，但无法改变集群里
   运行的东西。「采集接入」因此对只有读取权限的人也可见，只是安装与卸载入口不出现，Server 也照样拒绝；
@@ -208,12 +243,12 @@ Kubernetes 的 mirroring controller 复制到它的 EndpointSlice 上，因此�
 
 | 注解 | 作用 | 取值 |
 | --- | --- | --- |
-| `zke-metrics-collector.io/scrape` | 唯一的开关，其余注解只在它为 `true` 时有意义 | `true` |
-| `zke-metrics-collector.io/scheme` | 抓取协议 | 留空（默认 `http`）、`http`、`https` |
-| `zke-metrics-collector.io/path` | 指标路径 | 留空（默认 `/metrics`）或以 `/` 开头的路径 |
-| `zke-metrics-collector.io/port` | 覆盖端口，留空时使用 Endpoints 自身的端口 | 1–65535 |
-| `zke-metrics-collector.io/auth` | 认证模式 | 留空或 `none`；`service-account` 表示携带采集组件自己的 ServiceAccount Token |
-| `zke-metrics-collector.io/tls-insecure-skip-verify` | 是否跳过服务端证书校验 | 留空或 `false`；`true` 仅在 `https` 下有效 |
+| `yce-metrics-collector.io/scrape` | 唯一的开关，其余注解只在它为 `true` 时有意义 | `true` |
+| `yce-metrics-collector.io/scheme` | 抓取协议 | 留空（默认 `http`）、`http`、`https` |
+| `yce-metrics-collector.io/path` | 指标路径 | 留空（默认 `/metrics`）或以 `/` 开头的路径 |
+| `yce-metrics-collector.io/port` | 覆盖端口，留空时使用 Endpoints 自身的端口 | 1–65535 |
+| `yce-metrics-collector.io/auth` | 认证模式 | 留空或 `none`；`service-account` 表示携带采集组件自己的 ServiceAccount Token |
+| `yce-metrics-collector.io/tls-insecure-skip-verify` | 是否跳过服务端证书校验 | 留空或 `false`；`true` 仅在 `https` 下有效 |
 
 同名 Service 与 Endpoints 上的同一个注解以 **Endpoints 为准**：它是更具体的那个对象，也是外部后端唯一能
 打注解的地方；Endpoints 没写的注解沿用 Service 的值。开关本身也遵循这个规则，因此指向集群外后端的
@@ -226,7 +261,7 @@ Service 上，写在被控制器拥有的对象上迟早会被覆盖。
 这里刻意受限，因为注解是集群内任何能改 Service 的人都能写的输入：
 
 - **注解不是抓取配置**。它只能在上面这张表的词汇里取值，不能注入 relabel 规则、不能改抓取间隔、
-  不能指定 Server 侧的目标标签。ZKE 自己使用的 `zke_*` 与临时标签在每个 Job 的最后一律丢弃；
+  不能指定 Server 侧的目标标签。YCE 自己使用的 `yce_*` 与临时标签在每个 Job 的最后一律丢弃；
 - **认证只有两种模式，且都不读取集群凭证**。`service-account` 携带的是采集组件自己那份投射 Token，
   并且**只允许在 `https` 下使用**——用明文发送 Bearer Token 等于把它交给链路上的任何人。注解不支持引用
   Secret：那会把一个指标注解变成集群凭证读取器，采集组件的 ClusterRole 里也因此没有 Secret 与 ConfigMap；
@@ -280,7 +315,7 @@ AIOps 随 Server 发布了「接入自定义指标采集」技能，写明这套
   来自 Console 之外的深链仍然只填不跑。见 [AIOps 主动打开应用](ai-assistant.md#主动打开应用)。
 
 **表达式决定读哪些序列，永远不能决定读哪个集群。** 提交之后，Server 用 VictoriaMetrics 自己的解析器解析
-表达式，把其中**每一个**序列选择器都改写为携带 `zke_cluster_id="<当前目标集群>"`，并且**删除**作者自己写在
+表达式，把其中**每一个**序列选择器都改写为携带 `yce_cluster_id="<当前目标集群>"`，并且**删除**作者自己写在
 表达式里的同名条件——是替换而不是求交，所以把别人 runbook 里的表达式连同过滤条件一起粘过来，得到的是自己
 集群的答案，而不是一张需要解释十分钟的空图。改写后的表达式原样返回并显示在 JSON 视图里：这是 Server 唯一
 一处重写用户查询的地方，看不到的改写就是无法核对的改写。
@@ -326,7 +361,7 @@ AIOps 随 Server 发布了「接入自定义指标采集」技能，写明这套
 ## 作用域与数据身份
 
 `cluster_id` 是指标与日志唯一不可变的数据身份，由 Server 在摄取时按 Agent 的 mTLS 连接身份强制写入：
-摄取网关先删除批次中所有 `zke_` 前缀的标签，再写入自己的 `zke_cluster_id`，因此集群侧无论上报什么都
+摄取网关先删除批次中所有 `yce_` 前缀的标签，再写入自己的 `yce_cluster_id`，因此集群侧无论上报什么都
 无法冒充另一个集群。
 
 Tenant 与 Project 不写入存储：Cluster 的归属是 Server 数据库中的可变关系，写进时间序列标签会让同一集群的
@@ -345,8 +380,8 @@ Console 侧的「监控」应用与其他应用一样需要先选择项目才会
 
 - 不向浏览器开放存储后端的原始查询接口。自定义表达式只经 Server 的查询接口，由 Server 解析、把目标集群
   强制改写进每一个选择器，并施加与具名查询相同的成本上限；
-- 不集成 Grafana：它的权限体系与 ZKE 的 Tenant/Project/RBAC 无法对齐，嵌入还会带来第二套导航、主题与
-  登录；需要 Grafana 的使用者可以自行连接自己的 VictoriaMetrics，ZKE 不为此提供数据源或代理；
+- 不集成 Grafana：它的权限体系与 YCE 的 Tenant/Project/RBAC 无法对齐，嵌入还会带来第二套导航、主题与
+  登录；需要 Grafana 的使用者可以自行连接自己的 VictoriaMetrics，YCE 不为此提供数据源或代理；
 - 不做通用仪表盘编辑器（自定义的是表达式，不是布局）；
 - 不托管或迁移用户已有的 Prometheus 生态；
 - 可观测性是可降级能力，存储不可用时不影响集群接入、容器服务与终端。

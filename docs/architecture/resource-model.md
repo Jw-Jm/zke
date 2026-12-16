@@ -19,7 +19,7 @@ Tenant 下没有可见的启用 Project，或默认作用域查询失败时，�
 
 ## 资源层次
 
-ZKE 使用以下层次组织当前资源归属：
+YCE 使用以下层次组织当前资源归属：
 
 ```text
 Global
@@ -44,7 +44,7 @@ Namespace 区分权限时，当前的做法是把工作负载放到不同 Cluste
 
 ## Cluster 与 Agent
 
-外部资源模型中，Cluster 与部署在其中的 ZKE Agent 是同一个管理共同体。管理 API、RBAC 和审计均以稳定的
+外部资源模型中，Cluster 与部署在其中的 YCE Agent 是同一个管理共同体。管理 API、RBAC 和审计均以稳定的
 `cluster_id` 为目标，不向用户暴露独立 Agent 资源或 Agent ID。
 
 内部数据模型仍保存 Agent 连接身份，以支持证书轮换、撤销和重新接入历史。重新接入复用原 `cluster_id`，创建新

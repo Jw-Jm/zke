@@ -2,7 +2,7 @@
 
 > 状态：已确定。
 >
-> 本文记录 ZKE 当前实现采用的技术基线与核心运行闭环。
+> 本文记录 YCE 当前实现采用的技术基线与核心运行闭环。
 
 ## 1. 目标
 
@@ -11,7 +11,7 @@
 核心运行闭环包括：
 
 1. 已授权用户为指定 Tenant 和 Project 创建一次性 Agent 注册凭证；
-2. ZKE Agent 从 Kubernetes 集群主动连接 ZKE Server；
+2. YCE Agent 从 Kubernetes 集群主动连接 YCE Server；
 3. Server 完成 Agent 注册、身份建立、心跳接收与连接状态维护；
 4. Server API 按权限范围返回集群和 Agent 状态；
 5. Agent 断开后，Server 能够判定离线；Agent 重启后使用原身份恢复连接；
@@ -21,14 +21,14 @@
 
 | 主题              | 状态   | 基线                                                                  |
 | ----------------- | ------ | --------------------------------------------------------------------- |
-| ZKE Server        | 已确定 | Go 1.26                                                               |
-| ZKE Agent         | 已确定 | Go 1.26                                                               |
+| YCE Server        | 已确定 | Go 1.26                                                               |
+| YCE Agent         | 已确定 | Go 1.26                                                               |
 | Server HTTP 框架  | 已确定 | Gin；使用自建 `http.Server` 承载并统一配置超时                        |
 | Server–Agent 传输 | 已确定 | QUIC/`quic-go` + mTLS，Agent 主动建立连接                             |
 | Agent 消息编码    | 已确定 | 版本化 Protobuf 消息和长度前缀帧                                      |
 | 用户管理 API      | 已确定 | HTTP/JSON + OpenAPI；SSE 提供单向实时状态，WebSocket 仅用于交互式会话 |
-| 主数据存储        | 已确定 | PostgreSQL                                                            |
-| 用户认证          | 已确定 | ZKE 内置本地用户、Argon2id 密码摘要和 Server 端不透明会话             |
+| 主数据存储        | 已确定 | PostgreSQL 兼容数据库                                                            |
+| 用户认证          | 已确定 | YCE 内置本地用户、Argon2id 密码摘要和 Server 端不透明会话             |
 | Agent 身份        | 已确定 | 一次性注册凭证完成引导，注册后使用 mTLS                               |
 | 仓库组织          | 已确定 | 单仓库；Server 与 Agent 初期共用一个 Go module                        |
 
@@ -38,13 +38,13 @@
 
 ```mermaid
 flowchart LR
-    Client["用户或平台客户端"] -->|"HTTP/JSON + SSE"| Server["ZKE Server<br/>Go 1.26"]
-    Server --> DB["PostgreSQL"]
-    Server <-->|"QUIC + mTLS<br/>独立双向 Stream"| Agent["ZKE Agent<br/>Go 1.26"]
+    Client["用户或平台客户端"] -->|"HTTP/JSON + SSE"| Server["YCE Server<br/>Go 1.26"]
+    Server --> DB["PostgreSQL 兼容数据库"]
+    Server <-->|"QUIC + mTLS<br/>独立双向 Stream"| Agent["YCE Agent<br/>Go 1.26"]
     Agent --> K8s["目标 Kubernetes 集群"]
 ```
 
-- 用户或平台客户端通过 ZKE Server API 访问平台能力。
+- 用户或平台客户端通过 YCE Server API 访问平台能力。
 - Server 负责用户认证、RBAC、作用域校验、Agent 连接管理、任务编排、持久化和审计。
 - Agent 主动连接 Server，仅使用出站连接。
 - 所有集群查询和操作最终由对应集群中的 Agent 定域执行。
@@ -57,8 +57,8 @@ flowchart LR
 
 - 使用 Go 1.26。
 - 管理 HTTP API 使用 Gin。使用 `gin.New()` 显式装配日志、恢复、认证、授权、CSRF、限流和审计中间件，
-  并由 ZKE 控制全部中间件配置。
-- Gin Engine 作为标准库 `http.Server` 的 Handler；由 ZKE 显式配置 Header、读取和空闲超时，并执行优雅关闭。
+  并由 YCE 控制全部中间件配置。
+- Gin Engine 作为标准库 `http.Server` 的 Handler；由 YCE 显式配置 Header、读取和空闲超时，并执行优雅关闭。
   普通 API 使用写超时，SSE 使用独立写入 Deadline、心跳和最长连接时限。
 - Server HTTP API 使用具体类型组成 `Handler → Service → Store` 三层，不为测试目的预先定义 Repository 或
   Service 接口，也不引入依赖注入框架。
@@ -77,7 +77,7 @@ rbac             固定权限词表、内置与自定义角色、Global/Tenant/P
 resourcemanagement
                  Tenant/Project 创建、可见范围列表和 Cluster 查询业务流程
 enrollment       一次性 Agent 注册凭证创建业务流程
-store            PostgreSQL 数据访问
+store            PostgreSQL 兼容数据库数据访问
 audit            审计事件
 kubernetesresource
                  Kubernetes 资源类型化服务与通用访问边界
@@ -112,18 +112,18 @@ Engine、装配全局中间件和构造 Handler；具体 Handler 文件不得自
 - SSE 事件流和 YAML Manifest 保持各自媒体类型，不套用 JSON 信封；在流建立前或 Manifest 生成失败时返回的
   JSON 错误仍使用统一信封。
 
-完整字段与各接口的 `data` 类型以 `api/openapi/zke-server.v1.yaml` 为准。Handler 和 middleware 必须通过
+完整字段与各接口的 `data` 类型以 `api/openapi/yce-server.v1.yaml` 为准。Handler 和 middleware 必须通过
 `httpapi/response` 写出 JSON 响应，不得自行构造另一套顶层结构。
 
 ### 4.2 数据存储
 
-使用 PostgreSQL 保存平台主数据：
+使用 PostgreSQL 兼容数据库保存平台主数据：
 
 - Tenant、Project、Cluster、Agent、权限绑定和审计之间具有明确关系；
 - 注册凭证消费、Agent 身份建立和审计写入需要事务边界；
 - 后续任务状态机、幂等键和并发控制需要可靠的唯一约束与行级更新。
 
-开发与部署环境统一使用 PostgreSQL。
+开发测试使用 IvorySQL，预生产与生产使用瀚高数据库管理系统 V9.0。
 
 数据访问使用显式 SQL 和 `pgx`。数据库迁移要求：
 
@@ -132,8 +132,8 @@ Engine、装配全局中间件和构造 Handler；具体 Handler 文件不得自
 - 由独立迁移步骤或单一实例执行；
 - 对唯一约束、外键、作用域字段和查询索引进行测试。
 
-当前迁移实现位于 `pkg/server/store/migrations`，由 ZKE Server 在开始监听 HTTP 请求前自动执行。迁移文件嵌入
-Server 二进制并按连续版本顺序执行；执行器使用 PostgreSQL advisory lock 串行化迁移，每个版本在独立事务中应用，
+当前迁移实现位于 `pkg/server/store/migrations`，由 YCE Server 在开始监听 HTTP 请求前自动执行。迁移文件嵌入
+Server 二进制并按连续版本顺序执行；执行器使用 PostgreSQL 兼容协议的 advisory lock 串行化迁移，每个版本在独立事务中应用，
 并保存名称和 SHA-256 校验和。多个 Server 同时启动时只有持有锁的实例执行迁移，其余实例等待并复核结果。迁移失败或
 超过配置的迁移超时时，Server 启动失败。仓库中的已提交迁移文件不得修改；结构调整必须新增更高版本的前向迁移。
 
@@ -147,7 +147,7 @@ Pod 终端录像由自身的 `expires_at` 控制，在读写路径上顺带回�
 
 ### 4.3 用户认证与会话
 
-当前使用 ZKE 内置本地用户认证：
+当前使用 YCE 内置本地用户认证：
 
 - 用户名在规范化后唯一；登录失败使用统一错误，避免泄露账户是否存在；
 - 密码只保存 Argon2id 摘要，并为每个密码生成独立随机 Salt；
@@ -164,7 +164,7 @@ Pod 终端录像由自身的 `expires_at` 控制，在读写路径上顺带回�
 权限词表由 Server 定义，并通过 `GET /api/v1/permissions` 发布；角色是权限的命名集合，可由操作者创建、修改和
 删除。内置角色 `admin` 与
 `viewer` 由 Server 定义且不可编辑；Schema 不播种角色，两者在每次启动时由 Server 对账写入，
-`admin` 包含全部权限，`viewer` 只包含 Tenant、Project 与 Cluster 读取权限。首个管理员拥有 Global `admin` 角色。角色的权限集不得超出调用者在 Global 已持有的
+`admin` 包含全部权限，`viewer` 只包含 Tenant、Project 与 Cluster 读取权限，`auditor` 另外包含用户、角色与审计读取权限。首个管理员拥有 Global `admin` 角色。角色的权限集不得超出调用者在 Global 已持有的
 权限，创建角色、修改角色和创建绑定三条路径都执行该检查，详见[安全与权限](../security/authorization.md)。
 
 当前认证基础已经实现：
@@ -183,10 +183,11 @@ Pod 终端录像由自身的 `expires_at` 控制，在读写路径上顺带回�
 - Session Cookie 使用 `HttpOnly` 和 `SameSite=Lax`，CSRF Token 通过 `SameSite=Strict` Cookie 交付并要求 `X-CSRF-Token` 请求头；两者的 `Secure` 属性按请求推导，原生 TLS 或网关的 `X-Forwarded-Proto: https` 都会置位，没有对应配置项；
 - Go 标准库跨源保护会在业务 Handler 之前拒绝非安全的跨源浏览器请求。
 - RBAC 权限词表固定在代码中，角色由操作者组合；内置 `admin` 拥有全部权限，`viewer` 只拥有 Tenant、
-  Project 和 Cluster 读取权限。
+  Project 和 Cluster 读取权限，`auditor` 只增加用户、角色与审计读取权限。授权可设置有效期；全局特权授权在
+  存在第二名管理员时需经其审批；审计事件在 API 与数据库层均为追加写入。
 - RoleBinding 支持 Global、Tenant 和 Project 作用域；Global 绑定向下覆盖全部作用域，Tenant 绑定覆盖对应
   Tenant 及其 Project，Project 绑定只覆盖目标 Project。未命中有效绑定时默认拒绝。
-- RBAC Service、PostgreSQL Store 和 HTTP 授权 middleware 已实现；Project middleware 会根据 `project_id`
+- RBAC Service、PostgreSQL 兼容数据库 Store 和 HTTP 授权 middleware 已实现；Project middleware 会根据 `project_id`
   解析 Tenant 归属，并在业务 Handler 前完成权限检查。
 
 持久化账户锁定与到期自动恢复、管理员解锁和密码重置已经实现；锁定、禁用和密码重置均撤销现有 Session。
@@ -222,7 +223,7 @@ RBAC 已接入 Tenant/Project/Cluster 生命周期、Cluster 聚合查询、Clus
 ### 5.2 连接行为
 
 - Agent 分别配置注册 Server URL 与 QUIC Connection 地址，不从其中一个端点隐式推导另一个端点。
-- Agent 注册地址支持 HTTP 或 HTTPS；使用 HTTPS 时，TLS 可以由 ZKE Server 原生终止，也可以由上游网关终止。
+- Agent 注册地址支持 HTTP 或 HTTPS；使用 HTTPS 时，TLS 可以由 YCE Server 原生终止，也可以由上游网关终止。
   完成注册后，Agent 使用 `quic-go` 和 mTLS 主动连接独立的 Agent Listener UDP 地址。
 - Agent 和 Server 都持续接受对方创建的新逻辑 Stream；每个独立请求或流式会话使用独立 Stream。
 - Hello 和心跳使用专用 Control Stream，与业务请求和数据分离。
@@ -262,9 +263,9 @@ Server 配置 Agent Listener 服务端证书及 Agent Client CA；Agent 配置 A
 Agent 私钥始终保存在目标集群，Server 只保存客户端证书及其元数据。签发或持久化失败时注册尝试保持可重试状态。
 
 当前已实现注册流程的 Handler/Service/Store：校验一次性 Token 与 CSR，将注册尝试绑定到幂等键和 CSR 指纹，
-由配置的 Agent Client CA 签发仅用于 ClientAuth 的客户端证书，并在单个 PostgreSQL 事务中创建 Cluster、Agent 与
+由配置的 Agent Client CA 签发仅用于 ClientAuth 的客户端证书，并在单个 数据库事务中创建 Cluster、Agent 与
 证书元数据、消费 Token、保存可恢复响应和成功审计；签发或持久化失败另行记录失败审计。证书的 URI SAN 使用
-`zke://agent/...` 身份 URI 显式绑定 Tenant、Project、Cluster 和 Agent，CSR 中由 Agent 自行提供的 Subject
+`yce://agent/...` 身份 URI 显式绑定 Tenant、Project、Cluster 和 Agent，CSR 中由 Agent 自行提供的 Subject
 不会成为平台身份。
 
 并发提交会在注册凭证上串行化；相同幂等键与 CSR 恢复同一结果，绑定不同 CSR 时拒绝。CA 或持久化暂时失败时
@@ -272,7 +273,7 @@ Agent 私钥始终保存在目标集群，Server 只保存客户端证书及其�
 实现。注册完成后，Agent 使用客户端证书主动建立 QUIC/mTLS Connection，完成 `ClientHello`、证书身份交叉校验、
 `ServerHello`、心跳确认和有界重连；Server 会校验数据库中的证书序列号、有效期与撤销状态，并将首次有效连接
 持久化为 active。Agent 会在配置的续期窗口内通过 Control Stream 自动续期；新证书成功连接后旧 Credential
-被撤销。Credential 或 Agent 身份撤销会通过 PostgreSQL 通知各 Server 实例关闭对应现有连接并停止当前身份
+被撤销。Credential 或 Agent 身份撤销会通过 数据库通知各 Server 实例关闭对应现有连接并停止当前身份
 重试；Tenant、Project 或 Cluster 停用也会通知断连，但属于可恢复原因，恢复后 Agent 自动重连。Phase 2
 Resource Stream 与 Kubernetes 资源闭环已经实现。
 
@@ -282,8 +283,8 @@ Resource Stream 与 Kubernetes 资源闭环已经实现。
 - CSR 在网络请求前写入 identity Secret，Server 以 CSR 指纹保证续期幂等；
 - Server 验证当前 Agent 身份后签发新叶子证书，旧 Credential 保留到新证书成功连接；
 - Agent 原子更新身份 Secret 并用新证书重连，Server 激活新 Credential 后撤销旧 Credential；
-- Credential 或 Agent 身份撤销通过 PostgreSQL 通知关闭当前 Connection，并阻止当前身份后续连接；
-- Tenant、Project 或 Cluster 停用通过 PostgreSQL 通知关闭当前 Connection，但 Agent 保持重试；
+- Credential 或 Agent 身份撤销通过 数据库通知关闭当前 Connection，并阻止当前身份后续连接；
+- Tenant、Project 或 Cluster 停用通过 数据库通知关闭当前 Connection，但 Agent 保持重试；
 - 已建立连接会在客户端证书自然到期时关闭；
 - Agent 离线至证书过期后不能再通过 mTLS 续期，当前需要重新 Enrollment；
 - Server 与 Agent 信任根的双信任窗口轮换仍属于后续工作。
@@ -313,7 +314,7 @@ UDP
 ```
 
 - QUIC 内建 TLS 1.3；Agent 验证 Server 证书，Server 验证 Agent 客户端证书。
-- TLS ALPN 固定为 `zke-agent/1`。
+- TLS ALPN 固定为 `yce-agent/1`。
 - 当前不使用 QUIC 0-RTT，应用消息在 mTLS 握手完成后发送。
 - 管理 HTTP Listener 与 Agent QUIC Listener 分离；Agent Listener 需要 UDP 入口。
 - Agent 始终作为连接发起方，但双方都可以创建双向 Stream。
@@ -375,7 +376,7 @@ Agent 根据 Kubernetes Discovery 独立校验 GVR 的 Verb 与 Namespaced/Clust
 上限的缓存避免每次查询 Discovery，同时保持内存有界。Event Watch 与 Pod Exec 已通过独立协议实现，通用
 Subresource 仍被拒绝。
 
-Protobuf package 使用显式版本，例如 `zke.agent.v1`。协议版本与 Server、Agent 产品版本分离。已发布字段编号保留；
+Protobuf package 使用显式版本，例如 `yce.agent.v1`。协议版本与 Server、Agent 产品版本分离。已发布字段编号保留；
 删除的字段保留编号和名称；未识别字段按 Protobuf 兼容规则处理。代码生成工具固定版本，并在 CI 中执行 lint 和
 breaking-change 检查。
 
@@ -396,7 +397,7 @@ Server 到 Agent：
 - `GoAway`：凭证撤销、版本不兼容、连接被替换或 Server 排空。
 
 Control Stream 每个方向使用一个串行 Writer，只承载控制消息。请求和数据使用独立 Stream。传输层 KeepAlive
-判断底层连接状态，ZKE Heartbeat 负责 Agent 应用健康与状态更新。
+判断底层连接状态，YCE Heartbeat 负责 Agent 应用健康与状态更新。
 
 Agent 侧由独立 goroutine 持续读取 Control Stream 并按帧类型分发：`GoAway` 在到达时立即生效，不再等待
 下一次心跳；`HeartbeatAck` 按累积序号校验，只接受严格递增且不超过已发送序号的确认；`CertificateRenewalResponse`
@@ -452,10 +453,10 @@ Agent 状态拆分为：
 HTTP API 使用显式版本前缀，例如 `/api/v1`。Server 从会话解析用户身份，并对每次访问校验 Tenant、Project 和
 Cluster 关系。
 
-HTTP JSON 响应中的时间统一使用 RFC 3339 和固定 `UTC+8` 偏移（`+08:00`）。PostgreSQL 继续使用
+HTTP JSON 响应中的时间统一使用 RFC 3339 和固定 `UTC+8` 偏移（`+08:00`）。数据库继续使用
 `timestamptz` 保存绝对时间，HTTP Cookie 的 `Expires` 继续遵循协议使用 GMT，不把展示时区写入存储或协议字段。
 
-具体路由、请求结构和响应结构以 [Server OpenAPI 3.1 契约](../../api/openapi/zke-server.v1.yaml)为准；
+具体路由、请求结构和响应结构以 [Server OpenAPI 3.1 契约](../../api/openapi/yce-server.v1.yaml)为准；
 权限语义、作用域下限与敏感资源的叠加授权以[安全与权限](../security/authorization.md)为准。这里不重复维护端点清单，
 避免与代码和契约产生多份事实来源。
 
@@ -539,13 +540,13 @@ Content-Type: application/json
 }
 ```
 
-登录成功只在响应正文返回用户身份与会话绝对过期时间；Session Token 和 CSRF Token 分别通过 `zke_session`
-与 `zke_csrf` Cookie 交付，不进入 JSON、日志或审计正文。除登录外的变更请求必须同时携带 Session Cookie 和
+登录成功只在响应正文返回用户身份与会话绝对过期时间；Session Token 和 CSRF Token 分别通过 `yce_session`
+与 `yce_csrf` Cookie 交付，不进入 JSON、日志或审计正文。除登录外的变更请求必须同时携带 Session Cookie 和
 `X-CSRF-Token`。登录接口也使用标准库 Origin 与 Fetch Metadata 保护。
 
 Console 与管理 API 采用同源部署模型。生产环境由同一 Origin 提供 Console 静态资源和 `/api`、`/agent-install`
-入口；容器镜像将 Console 构建产物放入 `http.console_directory`，由 ZKE Server 直接提供静态文件和 SPA 路由
-回退。本地前端开发服务器必须通过同源代理转发 `/api`、`/healthz` 和 `/readyz` 到 ZKE Server。Server 不提供
+入口；容器镜像将 Console 构建产物放入 `http.console_directory`，由 YCE Server 直接提供静态文件和 SPA 路由
+回退。本地前端开发服务器必须通过同源代理转发 `/api`、`/healthz` 和 `/readyz` 到 YCE Server。Server 不提供
 宽松 CORS，也不支持浏览器从任意 Origin 携带 Session Cookie 直接调用 API。
 
 `GET /api/v1/auth/me` 除用户和 Session 过期时间外，还返回当前用户的 `capabilities`。每项能力包含 RoleBinding
@@ -586,7 +587,7 @@ Enrollment 和 Audit Event 列表支持 `limit` 与 `offset`；除审计事件�
 
 ### 8.2 Agent 注册 API
 
-Agent 初次注册通过 Gin HTTP Listener。该 Listener 支持 HTTP，也可由 ZKE Server 原生提供 HTTPS，或由上游
+Agent 初次注册通过 Gin HTTP Listener。该 Listener 支持 HTTP，也可由 YCE Server 原生提供 HTTPS，或由上游
 网关终止 TLS：
 
 ```text
@@ -616,7 +617,7 @@ Content-Type: application/json
 无效或已消费 Token 返回统一的 `401 invalid_enrollment_token`，幂等键绑定其他 CSR 返回
 `409 idempotency_conflict`。接口按直接网络来源限流。
 
-`http.tls.certificate_file` 与 `http.tls.private_key_file` 同时配置时，ZKE Server 原生提供 HTTPS；两项都省略
+`http.tls.certificate_file` 与 `http.tls.private_key_file` 同时配置时，YCE Server 原生提供 HTTPS；两项都省略
 时提供 HTTP，不限制监听地址或注册 URL 的网络范围。包含注册 Token、Session Cookie 或 CSRF Token 的 HTTP
 流量若经过不可信网络，应由部署方启用 HTTPS。注册完成后的 Agent 长连接是独立的 QUIC/UDP Listener，始终使用
 TLS 1.3 和 mTLS，不经过 HTTP 网关，也不复用 HTTP TLS 身份。
@@ -658,7 +659,7 @@ Cluster 名称可修改。重新接入保持 `cluster_id` 不变，并创建新�
 条，超出后淘汰最旧记录；Server 重启后全部丢失。并发连接数由 `agent_listener.max_concurrent_agents` 限制，
 超限连接在分配任何状态之前即被拒绝，由 Agent 按自身退避重连。
 
-凭证撤销通过 PostgreSQL `LISTEN/NOTIFY` 实时下发：Server 启动时必须成功建立监听，否则拒绝启动——在无法撤销
+凭证撤销通过 数据库 `LISTEN/NOTIFY` 实时下发：Server 启动时必须成功建立监听，否则拒绝启动——在无法撤销
 的情况下接受 Agent 接入是不可接受的。建立之后监听连接断开（数据库重启、主备切换、连接被中断）不会终止
 Server，而是按指数退避重连。监听中断期间撤销并不会丢失：被撤销的凭证在下一次心跳落库时即被拒绝并断开连接，
 即时性降级为不超过 `agent_listener.last_seen_write_interval` 的有界延迟。
@@ -681,8 +682,8 @@ Server 实例对外提供服务。
 │   ├── agent/v1/          # Protobuf 源文件
 │   └── openapi/           # Server HTTP API 定义
 ├── cmd/
-│   ├── zke-server/
-│   └── zke-agent/
+│   ├── yce-server/
+│   └── yce-agent/
 ├── pkg/
 │   ├── server/
 │   ├── agent/
@@ -708,7 +709,7 @@ Agent Protobuf 使用 `go.mod` 的 `tool` 指令固定 `protoc-gen-go`，生成�
 bash hack/generate-agent-protocol.sh
 ```
 
-Server HTTP API 的 OpenAPI 3.1 契约位于 `api/openapi/zke-server.v1.yaml`。测试会比较契约中的 Method/Path 与
+Server HTTP API 的 OpenAPI 3.1 契约位于 `api/openapi/yce-server.v1.yaml`。测试会比较契约中的 Method/Path 与
 Gin 实际注册路由，并检查 `operationId` 唯一性。
 
 ### 10.1 本地启动与验证
@@ -719,35 +720,47 @@ Gin 实际注册路由，并检查 `operationId` 唯一性。
 从仓库根目录运行时数据落在已忽略的 `data/`；容器工作目录为 `/`，同一配置对应唯一持久化目录 `/data`。
 首次正常启动会自动生成 Agent Client CA、Agent Listener CA 和 Agent Listener 身份，不再需要独立的开发 PKI 生成脚本。
 `hack/setup-local-agent-resources.sh` 只负责为宿主机运行的 Agent 初始化 Namespace、Enrollment Secret 和
-Trust Secret。这些 PKI 文件仅用于 Agent QUIC/mTLS，不包含 HTTP TLS 证书：
+Trust Secret。Agent Listener 的 PKI 文件仅用于 QUIC/mTLS；HTTP TLS 证书由开发脚本单独生成：
 
 - Agent Client CA：10 年；
 - Agent Listener CA：20 年；
 - Agent Listener 服务端证书：10 年。
 
 ```bash
+./hack/generate-dev-tls.sh deploy/docker/tls localhost 127.0.0.1
 cd deploy/docker
 cp .env.example .env
-# 设置 .env 中的数据库密码后，仅启动本地开发所需的 PostgreSQL。
-docker compose up -d postgres
+# 设置 .env 中的数据库密码后，仅启动本地开发所需的 IvorySQL。
+YCE_DATABASE_PORT=55432 docker compose up -d database
 cd ../..
-# 仓库配置默认开启多集群指标并指向本机 8428；不需要指标时把 observability.metrics.enabled 改为 false。
-docker run -d --name zke-victoriametrics -p 8428:8428 -v zke-vm-data:/victoria-metrics-data \
-  victoriametrics/victoria-metrics:v1.149.0 -retentionPeriod=1
-ZKE_DATABASE_URL='postgres://zke:<URL-safe-password>@127.0.0.1:5432/zke?sslmode=disable' \
-  go run ./cmd/zke-server --config configs/zke-server.yaml
+# 指标存储同样走 HTTPS；证书由开发 CA 签发。
+docker run -d --name yce-victoriametrics -p 18428:8428 -v yce-vm-data:/victoria-metrics-data \
+  -v "$PWD/deploy/docker/tls/metrics:/run/yce-tls:ro" \
+  victoriametrics/victoria-metrics:v1.149.0 -retentionPeriod=1 \
+  -tls -tlsCertFile=/run/yce-tls/metrics.crt -tlsKeyFile=/run/yce-tls/metrics.key
+YCE_DATABASE_URL='postgres://yce:<URL-safe-password>@127.0.0.1:55432/yce?sslmode=verify-full&sslrootcert='"$PWD"'/deploy/docker/tls/server/database-ca.crt' \
+YCE_HTTP_TLS_CERTIFICATE_FILE="$PWD/deploy/docker/tls/server/http.crt" \
+YCE_HTTP_TLS_PRIVATE_KEY_FILE="$PWD/deploy/docker/tls/server/http.key" \
+YCE_POD_ACCESS_TLS_CERTIFICATE_FILE="$PWD/deploy/docker/tls/server/pod-access.crt" \
+YCE_POD_ACCESS_TLS_PRIVATE_KEY_FILE="$PWD/deploy/docker/tls/server/pod-access.key" \
+YCE_OBSERVABILITY_METRICS_STORAGE_WRITE_URL='https://127.0.0.1:18428/api/v1/write' \
+YCE_OBSERVABILITY_METRICS_STORAGE_QUERY_URL='https://127.0.0.1:18428/prometheus' \
+YCE_OBSERVABILITY_METRICS_STORAGE_CA_CERTIFICATE_FILE="$PWD/deploy/docker/tls/server/metrics-ca.crt" \
+YCE_AGENT_INSTALL_REGISTRATION_CA_CERTIFICATE_FILE="$PWD/deploy/docker/tls/server/http-ca.crt" \
+  go run ./cmd/yce-server --config configs/yce-server.yaml
 # 可选：另一个终端启动 Console，开发服务器会把 API 请求代理到 127.0.0.1:8080。
 corepack pnpm --dir web/console install --frozen-lockfile
 corepack pnpm --dir web/console dev
 # 在另一个终端输入刚创建的 Enrollment Token：
-hack/setup-local-agent-resources.sh
-ZKE_METRICS_INGEST_ADVERTISED_URL=http://host.docker.internal:8429 \
-  go run ./cmd/zke-agent --config configs/zke-agent.yaml
+hack/setup-local-agent-resources.sh \
+  --registration-ca-file "$PWD/deploy/docker/tls/server/http-ca.crt"
+YCE_METRICS_INGEST_ADVERTISED_URL=https://host.docker.internal:8429 \
+  go run ./cmd/yce-agent --config configs/yce-agent.yaml
 ```
 
 Agent 那个环境变量是宿主机运行专有的。采集组件跑在集群里，默认按 Agent 的 ClusterIP Service 地址回写，而
 宿主机上的 Agent 没有 Pod，也就没有 Service 背后的 Endpoint，写入只会一直重试。它给出集群能访问到宿主机的
-地址（Docker Desktop 与 OrbStack 都提供这个名字），用环境变量而不是修改 `configs/zke-agent.yaml`——那份文件
+地址（Docker Desktop 与 OrbStack 都提供这个名字），用环境变量而不是修改 `configs/yce-agent.yaml`——那份文件
 要继续描述在 Pod 中运行的 Agent。对应配置项是 `metrics_ingest.advertised_url`，环境变量优先；两者都没有且
 Agent 不在集群内时，安装采集组件会被拒绝并说明原因，而不是装一个报不出数据的采集组件。
 
@@ -762,9 +775,9 @@ Tenant、Project 和 Enrollment 属于正常产品资源，应由管理 API 创�
 Manifest 路径和一次性 Token，Console 生成 `curl | kubectl apply` 命令，将 Agent、Secret 和最小 RBAC 一次部署到
 目标集群。
 
-`configs/zke-agent.yaml` 使用本机 HTTP `127.0.0.1:8080` 和 QUIC `127.0.0.1:8443`，可以配合当前
+`configs/yce-agent.yaml` 使用本机 HTTP `127.0.0.1:8080` 和 QUIC `127.0.0.1:8443`，可以配合当前
 kubeconfig 直接运行 Agent。Token、Listener CA 和身份均来自 Kubernetes Secret，不写入配置文件。
-默认数据库地址用于直接连接本地开发数据库，其他环境可用 `ZKE_DATABASE_URL` 覆盖数据库连接。若迁移文件校验和变化，
+默认数据库地址用于直接连接本地开发数据库，其他环境可用 `YCE_DATABASE_URL` 覆盖数据库连接。若迁移文件校验和变化，
 Server 会拒绝启动；应恢复原迁移并新增前向迁移。本地一次性开发数据库
 可以明确删除 Compose Volume 后重建，不能用这种方式处理共享环境。
 
@@ -779,13 +792,13 @@ Server 配置还启用了独立 Pod Access Listener：Console/API 使用 TCP `80
 
 Server 启动时自动执行数据库迁移；没有待应用版本时不会修改业务表。Agent 会使用 client-go 创建或访问固定名称
 身份 Secret，并在没有完整身份时调用注册接口；注册完成后使用该身份建立 QUIC/mTLS Connection，并在 Control
-Stream 上执行 Hello 与心跳。Server 提供 `GET /healthz` 存活检查和使用 PostgreSQL 连接状态的 `GET /readyz`
+Stream 上执行 Hello 与心跳。Server 提供 `GET /healthz` 存活检查和使用 数据库连接状态的 `GET /readyz`
 就绪检查。
 
 Agent 为固定的 Enrollment、Trust 和 identity Secret 名称、注册重试参数和日志级别提供默认值。identity
-Secret 默认是 `zke-system/zke-agent-identity`，由 Agent 通过 client-go 创建并使用 `get`、`update`
-访问。没有完整身份时，Agent 从同一 Namespace 的 `zke-agent-enrollment` Secret 读取 `token` Key；建立
-QUIC/mTLS 信任时，从 `zke-agent-trust` Secret 读取 `agent-listener-ca.crt`。凭据不落宿主机文件。
+Secret 默认是 `yce-system/yce-agent-identity`，由 Agent 通过 client-go 创建并使用 `get`、`update`
+访问。没有完整身份时，Agent 从同一 Namespace 的 `yce-agent-enrollment` Secret 读取 `token` Key；建立
+QUIC/mTLS 信任时，从 `yce-agent-trust` Secret 读取 `agent-listener-ca.crt`。凭据不落宿主机文件。
 
 `kubeconfig_file` 仅用于本地开发或特殊环境：显式配置时只使用指定文件；未配置时优先加载 Pod 内
 ServiceAccount 提供的 InCluster 配置，不在集群内时再按 `client-go` 默认规则读取 `KUBECONFIG`，未设置该
@@ -793,21 +806,21 @@ ServiceAccount 提供的 InCluster 配置，不在集群内时再按 `client-go`
 不会回退到其他 kubeconfig，避免意外访问错误集群。
 
 `registration.server_url`、Enrollment Secret 与可选的 `registration.ca_certificate_file` 只用于 HTTP(S)
-注册；其中 CA 文件信任实际终止注册 HTTPS 的 ZKE Server 或上游网关。`connection.server_address` 与 Trust
+注册；其中 CA 文件信任实际终止注册 HTTPS 的 YCE Server 或上游网关。`connection.server_address` 与 Trust
 Secret 中的 Listener CA 专门用于 QUIC/mTLS 长连接。特殊部署可用 `connection.ca_certificate_file` 覆盖。
 两类地址和信任根相互独立，不应隐式派生或混用。配置文件不保存私钥与 Token 正文。
 
 Server 可按配置生成完整的 Agent 安装 Manifest，包括 Token/Trust Secret、ConfigMap、ServiceAccount、
 Role/RoleBinding、Deployment 和指标摄取端点的 ClusterIP Service。Agent 绑定的 ClusterRole 是一个聚合角色：
-ZKE 自己那份显式权限清单放在 `zke-agent-base` 里并带上 `zke.io/aggregate-to-agent: "true"`，集群管理员可以创建
+YCE 自己那份显式权限清单放在 `yce-agent-base` 里并带上 `yce.io/aggregate-to-agent: "true"`，集群管理员可以创建
 自己的 ClusterRole、打上同一个标签来扩展它。这条口子是为 Helm 留的——Chart 会创建它声明的任何类型，而清单
 之外的类型会被 Kubernetes 拒绝；把清单放宽到覆盖一切等于在每个集群里永久发出一份无差别授权，聚合则让这份扩展
-由集群管理员自己做出、写在他们自己的集群里、可以随时收回。仓库的 Helm Chart 用于部署 ZKE Server 与
-PostgreSQL，不替代这份按目标 Cluster 和一次性 Enrollment 动态生成的 Agent 资源包；资源包不创建 PVC 或
+由集群管理员自己做出、写在他们自己的集群里、可以随时收回。仓库的 Helm Chart 只部署 YCE Server 与指标存储，
+数据库由部署方提供；它不替代这份按目标 Cluster 和一次性 Enrollment 动态生成的 Agent 资源包；资源包不创建 PVC 或
 identity Secret。
 
 Server 从持久目录加载或首次生成 Agent Client CA、Agent Listener CA 和
-Listener 身份。初始化由 PostgreSQL advisory lock 串行化，数据库保存证书指纹；已有数据库状态但文件丢失、
+Listener 身份。初始化由 PostgreSQL 兼容协议的 advisory lock 串行化，数据库保存证书指纹；已有数据库状态但文件丢失、
 目录只有部分文件或指纹冲突时拒绝启动。Listener 叶子会自动续期；端点变更时根据数据库中启用端点的 QUIC Host
 在线精确同步 SAN 并热切换，数据库变更失败时恢复原 SAN 集合，CA 不自动轮换。
 `agent_listener.address` 不得与 `http.address` 使用相同端口。
@@ -840,7 +853,7 @@ Agent 在 ClientHello 中上报自身版本，Server 记录后通过 Cluster 的
 `/api/v1/auth/me` 的 `server_version` 返回。两者只用于展示与排障：版本不同不改变握手、能力协商、证书或任何连接
 行为，Console 仅在集群列表和集群详情中标出不一致。
 
-数据库迁移集成测试使用 `ZKE_TEST_DATABASE_URL` 指向专用 PostgreSQL，并在随机临时 Schema 中验证后自动清理；
+数据库迁移集成测试使用 `YCE_TEST_DATABASE_URL` 指向专用 IvorySQL，并在随机临时 Schema 中验证后自动清理；
 CI 环境必须提供该变量，不能跳过迁移、作用域约束、唯一约束和索引测试。
 
 ## 11. 配置与敏感信息
@@ -849,10 +862,10 @@ Server 和 Agent 各维护一份仓库 YAML 配置，并作为容器内默认配
 只保存数据库、监听器、超时、限流、资源边界、PKI 生命周期和 Agent 安装平台默认端点等启动及系统调优项。其他 Agent
 接入端点、Agent 镜像与拉取策略、Cluster Terminal 镜像与独立拉取策略、Cluster Terminal 会话存续时长、指标采集
 组件的镜像、拉取策略与资源请求/限制保存在
-PostgreSQL，由全局管理员通过 Console 的“平台配置”应用管理；该应用按全局管理员角色而非权限授权，与服务端
+PostgreSQL 兼容数据库，由全局管理员通过 Console 的“平台配置”应用管理；该应用按全局管理员角色而非权限授权，与服务端
 `/api/v1/platform` 路由的 `RequireGlobalAdministrator` 一致，下设“端点”“Agent”“集群终端”“指标采集”四个菜单——
-除端点外每个菜单对应一个 ZKE 装进目标集群的工作负载，镜像、拉取策略与资源预算在同一页决定。
-ZKE 装进目标集群的工作负载（Agent、Cluster Terminal 与三个采集组件）在库中按工作负载一行存放，形状统一为
+除端点外每个菜单对应一个 YCE 装进目标集群的工作负载，镜像、拉取策略与资源预算在同一页决定。
+YCE 装进目标集群的工作负载（Agent、Cluster Terminal 与三个采集组件）在库中按工作负载一行存放，形状统一为
 镜像、拉取策略与四项资源数量，API 上同样以工作负载名为键；新增一个工作负载因此只是一条 INSERT 加一段
 Server 声明，不改表结构也不改接口形状。工作负载名单由 Server 声明而不是数据库约束，读取时若缺少已声明的
 工作负载会直接失败，而不是把空镜像装进别人的集群。五个工作负载都接受资源预算：Agent 的随 Enrollment 快照冻结，
@@ -873,8 +886,8 @@ Server 和 Agent 都先构造可运行的容器部署默认值，再应用 YAML 
 - 仓库配置提供容器可启动的默认地址、资源边界和明显的占位数据库凭据；共享环境必须通过 Secret、环境变量或
   局部配置挂载替换数据库凭据和部署入口参数。
 - Server 的相对 `data/` 路径在本地保留于仓库根目录，在容器中对应 `/data`；Kubernetes 与 Helm 只持久化该目录。
-- Token、证书私钥、会话与 CSRF 密钥、可选密码 Pepper 和真实数据库密码不进入仓库；Helm Chart 通过 Secret
-  生成并注入 PostgreSQL 密码。
+- Token、证书私钥、会话与 CSRF 密钥、可选密码 Pepper 和真实数据库密码不进入仓库；Helm Chart 通过
+  `database.url` 或既有 Secret 注入数据库 URL。
 - 首个管理员密码只由同源 Console 初始化页面提交；Server 仅保存 Argon2id 摘要，不生成明文密码文件，也不把密码正文写入日志、审计或错误。
 - Server PKI 私钥只保存在权限受限的持久目录；只在全新数据库状态和空目录组合下首次生成。已有数据库状态时
   缺失 PV 会失败关闭。
@@ -930,7 +943,7 @@ Token、证书、Secret 或完整敏感请求正文。
 - Argon2id 参数编码、密码校验、登录限流、会话轮换、撤销、过期和 CSRF 测试；
 - 使用 `BenchmarkVerifyPasswordDefault` 在目标部署资源上验证 Argon2id 单次延迟与内存分配，再决定是否调整工作因子；
 - 注册凭证单次消费、过期、撤销和并发消费测试；
-- PostgreSQL `store` 集成测试，包含分页、过滤、搜索与作用域可见性下推的 SQL 行为；
+- PostgreSQL 兼容数据库 `store` 集成测试，包含分页、过滤、搜索与作用域可见性下推的 SQL 行为；
 - 每个 service 通过自身声明的窄 store 接口依赖持久化，授权、状态机与输入校验用替身在无数据库环境下单测；
 - QUIC、mTLS 和 Protobuf 协议兼容、ALPN、0-RTT 禁用、身份不匹配、重连、证书续期撤销和心跳超时测试；
 - 使用 Kubernetes fake client 验证 Agent 权限内的读取行为；
@@ -953,7 +966,7 @@ Token、证书、Secret 或完整敏感请求正文。
 
 ## 14. 当前限制
 
-- ZKE Server 仅支持单副本部署；多副本需要先解决 Agent 连接所有权、跨实例任务路由和共享限流。
+- YCE Server 仅支持单副本部署；多副本需要先解决 Agent 连接所有权、跨实例任务路由和共享限流。
 - 尚未定义受支持的 Kubernetes 版本与发行版矩阵。
 - 登录来源使用直接 TCP 对端地址，尚未提供可信反向代理来源配置。
 - Agent Client CA 与 Listener CA 尚不支持双信任窗口和无中断自动轮换。

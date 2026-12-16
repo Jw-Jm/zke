@@ -5,10 +5,10 @@
 > 轨迹时间线与详情、文本附件、搜索、归档、删除和导出，受控 Cluster Terminal 命令，以及随 Server 发布的排查
 > 技能与只读并行子任务已经落地；定时巡检与事件触发自动化仍在规划中。
 
-AIOps 是运行在 ZKE 云端的 Codex 式运维应用。它跟随 Console 当前选定的 Tenant 和 Project，并在创建会话时
+AIOps 是运行在 YCE 云端的 Codex 式运维应用。它跟随 Console 当前选定的 Tenant 和 Project，并在创建会话时
 选定该 Project 下的一个 Cluster。它的目标是让用户用自然语言完成该集群的巡检、故障分析、
 资源读写、应用部署、指标查询和终端操作；任务可以在离开模块后继续。与编码助手相比，AIOps 的工作对象不是本地
-目录，而是 ZKE 已接入且当前用户有权访问的 Kubernetes 资源。当前实现提供模型自主工具循环、敏感工具审批、
+目录，而是 YCE 已接入且当前用户有权访问的 Kubernetes 资源。当前实现提供模型自主工具循环、敏感工具审批、
 显式证据引用、工作负载伸缩/回滚、Manifest DryRun/差异/Apply/Delete、受控 Cluster Terminal 命令，以及随 Server
 发布的排查技能与只读并行子任务。
 
@@ -37,12 +37,12 @@ Project，并在 App 内选择一个 Cluster 作为工作区。会话列表和�
 创建会话时必须从当前 Project 中选定一个在线 Cluster。`tenant_id`、`project_id` 和 `cluster_id` 都持久化到会话且
 创建后不可切换；三者不使用数据库外键，以保留作用域删除后的会话记录，API 每次访问仍会重新解析并校验当前归属和权限。
 一个会话不做跨 Cluster 查询、证据拼接或操作。Cluster 只确定资源目标，不新增 Cluster 级 RoleBinding，授权仍只有
-ZKE 既有的 Global、Tenant 和 Project 三层。
+YCE 既有的 Global、Tenant 和 Project 三层。
 
 当前证据引用和未来的每次工具调用都必须同时满足：
 
 1. 目标严格等于会话固定的 Cluster；
-2. 用户当前仍持有该操作所需的 ZKE 权限；
+2. 用户当前仍持有该操作所需的 YCE 权限；
 3. 写操作满足届时生效的审批模式；
 4. Cluster、Namespace 和资源身份明确。
 
@@ -110,7 +110,7 @@ Agent 显式传递的少量已知信息，看不到对话也看不到彼此，�
 - Cluster Terminal 的受控交互会话；
 - 会话计划与产物。
 
-写工具必须走 ZKE 已有服务层的授权、幂等、超时和审计路径，不能绕开 Agent、RBAC 或敏感操作保护。终端工具通过目标
+写工具必须走 YCE 已有服务层的授权、幂等、超时和审计路径，不能绕开 Agent、RBAC 或敏感操作保护。终端工具通过目标
 集群 Agent 创建短生命周期 Cluster Terminal，不在 Server 主机执行，也不给模型 kubeconfig。
 
 ## 审批模式
@@ -120,7 +120,7 @@ Agent 显式传递的少量已知信息，看不到对话也看不到彼此，�
 | 模式 | 行为 |
 | --- | --- |
 | 请求批准（默认） | 写工具和敏感工具逐次等待用户确认 |
-| 帮我批准 | 只有敏感工具等待确认——沿用 ZKE 已有的敏感操作定义：删除、Secret、RBAC、节点排空、受保护 Namespace、Pod 日志 |
+| 帮我批准 | 只有敏感工具等待确认——沿用 YCE 已有的敏感操作定义：删除、Secret、RBAC、节点排空、受保护 Namespace、Pod 日志 |
 | 完全访问 | 在会话固定 Cluster 和用户当前权限内自动执行，不跳过授权、DryRun、幂等或审计 |
 
 审批请求展示目标 Cluster/Namespace、具体工具与参数。模式变化和每次批准/拒绝都写入轨迹，因此记录能说明每一段
@@ -183,7 +183,7 @@ Pod 日志、Event、annotation、ConfigMap、镜像输出和终端 stdout 都�
 审批和权限由 Server 状态决定，不能被这些文本改写。
 
 启用 AIOps 后，用户问题、文本附件、显式引用的证据，以及模型自主调用工具读取到的资源、Event、日志、指标和 Helm
-Release 元数据会发送到配置的模型端点。ZKE 自身的 Session Token、Agent 证书、模型 API Key 和 kubeconfig
+Release 元数据会发送到配置的模型端点。YCE 自身的 Session Token、Agent 证书、模型 API Key 和 kubeconfig
 永不进入模型上下文、轨迹或审计正文。Helm Release 的 values 取值、NOTES.txt 与渲染后的 Manifest 正文同样不进入：
 它们是 Release Secret 的内容，工具只返回 Chart 身份、revision、状态、被覆盖的 values 路径与渲染出的对象清单。
 
@@ -208,7 +208,7 @@ Release 元数据会发送到配置的模型端点。ZKE 自身的 Session Token
 
 - 不在 Server 主机执行模型生成的 shell；
 - 不让 Server 直连集群或保存 kubeconfig；
-- 不提供绕过 ZKE RBAC、审批、幂等和审计的 AI 专用写路径；
+- 不提供绕过 YCE RBAC、审批、幂等和审计的 AI 专用写路径；
 - 不把 AIOps 描述为无人监督或保证正确；
 - 不在 Phase 4 自建通用模型训练平台。
 
