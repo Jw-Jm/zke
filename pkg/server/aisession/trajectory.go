@@ -100,11 +100,11 @@ const (
 	// values are read.
 	ApprovalAsk ApprovalMode = "ask"
 	// ApprovalAssisted runs ordinary changes on its own and stops only at what
-	// ZKE already calls a sensitive operation — deletion, Secrets, RBAC,
+	// YCE already calls a sensitive operation — deletion, Secrets, RBAC,
 	// draining a Node, the protected Namespaces.
 	//
 	// The middle mode borrows that definition rather than inventing a second
-	// notion of "risky": the operations ZKE already makes a person confirm are
+	// notion of "risky": the operations YCE already makes a person confirm are
 	// exactly the ones worth stopping at here.
 	ApprovalAssisted ApprovalMode = "assisted"
 	// ApprovalFull does everything the operator's permissions allow without
@@ -134,8 +134,8 @@ const (
 //
 // A classification is something an operator can act on, a Console can
 // translate and a query can filter by; a sentence from a model or a cluster is
-// none of those, and would put text from outside ZKE into a record that is
-// supposed to be ZKE's account of what happened. Every value here is a failure
+// none of those, and would put text from outside YCE into a record that is
+// supposed to be YCE's account of what happened. Every value here is a failure
 // path the Phase 4 design names.
 const (
 	FailureModelUnavailable = "model_unavailable"
@@ -405,7 +405,7 @@ func (compaction *Compaction) valid() bool {
 }
 
 // EvidenceKind separates the things a conclusion can point at. Each one
-// resolves to a view ZKE already has, which is what "click through and check it
+// resolves to a view YCE already has, which is what "click through and check it
 // yourself" means in practice.
 type EvidenceKind string
 
@@ -454,7 +454,7 @@ type Evidence struct {
 	To         time.Time `json:"to,omitzero"`
 }
 
-// View is one ZKE application AIOps asked the Console to open, pointed at
+// View is one YCE application AIOps asked the Console to open, pointed at
 // something the operator can then look at themselves.
 //
 // It is an Evidence plus the intent to act on it now. That is the whole
@@ -495,7 +495,7 @@ type View struct {
 //
 // A trail is a record of what happened, not a copy of everything that was
 // looked at. The evidence reference is what leads back to the full object, the
-// full log window or the exact chart, all of which ZKE can already show.
+// full log window or the exact chart, all of which YCE can already show.
 const (
 	// maxTextBytes is what one entry body may carry. Large enough for a
 	// compaction checkpoint and for a tool result that kept both its head and

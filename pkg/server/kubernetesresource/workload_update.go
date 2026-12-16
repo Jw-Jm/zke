@@ -257,7 +257,7 @@ func applyWorkloadMetadata(metadata *metav1.ObjectMeta, spec WorkloadSpecInput) 
 // The selector is immutable, so whatever it matches on is put back over the
 // submitted labels: a template that stopped matching its own controller would
 // be rejected by the API Server, and on a DaemonSet or a Deployment created
-// outside ZKE the matched labels are not the ones this form knows about.
+// outside YCE the matched labels are not the ones this form knows about.
 func applyWorkloadPodTemplate(
 	template *corev1.PodTemplateSpec,
 	selector *metav1.LabelSelector,

@@ -10,10 +10,10 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
-	"github.com/togettoyou/zke/pkg/server/audit"
-	"github.com/togettoyou/zke/pkg/server/auditaction"
-	"github.com/togettoyou/zke/pkg/server/helm"
-	httpmiddleware "github.com/togettoyou/zke/pkg/server/httpapi/middleware"
+	"yce/pkg/server/audit"
+	"yce/pkg/server/auditaction"
+	"yce/pkg/server/helm"
+	httpmiddleware "yce/pkg/server/httpapi/middleware"
 )
 
 // The chart catalogue.

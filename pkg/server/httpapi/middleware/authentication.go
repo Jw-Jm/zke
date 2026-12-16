@@ -9,13 +9,13 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
-	"github.com/togettoyou/zke/pkg/server/auth"
-	apiresponse "github.com/togettoyou/zke/pkg/server/httpapi/response"
+	"yce/pkg/server/auth"
+	apiresponse "yce/pkg/server/httpapi/response"
 )
 
 const (
-	SessionCookieName = "zke_session"
-	CSRFCookieName    = "zke_csrf"
+	SessionCookieName = "yce_session"
+	CSRFCookieName    = "yce_csrf"
 	CSRFHeaderName    = "X-CSRF-Token"
 
 	authIdentityKey     = "authenticated_identity"
@@ -45,6 +45,21 @@ func NewAuthentication(
 }
 
 func (authMiddleware *Authentication) RequireAuthentication(c *gin.Context) {
+	// A browser session is the only principal these routes accept. A Bearer
+	// credential — a prospective API token, MCP client or delegated task — is
+	// not silently ignored when a cookie also happens to be present: accepting
+	// one and discarding the other lets a client believe an unsupported
+	// identity authorized the request.
+	if strings.TrimSpace(c.GetHeader("Authorization")) != "" {
+		writeError(
+			c,
+			http.StatusUnauthorized,
+			"unsupported_principal",
+			"this endpoint accepts an authenticated browser session only",
+		)
+		c.Abort()
+		return
+	}
 	sessionCookie, err := c.Request.Cookie(SessionCookieName)
 	if err != nil || sessionCookie.Value == "" {
 		writeError(c, http.StatusUnauthorized, "unauthenticated", "authentication required")
@@ -67,6 +82,17 @@ func (authMiddleware *Authentication) RequireAuthentication(c *gin.Context) {
 	}
 	if err != nil {
 		authMiddleware.serviceError(c, "resolve authenticated session", err)
+		c.Abort()
+		return
+	}
+	// The session query already refuses a session older than the account's
+	// password change; stating it through the principal model keeps the rule one
+	// place instead of one query plus a convention.
+	if err := identity.Principal().Authorize(
+		auth.PrincipalUser, time.Now().UTC(),
+	); err != nil {
+		ClearAuthenticationCookies(c)
+		writeError(c, http.StatusUnauthorized, "unauthenticated", "authentication required")
 		c.Abort()
 		return
 	}

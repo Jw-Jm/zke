@@ -17,7 +17,7 @@ import (
 	k8svalidation "k8s.io/apimachinery/pkg/util/validation"
 )
 
-// Helm 3 keeps one Secret per release revision, and everything ZKE needs to
+// Helm 3 keeps one Secret per release revision, and everything YCE needs to
 // list releases is already in that Secret's labels: `owner=helm` marks it,
 // `name` is the release, `version` the revision, `status` its outcome. The
 // release itself — chart, values, rendered manifest, notes — is the Secret's
@@ -114,7 +114,7 @@ type HelmReleaseDetail struct {
 	ManifestTruncated bool   `json:"manifest_truncated"`
 }
 
-// The subset of Helm's release record ZKE reads. The record also carries the
+// The subset of Helm's release record YCE reads. The record also carries the
 // whole chart — every template, every packaged file — and none of it is
 // unmarshalled into anything this Server keeps.
 type helmReleaseRecord struct {

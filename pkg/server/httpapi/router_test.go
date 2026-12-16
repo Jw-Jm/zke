@@ -15,9 +15,9 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
-	"github.com/togettoyou/zke/pkg/server/auth"
-	httpmiddleware "github.com/togettoyou/zke/pkg/server/httpapi/middleware"
-	apiresponse "github.com/togettoyou/zke/pkg/server/httpapi/response"
+	"yce/pkg/server/auth"
+	httpmiddleware "yce/pkg/server/httpapi/middleware"
+	apiresponse "yce/pkg/server/httpapi/response"
 )
 
 func TestHealth(t *testing.T) {
@@ -145,10 +145,10 @@ func TestConsoleStaticFilesAndSPAFallback(t *testing.T) {
 	if err := os.MkdirAll(assets, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(directory, "index.html"), []byte("<main>ZKE Console</main>"), 0o600); err != nil {
+	if err := os.WriteFile(filepath.Join(directory, "index.html"), []byte("<main>YCE Console</main>"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(assets, "app-123.js"), []byte("console.log('zke')"), 0o600); err != nil {
+	if err := os.WriteFile(filepath.Join(assets, "app-123.js"), []byte("console.log('yce')"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 
@@ -160,8 +160,8 @@ func TestConsoleStaticFilesAndSPAFallback(t *testing.T) {
 		contains     string
 		cacheControl string
 	}{
-		{name: "entrypoint", path: "/", status: http.StatusOK, contains: "ZKE Console", cacheControl: "no-cache"},
-		{name: "client route", path: "/clusters/example", status: http.StatusOK, contains: "ZKE Console", cacheControl: "no-cache"},
+		{name: "entrypoint", path: "/", status: http.StatusOK, contains: "YCE Console", cacheControl: "no-cache"},
+		{name: "client route", path: "/clusters/example", status: http.StatusOK, contains: "YCE Console", cacheControl: "no-cache"},
 		{name: "immutable asset", path: "/assets/app-123.js", status: http.StatusOK, contains: "console.log", cacheControl: "public, max-age=31536000, immutable"},
 		{name: "missing asset", path: "/assets/missing.js", status: http.StatusNotFound, contains: "not_found"},
 		{name: "unknown API", path: "/api/v1/missing", status: http.StatusNotFound, contains: "not_found"},

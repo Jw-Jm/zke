@@ -7,18 +7,18 @@ import (
 	"strings"
 	"testing"
 
-	agentv1 "github.com/togettoyou/zke/api/agent/v1"
-	"github.com/togettoyou/zke/pkg/shared/permissionname"
 	corev1 "k8s.io/api/core/v1"
 	rbacv1 "k8s.io/api/rbac/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/client-go/kubernetes/fake"
 	k8stesting "k8s.io/client-go/testing"
+	agentv1 "yce/api/agent/v1"
+	"yce/pkg/shared/permissionname"
 )
 
 func TestTerminalPodUsesRequestedImagePullPolicy(t *testing.T) {
-	namespace := "zke-system"
+	namespace := "yce-system"
 	client := fake.NewSimpleClientset(&corev1.Namespace{ObjectMeta: metav1.ObjectMeta{Name: namespace}})
 	client.PrependReactor("get", "pods", func(action k8stesting.Action) (bool, runtime.Object, error) {
 		return true, &corev1.Pod{
@@ -31,7 +31,7 @@ func TestTerminalPodUsesRequestedImagePullPolicy(t *testing.T) {
 		SessionId: "11111111-1111-4111-8111-111111111111",
 		UserId:    "22222222-2222-4222-8222-222222222222", Namespace: namespace,
 		Permissions: []string{permissionname.ClusterTerminalExec}, TtlSeconds: 60,
-		Image: "registry.example.com/zke-terminal:v1", ImagePullPolicy: "Never",
+		Image: "registry.example.com/yce-terminal:v1", ImagePullPolicy: "Never",
 	}
 	response, err := createKubernetesTerminalSession(context.Background(), client, request, &agentv1.TerminalSessionResponse{})
 	if err != nil || response.GetResult() != agentv1.ResultCode_RESULT_CODE_OK {
@@ -47,7 +47,7 @@ func TestTerminalPodUsesRequestedImagePullPolicy(t *testing.T) {
 }
 
 func TestAIOpsTerminalPodKeepsCredentialOutOfCommandContainer(t *testing.T) {
-	namespace := "zke-system"
+	namespace := "yce-system"
 	client := fake.NewSimpleClientset(&corev1.Namespace{ObjectMeta: metav1.ObjectMeta{Name: namespace}})
 	client.PrependReactor("get", "pods", func(action k8stesting.Action) (bool, runtime.Object, error) {
 		return true, &corev1.Pod{
@@ -62,7 +62,7 @@ func TestAIOpsTerminalPodKeepsCredentialOutOfCommandContainer(t *testing.T) {
 		SessionId: "11111111-1111-4111-8111-111111111111",
 		UserId:    "22222222-2222-4222-8222-222222222222", Namespace: namespace,
 		Permissions: []string{permissionname.ClusterTerminalExec, permissionname.ClusterPodExec}, TtlSeconds: 60,
-		Image: "registry.example.com/zke-terminal:v1", ImagePullPolicy: "Never",
+		Image: "registry.example.com/yce-terminal:v1", ImagePullPolicy: "Never",
 		CredentialProxy: true,
 	}
 	response, err := createKubernetesTerminalSession(context.Background(), client, request, &agentv1.TerminalSessionResponse{})
@@ -98,15 +98,15 @@ func TestAIOpsTerminalPodKeepsCredentialOutOfCommandContainer(t *testing.T) {
 	}
 	rejectPaths := regexp.MustCompile(terminalCredentialProxyRejectPaths)
 	for _, path := range []string{
-		"/api/v1/namespaces/zke-system/pods/zke-terminal-abcd/exec",
-		"/api/v1/namespaces/zke-system/pods/zke-terminal-abcd/attach",
-		"/api/v1/namespaces/zke-system/pods/zke-terminal-abcd/portforward",
+		"/api/v1/namespaces/yce-system/pods/yce-terminal-abcd/exec",
+		"/api/v1/namespaces/yce-system/pods/yce-terminal-abcd/attach",
+		"/api/v1/namespaces/yce-system/pods/yce-terminal-abcd/portforward",
 	} {
 		if !rejectPaths.MatchString(path) {
 			t.Fatalf("credential proxy accepted Terminal Pod path %q", path)
 		}
 	}
-	if rejectPaths.MatchString("/api/v1/namespaces/zke-system/pods/zke-metrics-collector/exec") {
+	if rejectPaths.MatchString("/api/v1/namespaces/yce-system/pods/yce-metrics-collector/exec") {
 		t.Fatal("credential proxy rejected a non-Terminal Pod exec path")
 	}
 	accounts, err := client.CoreV1().ServiceAccounts(namespace).List(context.Background(), metav1.ListOptions{})
@@ -168,16 +168,16 @@ func TestTerminalClusterPolicyKeepsRBACIndependent(t *testing.T) {
 	}
 }
 
-func TestTerminalClusterRBACMutationRulesExcludeZKEManagedObjects(t *testing.T) {
+func TestTerminalClusterRBACMutationRulesExcludeYCEManagedObjects(t *testing.T) {
 	rules := terminalClusterRBACMutationPolicyRules(
 		[]rbacv1.ClusterRole{
 			{ObjectMeta: metav1.ObjectMeta{Name: "app-operator"}},
-			{ObjectMeta: metav1.ObjectMeta{Name: "zke-agent", Labels: map[string]string{"app.kubernetes.io/managed-by": "zke-server"}}},
+			{ObjectMeta: metav1.ObjectMeta{Name: "yce-agent", Labels: map[string]string{"app.kubernetes.io/managed-by": "yce-server"}}},
 		},
 		[]rbacv1.ClusterRoleBinding{
 			{ObjectMeta: metav1.ObjectMeta{Name: "app-operators"}, RoleRef: rbacv1.RoleRef{Name: "app-operator"}},
-			{ObjectMeta: metav1.ObjectMeta{Name: "agent-delegation"}, RoleRef: rbacv1.RoleRef{Name: "zke-agent"}},
-			{ObjectMeta: metav1.ObjectMeta{Name: "zke-agent", Labels: map[string]string{"app.kubernetes.io/managed-by": "zke-server"}}, RoleRef: rbacv1.RoleRef{Name: "zke-agent"}},
+			{ObjectMeta: metav1.ObjectMeta{Name: "agent-delegation"}, RoleRef: rbacv1.RoleRef{Name: "yce-agent"}},
+			{ObjectMeta: metav1.ObjectMeta{Name: "yce-agent", Labels: map[string]string{"app.kubernetes.io/managed-by": "yce-server"}}, RoleRef: rbacv1.RoleRef{Name: "yce-agent"}},
 		},
 	)
 	if len(rules) != 2 {
@@ -289,20 +289,20 @@ func TestTerminalNamespaceRoleBindingsSelectProtectedRoles(t *testing.T) {
 	namespaces := []corev1.Namespace{
 		{ObjectMeta: metav1.ObjectMeta{Name: "default"}, Status: corev1.NamespaceStatus{Phase: corev1.NamespaceActive}},
 		{ObjectMeta: metav1.ObjectMeta{Name: "kube-system"}, Status: corev1.NamespaceStatus{Phase: corev1.NamespaceActive}},
-		{ObjectMeta: metav1.ObjectMeta{Name: "zke-system"}, Status: corev1.NamespaceStatus{Phase: corev1.NamespaceActive}},
+		{ObjectMeta: metav1.ObjectMeta{Name: "yce-system"}, Status: corev1.NamespaceStatus{Phase: corev1.NamespaceActive}},
 		{ObjectMeta: metav1.ObjectMeta{Name: "deleting"}, Status: corev1.NamespaceStatus{Phase: corev1.NamespaceTerminating}},
 	}
-	bindings := terminalNamespaceRoleBindings(namespaces, "zke-system", "terminal-sa", "terminal-role", nil, nil)
+	bindings := terminalNamespaceRoleBindings(namespaces, "yce-system", "terminal-sa", "terminal-role", nil, nil)
 	if len(bindings) != 3 {
 		t.Fatalf("role bindings = %+v, want three active Namespaces", bindings)
 	}
 	wantRoles := map[string]string{
 		"default":     "terminal-role",
 		"kube-system": "terminal-role-system",
-		"zke-system":  "terminal-role-agent",
+		"yce-system":  "terminal-role-agent",
 	}
 	for _, binding := range bindings {
-		if len(binding.Subjects) != 1 || binding.Subjects[0].Namespace != "zke-system" ||
+		if len(binding.Subjects) != 1 || binding.Subjects[0].Namespace != "yce-system" ||
 			binding.RoleRef.Kind != "ClusterRole" || binding.RoleRef.Name != wantRoles[binding.Namespace] {
 			t.Fatalf("unexpected RoleBinding = %+v", binding)
 		}
@@ -314,22 +314,22 @@ func TestTerminalNamespaceLifecycleRulesUseIndependentPermissions(t *testing.T) 
 		{ObjectMeta: metav1.ObjectMeta{Name: "default"}},
 		{ObjectMeta: metav1.ObjectMeta{Name: "team-a"}},
 		{ObjectMeta: metav1.ObjectMeta{Name: "kube-system"}},
-		{ObjectMeta: metav1.ObjectMeta{Name: "zke-system"}},
+		{ObjectMeta: metav1.ObjectMeta{Name: "yce-system"}},
 	}
 	rules := terminalNamespaceLifecyclePolicyRules(
 		[]string{permissionname.ClusterNamespaceManage, permissionname.ClusterSystemNamespaceManage, permissionname.ClusterAgentNamespaceManage},
 		namespaces,
-		"zke-system",
+		"yce-system",
 	)
 	if len(rules) != 4 || !slices.Equal(rules[0].ResourceNames, []string{"team-a"}) ||
 		!slices.Equal(rules[1].ResourceNames, []string{"default", "kube-system"}) ||
-		!slices.Equal(rules[2].ResourceNames, []string{"zke-system"}) ||
+		!slices.Equal(rules[2].ResourceNames, []string{"yce-system"}) ||
 		!slices.Equal(rules[3].Verbs, []string{"create"}) {
 		t.Fatalf("lifecycle rules = %+v", rules)
 	}
 
 	ordinaryOnly := terminalNamespaceLifecyclePolicyRules(
-		[]string{permissionname.ClusterNamespaceManage}, namespaces, "zke-system",
+		[]string{permissionname.ClusterNamespaceManage}, namespaces, "yce-system",
 	)
 	if len(ordinaryOnly) != 1 || !slices.Equal(ordinaryOnly[0].ResourceNames, []string{"team-a"}) || slices.Contains(ordinaryOnly[0].Verbs, "create") {
 		t.Fatalf("ordinary lifecycle rules = %+v", ordinaryOnly)

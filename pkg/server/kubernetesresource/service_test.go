@@ -9,12 +9,12 @@ import (
 	"testing"
 	"time"
 
-	agentv1 "github.com/togettoyou/zke/api/agent/v1"
-	"github.com/togettoyou/zke/pkg/server/agentconn"
 	corev1 "k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/api/resource"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/types"
+	agentv1 "yce/api/agent/v1"
+	"yce/pkg/server/agentconn"
 )
 
 const testClusterID = "00000000-0000-4000-8000-000000000003"
@@ -208,7 +208,7 @@ func TestServiceMapsTransportAndKubernetesFailures(t *testing.T) {
 		},
 		{
 			// Named by the Agent, and told apart from the case above: this one
-			// is a rule of ZKE's, which no Agent ClusterRole will unlock.
+			// is a rule of YCE's, which no Agent ClusterRole will unlock.
 			name: "Agent refused the resource itself",
 			response: &agentv1.ResourceResponse{
 				Result:               agentv1.ResultCode_RESULT_CODE_FORBIDDEN,

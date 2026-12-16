@@ -3,6 +3,7 @@ package agent
 import (
 	"context"
 	"crypto/subtle"
+	"crypto/tls"
 	"errors"
 	"fmt"
 	"io"
@@ -14,13 +15,13 @@ import (
 	"time"
 
 	"github.com/quic-go/quic-go"
-	agentv1 "github.com/togettoyou/zke/api/agent/v1"
-	"github.com/togettoyou/zke/pkg/shared/agentprotocol"
-	"github.com/togettoyou/zke/pkg/shared/identifier"
-	"github.com/togettoyou/zke/pkg/shared/observability"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/client-go/kubernetes"
+	agentv1 "yce/api/agent/v1"
+	"yce/pkg/shared/agentprotocol"
+	"yce/pkg/shared/identifier"
+	"yce/pkg/shared/observability"
 )
 
 const (
@@ -269,7 +270,7 @@ func (forwarder *metricsIngestForwarder) writeForwardError(
 		retryAfter(writer, forwarder.config.UnavailableRetryAfter)
 		http.Error(
 			writer,
-			"Agent is not connected to ZKE Server",
+			"Agent is not connected to YCE Server",
 			http.StatusServiceUnavailable,
 		)
 	case errors.Is(err, agentprotocol.ErrMetricsBatchTooLarge):
@@ -308,16 +309,16 @@ func (forwarder *metricsIngestForwarder) writeAck(
 			delay = forwarder.config.UnavailableRetryAfter
 		}
 		retryAfter(writer, delay)
-		http.Error(writer, "ZKE Server is throttling metrics", http.StatusTooManyRequests)
+		http.Error(writer, "YCE Server is throttling metrics", http.StatusTooManyRequests)
 	case agentv1.ResultCode_RESULT_CODE_INVALID_ARGUMENT:
 		// Retrying an unchanged payload would fail again, so this is reported
 		// as a client error without a retry hint.
-		http.Error(writer, "ZKE Server rejected the batch", http.StatusBadRequest)
+		http.Error(writer, "YCE Server rejected the batch", http.StatusBadRequest)
 	case agentv1.ResultCode_RESULT_CODE_FORBIDDEN:
 		http.Error(writer, "metrics ingest is not permitted", http.StatusForbidden)
 	default:
 		retryAfter(writer, forwarder.config.UnavailableRetryAfter)
-		http.Error(writer, "ZKE Server could not store the batch", http.StatusServiceUnavailable)
+		http.Error(writer, "YCE Server could not store the batch", http.StatusServiceUnavailable)
 	}
 }
 
@@ -416,6 +417,7 @@ func runMetricsIngestEndpoint(
 	ctx context.Context,
 	config MetricsIngestConfig,
 	forwarder *metricsIngestForwarder,
+	tlsConfig *tls.Config,
 	logger *slog.Logger,
 ) error {
 	server := &http.Server{
@@ -426,6 +428,7 @@ func runMetricsIngestEndpoint(
 		WriteTimeout:      config.WriteTimeout,
 		IdleTimeout:       config.IdleTimeout,
 		ErrorLog:          nil,
+		TLSConfig:         tlsConfig,
 	}
 	done := make(chan error, 1)
 	go func() {
@@ -433,7 +436,7 @@ func runMetricsIngestEndpoint(
 			"Agent metrics ingest endpoint listening",
 			slog.String("address", config.Address),
 		)
-		err := server.ListenAndServe()
+		err := server.ListenAndServeTLS("", "")
 		if errors.Is(err, http.ErrServerClosed) {
 			err = nil
 		}
@@ -454,7 +457,10 @@ func runMetricsIngestEndpoint(
 }
 
 // runMetricsIngestTokenRefresh keeps the accepted tokens current so a rotated
-// Secret takes effect without restarting the Agent.
+// Secret takes effect without restarting the Agent. The same goroutine also
+// checks the collector's exporter certificates on a slower cadence: both are
+// long-lived metrics-path maintenance that must not depend on a user opening
+// the Console.
 func runMetricsIngestTokenRefresh(
 	ctx context.Context,
 	tokens *metricsIngestTokens,
@@ -463,6 +469,8 @@ func runMetricsIngestTokenRefresh(
 ) {
 	ticker := time.NewTicker(interval)
 	defer ticker.Stop()
+	tlsTicker := time.NewTicker(metricsCollectorTLSRefreshInterval)
+	defer tlsTicker.Stop()
 	for {
 		select {
 		case <-ctx.Done():
@@ -471,6 +479,15 @@ func runMetricsIngestTokenRefresh(
 			if err := tokens.refresh(ctx); err != nil && ctx.Err() == nil {
 				logger.Warn(
 					"Agent metrics ingest token could not be refreshed",
+					slog.String("error", err.Error()),
+				)
+			}
+		case <-tlsTicker.C:
+			if err := reconcileMetricsCollectorTLS(
+				ctx, tokens.client, tokens.namespace, logger,
+			); err != nil && ctx.Err() == nil {
+				logger.Warn(
+					"metrics collector TLS material could not be reconciled",
 					slog.String("error", err.Error()),
 				)
 			}

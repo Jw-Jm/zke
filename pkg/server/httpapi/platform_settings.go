@@ -6,10 +6,10 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
-	"github.com/togettoyou/zke/pkg/server/audit"
-	"github.com/togettoyou/zke/pkg/server/auditaction"
-	httpmiddleware "github.com/togettoyou/zke/pkg/server/httpapi/middleware"
-	"github.com/togettoyou/zke/pkg/server/platformsettings"
+	"yce/pkg/server/audit"
+	"yce/pkg/server/auditaction"
+	httpmiddleware "yce/pkg/server/httpapi/middleware"
+	"yce/pkg/server/platformsettings"
 )
 
 const maxPlatformSettingsRequestBytes = 64 * 1024
@@ -149,7 +149,17 @@ func (handler *platformSettingsHandler) updateSettings(c *gin.Context) {
 		handler.auditSettings(c, identity.User.ID, "failed")
 		return
 	}
-	handler.auditSettings(c, identity.User.ID, "succeeded")
+	if !handler.recordRequiredOperation(c, auditedOperation{
+		Scope:       auditScopeGlobal,
+		ActorUserID: identity.User.ID,
+		Action:      auditaction.PlatformSettingsUpdate,
+		TargetType:  auditaction.TargetPlatformSettings,
+		Result:      "succeeded",
+	}) {
+		writeError(c, http.StatusInternalServerError, "audit_unavailable",
+			"settings were saved but the audit trail is unavailable")
+		return
+	}
 	writeSuccess(c, http.StatusOK, settingsResponse(result))
 }
 

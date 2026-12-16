@@ -33,10 +33,10 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/togettoyou/zke/pkg/server/kubernetesresource"
-	"github.com/togettoyou/zke/pkg/server/kubernetesyaml"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	"k8s.io/apimachinery/pkg/runtime/schema"
+	"yce/pkg/server/kubernetesresource"
+	"yce/pkg/server/kubernetesyaml"
 )
 
 var (
@@ -147,7 +147,7 @@ type Result struct {
 	// Every document's permission is covered. False means nothing was executed.
 	Allowed bool
 	// Every document could be turned into a request. False means nothing was
-	// executed: a manifest with a document ZKE cannot send is a manifest the
+	// executed: a manifest with a document YCE cannot send is a manifest the
 	// operator is about to correct, and applying the rest of it first would leave
 	// them correcting it against a Cluster that already holds half of it.
 	Valid bool
@@ -161,7 +161,7 @@ type Result struct {
 }
 
 // Executable reports whether the manifest was carried out at all. Both halves
-// have to hold: a document ZKE may not write and a document ZKE cannot send are
+// have to hold: a document YCE may not write and a document YCE cannot send are
 // different problems with the same answer, which is that nothing is written.
 func (result Result) Executable() bool {
 	return result.Allowed && result.Valid
@@ -602,7 +602,7 @@ func (service *Service) execute(
 // `not found` — a Kubernetes answer about the Namespace, arriving as a failure
 // attributed to the ConfigMap. Left as failures, they also stopped the run at
 // the second document, which made such a manifest impossible to apply through
-// ZKE at all.
+// YCE at all.
 //
 // So those documents are not sent during a dry run, and are reported as planned
 // but unpreviewed. That is a real loss of checking, and it is stated rather than

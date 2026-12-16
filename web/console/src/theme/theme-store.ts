@@ -2,7 +2,7 @@ import { create } from "zustand";
 
 export type Theme = "light" | "dark";
 
-export const THEME_STORAGE_KEY = "zke.theme";
+export const THEME_STORAGE_KEY = "yce.theme";
 
 function readInitialTheme(): Theme {
   // index.html already resolved the theme before first paint; mirror it so the

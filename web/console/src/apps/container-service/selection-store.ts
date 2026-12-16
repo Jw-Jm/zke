@@ -46,11 +46,11 @@ function load(storageKey: string): Record<string, string> {
     }
     const target = readContainerEvidenceTarget();
     if (target) {
-      if (storageKey === "zke.container-service.cluster" && target.projectId && target.clusterId) {
+      if (storageKey === "yce.container-service.cluster" && target.projectId && target.clusterId) {
         result[target.projectId] = target.clusterId;
       }
       if (
-        storageKey === "zke.container-service.namespace" &&
+        storageKey === "yce.container-service.namespace" &&
         target.clusterId &&
         target.namespace
       ) {
@@ -100,7 +100,7 @@ function createSelectionStore(storageKey: string) {
  * a Project rather than an authorization scope, and the multi-cluster
  * applications must not inherit a scope that would silently narrow them.
  */
-export const useTargetClusterStore = createSelectionStore("zke.container-service.cluster");
+export const useTargetClusterStore = createSelectionStore("yce.container-service.cluster");
 
 /**
  * The target Namespace of the namespaced sections, keyed by Cluster.
@@ -109,4 +109,4 @@ export const useTargetClusterStore = createSelectionStore("zke.container-service
  * is meaningful in — two Clusters in one Project have unrelated Namespaces that
  * happen to share names.
  */
-export const useTargetNamespaceStore = createSelectionStore("zke.container-service.namespace");
+export const useTargetNamespaceStore = createSelectionStore("yce.container-service.namespace");

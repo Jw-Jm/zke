@@ -4,13 +4,13 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/togettoyou/zke/pkg/shared/resourcesummary"
 	appsv1 "k8s.io/api/apps/v1"
 	batchv1 "k8s.io/api/batch/v1"
 	corev1 "k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/apimachinery/pkg/runtime/schema"
+	"yce/pkg/shared/resourcesummary"
 )
 
 // Section names, which are also the names the Cluster overview already uses for

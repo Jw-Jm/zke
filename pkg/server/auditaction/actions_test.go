@@ -7,8 +7,8 @@ package auditaction_test
 import (
 	"testing"
 
-	"github.com/togettoyou/zke/pkg/server/auditaction"
-	"github.com/togettoyou/zke/pkg/server/rbac"
+	"yce/pkg/server/auditaction"
+	"yce/pkg/server/rbac"
 )
 
 // Every permission reaches the action column when authorization refuses a

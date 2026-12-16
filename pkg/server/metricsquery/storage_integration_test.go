@@ -3,18 +3,20 @@ package metricsquery
 import (
 	"bytes"
 	"context"
+	"errors"
 	"log/slog"
 	"math"
 	"net/http"
+	"net/url"
 	"os"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/golang/snappy"
-	"github.com/togettoyou/zke/pkg/server/metricsingest"
-	"github.com/togettoyou/zke/pkg/server/store"
 	"google.golang.org/protobuf/encoding/protowire"
+	"yce/pkg/server/metricsingest"
+	"yce/pkg/server/store"
 )
 
 // The catalogue's expressions are only really checked by a real backend: a
@@ -22,23 +24,25 @@ import (
 // the metric names come from the kubelet rather than from anything this
 // repository controls.
 //
-// Point ZKE_TEST_METRICS_STORAGE_URL at a disposable instance, for example
+// Point YCE_TEST_METRICS_STORAGE_URL at a disposable instance, for example
 //
 //	docker run -d -p 8428:8428 victoriametrics/victoria-metrics:v1.149.0
-//	ZKE_TEST_METRICS_STORAGE_URL=http://127.0.0.1:8428 go test ./pkg/server/metricsquery/
+//	YCE_TEST_METRICS_STORAGE_URL=http://127.0.0.1:8428 go test ./pkg/server/metricsquery/
 func TestCatalogueQueriesRunAgainstRealStorage(t *testing.T) {
-	base := strings.TrimRight(os.Getenv("ZKE_TEST_METRICS_STORAGE_URL"), "/")
-	if base == "" {
-		t.Skip("ZKE_TEST_METRICS_STORAGE_URL is not configured")
-	}
+	base := metricsStorageBase(t)
 	clusterID := "00000000-0000-4000-8000-0000000000c1"
+	// A second, empty Cluster proves an absent optional source answers "no
+	// data" instead of a fabricated zero.
+	emptyClusterID := "00000000-0000-4000-8000-0000000000c2"
 	seedKubeletSamples(t, base, clusterID)
+	coverage := loadCoverage(t)
 
 	service, err := NewService(
 		Config{QueryURL: base + "/prometheus", MinStep: 15 * time.Second},
 		stubVisibility{visibility: Visibility{Global: true}},
 		stubClusters{scopes: []store.ClusterScope{
 			{ClusterID: clusterID, ClusterName: "probe", Status: "active"},
+			{ClusterID: emptyClusterID, ClusterName: "empty", Status: "active"},
 		}},
 		slog.New(slog.DiscardHandler),
 	)
@@ -57,8 +61,10 @@ func TestCatalogueQueriesRunAgainstRealStorage(t *testing.T) {
 	// unevaluated, which is the one thing this test exists to prevent. `top` is
 	// supplied wherever the definition allows it; a query that does not is asked
 	// unbounded, which is how the Console asks for Cluster totals.
+	catalogueQueries := 0
 	for _, definition := range Catalog() {
 		definition := definition
+		catalogueQueries++
 		t.Run(definition.Name, func(t *testing.T) {
 			input := Input{UserID: userID, Name: definition.Name, ClusterID: clusterID}
 			if definition.SupportsTop {
@@ -80,16 +86,14 @@ func TestCatalogueQueriesRunAgainstRealStorage(t *testing.T) {
 			// on a label one side does not carry, answers nothing without ever
 			// failing. In the Console that is an empty chart on a Cluster whose
 			// collection is healthy — the one outcome no error path reports. The
-			// fixture therefore seeds every family the catalogue reads, and
-			// every entry has to come back with a series.
-			if len(result.Series) == 0 {
-				t.Fatalf(
-					"%s selected nothing from the seeded Cluster; "+
-						"either the expression reads a family the fixture does not "+
-						"write, or the fixture is missing a family the pipeline collects",
-					definition.Name,
-				)
+			// fixture therefore seeds every family the catalogue reads, and the
+			// expected series and values are declared per query rather than
+			// read back from the answer.
+			expectation, found := coverage.Queries[definition.Name]
+			if !found {
+				t.Fatalf("%s has no declared expectation", definition.Name)
 			}
+			assertCoverageResult(t, definition, expectation, result)
 			if definition.Kind != KindRange {
 				return
 			}
@@ -109,11 +113,13 @@ func TestCatalogueQueriesRunAgainstRealStorage(t *testing.T) {
 
 	// A Namespace filter changes the expression rather than the parameters, so
 	// every query that accepts one is evaluated a second time with it set.
+	namespaceQueries := 0
 	for _, definition := range Catalog() {
 		if !definition.SupportsNamespace {
 			continue
 		}
 		definition := definition
+		namespaceQueries++
 		t.Run(definition.Name+"/namespace", func(t *testing.T) {
 			input := Input{
 				UserID:    userID,
@@ -143,6 +149,22 @@ func TestCatalogueQueriesRunAgainstRealStorage(t *testing.T) {
 		})
 	}
 
+	// The loops above are the directory contract, not a hand-picked sample. If
+	// an entry stops being executed the gate must fail even though every test
+	// that did run passed.
+	if catalogueQueries != len(Catalog()) {
+		t.Fatalf("executed %d of %d catalogue queries", catalogueQueries, len(Catalog()))
+	}
+	expectedNamespace := 0
+	for _, definition := range Catalog() {
+		if definition.SupportsNamespace {
+			expectedNamespace++
+		}
+	}
+	if namespaceQueries != expectedNamespace {
+		t.Fatalf("executed %d of %d Namespace branches", namespaceQueries, expectedNamespace)
+	}
+
 	if len(memory.Series) != 1 {
 		t.Fatalf("cluster_memory_usage returned %d series, want the seeded Cluster", len(memory.Series))
 	}
@@ -169,15 +191,92 @@ func TestCatalogueQueriesRunAgainstRealStorage(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(workload.Series) != 1 {
-		t.Fatalf("workload_memory_usage returned %d series, want the seeded Deployment", len(workload.Series))
+	if len(workload.Series) != 4 {
+		t.Fatalf(
+			"workload_memory_usage returned %d series, want the two Deployments, "+
+				"the StatefulSet and the DaemonSet",
+			len(workload.Series),
+		)
 	}
-	labels := workload.Series[0].Labels
+	workloadLabels := map[string]map[string]string{}
+	for _, item := range workload.Series {
+		labels := item.Labels
+		workloadLabels[labels["namespace"]+"/"+labels["workload_kind"]+"/"+labels["workload"]] = labels
+	}
+	for _, key := range []string{
+		"kube-system/Deployment/probe-app",
+		"probe-other/Deployment/probe-app",
+		"kube-system/StatefulSet/probe-set",
+		"kube-system/DaemonSet/probe-agent",
+	} {
+		if _, present := workloadLabels[key]; !present {
+			t.Fatalf("workload_memory_usage missing %s: %v", key, workloadLabels)
+		}
+	}
+	labels := workloadLabels["kube-system/Deployment/probe-app"]
 	if labels["workload"] != "probe-app" || labels["workload_kind"] != "Deployment" {
 		t.Fatalf("workload labels = %v, want the Deployment behind the ReplicaSet", labels)
 	}
 	if labels["namespace"] != "kube-system" {
 		t.Fatalf("workload namespace = %q", labels["namespace"])
+	}
+
+	// The same Deployment, ReplicaSet and Pod names exist in two Namespaces. A
+	// filter that leaked outside its Namespace would either return both or
+	// attribute the second one to the first.
+	filteredWorkload, err := service.Query(context.Background(), Input{
+		UserID:    userID,
+		ClusterID: clusterID,
+		Name:      "workload_memory_usage",
+		Namespace: "probe-other",
+		Start:     end.Add(-10 * time.Minute),
+		End:       end,
+		Step:      time.Minute,
+		Top:       10,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(filteredWorkload.Series) != 1 {
+		t.Fatalf("workload_memory_usage in probe-other returned %d series, want its Deployment",
+			len(filteredWorkload.Series))
+	}
+	if got := filteredWorkload.Series[0].Labels["namespace"]; got != "probe-other" {
+		t.Fatalf("filtered workload namespace = %q, want probe-other", got)
+	}
+
+	// The kind-specific views are the shared rollup plus a filter. Reading one
+	// of each proves the StatefulSet and DaemonSet ownership rows resolve to a
+	// workload name rather than disappearing behind the Deployment-only join.
+	for _, expected := range []struct {
+		name, workload, kind string
+	}{
+		{"statefulset_cpu_usage", "probe-set", "StatefulSet"},
+		{"daemonset_cpu_usage", "probe-agent", "DaemonSet"},
+	} {
+		result, err := service.Query(context.Background(), Input{
+			UserID:    userID,
+			ClusterID: clusterID,
+			Name:      expected.name,
+			Start:     end.Add(-10 * time.Minute),
+			End:       end,
+			Step:      time.Minute,
+			Top:       10,
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(result.Series) != 1 {
+			t.Fatalf("%s returned %d series, want one workload", expected.name, len(result.Series))
+		}
+		labels := result.Series[0].Labels
+		if labels["workload"] != expected.workload || labels["workload_kind"] != expected.kind {
+			t.Fatalf("%s labels = %v, want %s/%s",
+				expected.name, labels, expected.kind, expected.workload)
+		}
+		if labels["namespace"] != "kube-system" {
+			t.Fatalf("%s namespace = %q", expected.name, labels["namespace"])
+		}
 	}
 
 	// Utilisation needs both sides of the division to survive the join.
@@ -219,8 +318,8 @@ func TestCatalogueQueriesRunAgainstRealStorage(t *testing.T) {
 		}
 	}
 	for resource, want := range map[string]float64{
-		"node": 1, "node_ready": 1, "pod_running": 1, "pod_pending": 0,
-		"deployment": 1, "statefulset": 1, "daemonset": 1,
+		"node": 1, "node_ready": 1, "pod_running": 4, "pod_pending": 0,
+		"deployment": 2, "statefulset": 1, "daemonset": 1,
 	} {
 		if got, present := counts[resource]; !present || got != want {
 			t.Fatalf("cluster_inventory %s = %v (present %t), want %v",
@@ -248,15 +347,19 @@ func TestCatalogueQueriesRunAgainstRealStorage(t *testing.T) {
 	for _, item := range shortfall.Series {
 		point := item.Points[len(item.Points)-1]
 		if point.Value != nil {
-			missing[item.Labels["workload_kind"]+"/"+item.Labels["workload"]] = *point.Value
+			missing[item.Labels["namespace"]+"/"+item.Labels["workload_kind"]+"/"+item.Labels["workload"]] = *point.Value
 		}
 	}
-	// 3 desired against 1 available, beside a StatefulSet and a DaemonSet that
-	// are fully ready and must therefore report zero rather than disappear.
-	if missing["Deployment/probe-app"] != 2 {
-		t.Fatalf("workload_replicas_unavailable = %v, want Deployment/probe-app at 2", missing)
+	// 3 desired against 1 available, beside StatefulSets and DaemonSets that are
+	// fully ready and must therefore report zero rather than disappear, and a
+	// second Namespace whose Deployment is complete.
+	if missing["kube-system/Deployment/probe-app"] != 2 {
+		t.Fatalf("workload_replicas_unavailable = %v, want kube-system Deployment at 2", missing)
 	}
-	if _, present := missing["DaemonSet/probe-agent"]; !present {
+	if missing["probe-other/Deployment/probe-app"] != 0 {
+		t.Fatalf("workload_replicas_unavailable = %v, want probe-other Deployment at 0", missing)
+	}
+	if _, present := missing["kube-system/DaemonSet/probe-agent"]; !present {
 		t.Fatalf("workload_replicas_unavailable dropped the ready DaemonSet: %v", missing)
 	}
 
@@ -278,8 +381,9 @@ func TestCatalogueQueriesRunAgainstRealStorage(t *testing.T) {
 		t.Fatalf("node_pod_utilization returned %d series, want the seeded Node", len(density.Series))
 	}
 	densityLast := density.Series[0].Points[len(density.Series[0].Points)-1]
-	if densityLast.Value == nil || math.Abs(*densityLast.Value-1.0/110.0) > 0.0001 {
-		t.Fatalf("node_pod_utilization last point = %+v, want 1/110", densityLast)
+	// Four Pods on the Node against 110 Pod slots.
+	if densityLast.Value == nil || math.Abs(*densityLast.Value-4.0/110.0) > 0.0001 {
+		t.Fatalf("node_pod_utilization last point = %+v, want 4/110", densityLast)
 	}
 
 	// The ratios whose denominator is guarded with `> 0`. A guard on the wrong
@@ -328,9 +432,148 @@ func TestCatalogueQueriesRunAgainstRealStorage(t *testing.T) {
 		}
 	}
 
-	// Collection health averages the collector's own scrape results. One of the
-	// two seeded targets is down, so a Cluster that reports 1 here is one whose
-	// failing targets are being averaged away rather than counted.
+	// The GPU exporter reports framebuffer and BAR1 in MiB while the catalogue
+	// declares bytes. Both the device-level and the rollup queries have to
+	// convert, or a 4 GiB card reads as 4096 bytes in every GPU view.
+	gpuMemory := int64(4_096) * 1024 * 1024
+	for _, expected := range []struct {
+		name      string
+		namespace string
+		value     float64
+	}{
+		{"gpu_memory_used", "", float64(gpuMemory)},
+		{"gpu_cluster_memory_used", "", float64(gpuMemory)},
+		{"gpu_bar1_total", "", float64(int64(1_024) * 1024 * 1024)},
+		{"gpu_utilization", "", 0.5},
+		{"gpu_pod_memory_used", "kube-system", float64(gpuMemory)},
+	} {
+		input := Input{
+			UserID:    userID,
+			ClusterID: clusterID,
+			Name:      expected.name,
+			Namespace: expected.namespace,
+			Start:     end.Add(-10 * time.Minute),
+			End:       end,
+			Step:      time.Minute,
+		}
+		if definition, ok := lookup(expected.name); ok && definition.SupportsTop {
+			input.Top = 10
+		}
+		result, err := service.Query(context.Background(), input)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(result.Series) != 1 {
+			t.Fatalf("%s returned %d series, want one GPU", expected.name, len(result.Series))
+		}
+		points := result.Series[0].Points
+		point := points[len(points)-1]
+		if point.Value == nil || math.Abs(*point.Value-expected.value) > 0.001 {
+			t.Fatalf("%s last point = %+v, want %v", expected.name, point, expected.value)
+		}
+	}
+
+	// The optional targets have to report under the job the catalogue selects.
+	// A component chart that only parses is still empty on a healthy Cluster if
+	// the job name and the exporter's family drifted apart.
+	apiserver, err := service.Query(context.Background(), Input{
+		UserID:    userID,
+		ClusterID: clusterID,
+		Name:      "apiserver_up",
+		Start:     end.Add(-10 * time.Minute),
+		End:       end,
+		Step:      time.Minute,
+		Top:       10,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(apiserver.Series) != 1 {
+		t.Fatalf("apiserver_up returned %d series, want one target", len(apiserver.Series))
+	}
+	apiserverPoint := apiserver.Series[0].Points[len(apiserver.Series[0].Points)-1]
+	if apiserverPoint.Value == nil || *apiserverPoint.Value != 1 {
+		t.Fatalf("apiserver_up = %+v, want 1", apiserverPoint)
+	}
+
+	// 9,000 NOERROR responses out of 9,500 total per minute.
+	coredns, err := service.Query(context.Background(), Input{
+		UserID:    userID,
+		ClusterID: clusterID,
+		Name:      "coredns_success_rate",
+		Start:     end.Add(-10 * time.Minute),
+		End:       end,
+		Step:      time.Minute,
+		Top:       10,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(coredns.Series) != 1 {
+		t.Fatalf("coredns_success_rate returned %d series, want one target", len(coredns.Series))
+	}
+	corednsPoint := coredns.Series[0].Points[len(coredns.Series[0].Points)-1]
+	if corednsPoint.Value == nil || math.Abs(*corednsPoint.Value-9000.0/9500.0) > 0.001 {
+		t.Fatalf("coredns_success_rate = %+v, want 9000/9500", corednsPoint)
+	}
+
+	// Pod-level GPU views keep the Namespace and Pod identity the device
+	// mapping gives them.
+	gpuPod, err := service.Query(context.Background(), Input{
+		UserID:    userID,
+		ClusterID: clusterID,
+		Name:      "gpu_pod_utilization",
+		Namespace: "kube-system",
+		Start:     end.Add(-10 * time.Minute),
+		End:       end,
+		Step:      time.Minute,
+		Top:       10,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(gpuPod.Series) != 1 {
+		t.Fatalf("gpu_pod_utilization returned %d series, want one Pod", len(gpuPod.Series))
+	}
+	gpuLabels := gpuPod.Series[0].Labels
+	if gpuLabels["namespace"] != "kube-system" || gpuLabels["pod"] != "probe-pod" {
+		t.Fatalf("gpu_pod_utilization labels = %v", gpuLabels)
+	}
+	gpuPoint := gpuPod.Series[0].Points[len(gpuPod.Series[0].Points)-1]
+	if gpuPoint.Value == nil || math.Abs(*gpuPoint.Value-0.5) > 0.001 {
+		t.Fatalf("gpu_pod_utilization = %+v, want 0.5", gpuPoint)
+	}
+
+	// A Cluster with no GPU exporter or no CoreDNS endpoint has no series for
+	// those views. Answering zero would invent a healthy GPU fleet or a silent
+	// DNS server, which is worse than the empty chart the client already knows
+	// how to render.
+	for _, name := range []string{"gpu_utilization", "coredns_requests"} {
+		input := Input{
+			UserID:    userID,
+			ClusterID: emptyClusterID,
+			Name:      name,
+			Start:     end.Add(-10 * time.Minute),
+			End:       end,
+			Step:      time.Minute,
+		}
+		if definition, ok := lookup(name); ok && definition.SupportsTop {
+			input.Top = 10
+		}
+		result, err := service.Query(context.Background(), input)
+		if err != nil {
+			t.Fatalf("%s on an empty Cluster failed: %v", name, err)
+		}
+		if len(result.Series) != 0 {
+			t.Fatalf("%s on an empty Cluster returned %d series, want none",
+				name, len(result.Series))
+		}
+	}
+
+	// Collection health averages the collector's own scrape results. The fixture
+	// has eleven scrape targets, one of which is down, so a Cluster that reports
+	// 1 here is one whose failing target is being averaged away rather than
+	// counted.
 	health, err := service.Query(context.Background(), Input{
 		UserID:    userID,
 		ClusterID: clusterID,
@@ -339,9 +582,11 @@ func TestCatalogueQueriesRunAgainstRealStorage(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	const upTargets, failingTargets = 11, 1
 	if len(health.Series) != 1 || health.Series[0].Points[0].Value == nil ||
-		*health.Series[0].Points[0].Value != 0.5 {
-		t.Fatalf("collection_health = %+v, want one series at 0.5", health.Series)
+		math.Abs(*health.Series[0].Points[0].Value-
+			float64(upTargets-failingTargets)/float64(upTargets)) > 0.0001 {
+		t.Fatalf("collection_health = %+v, want one series at 10/11", health.Series)
 	}
 
 	// The container state charts read a reason the Agent's scrape filter keeps.
@@ -363,12 +608,141 @@ func TestCatalogueQueriesRunAgainstRealStorage(t *testing.T) {
 	}
 }
 
+// TestGPUPodOwnershipAgainstRealStorage runs the GPU Pod queries against a
+// disposable backend. The fixture carries the shapes a scrape can produce: one
+// Pod name in two Namespaces, and a device with no workload binding. The
+// exporter's own target labels must never be what these queries read.
+func TestGPUPodOwnershipAgainstRealStorage(t *testing.T) {
+	base := metricsStorageBase(t)
+	clusterID := "00000000-0000-4000-8000-0000000000f1"
+	end := time.Now().UTC().Truncate(time.Minute)
+	response, err := http.Post(
+		base+"/api/v1/write",
+		"application/x-protobuf",
+		bytes.NewReader(snappy.Encode(nil, seedGPUPodOwnershipSamples(clusterID, end.UnixMilli()))),
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	response.Body.Close()
+	if response.StatusCode >= 300 {
+		t.Fatalf("seed write status %d", response.StatusCode)
+	}
+
+	service, err := NewService(
+		Config{QueryURL: base + "/prometheus", MinStep: 15 * time.Second},
+		stubVisibility{visibility: Visibility{Global: true}},
+		stubClusters{scopes: []store.ClusterScope{
+			{ClusterID: clusterID, ClusterName: "gpu", Status: "active"},
+		}},
+		slog.New(slog.DiscardHandler),
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	query := func(name, namespace string, top int) Result {
+		t.Helper()
+		result, err := service.Query(context.Background(), Input{
+			UserID:    userID,
+			ClusterID: clusterID,
+			Name:      name,
+			Namespace: namespace,
+			Start:     end.Add(-10 * time.Minute),
+			End:       end,
+			Step:      time.Minute,
+			Top:       top,
+		})
+		if err != nil {
+			t.Fatalf("%s failed against storage: %v", name, err)
+		}
+		return result
+	}
+	lastValue := func(result Result) float64 {
+		t.Helper()
+		if len(result.Series) != 1 {
+			t.Fatalf("query returned %d series, want one", len(result.Series))
+		}
+		points := result.Series[0].Points
+		point := points[len(points)-1]
+		if point.Value == nil {
+			t.Fatalf("query returned an empty last point")
+		}
+		return *point.Value
+	}
+
+	deadline := time.Now().Add(30 * time.Second)
+	for len(query("gpu_cluster_count", "", 0).Series) == 0 {
+		if time.Now().After(deadline) {
+			t.Fatal("the GPU seed never became queryable")
+		}
+		time.Sleep(time.Second)
+	}
+
+	// The unbound device still counts towards the Cluster and Node rollups.
+	if value := lastValue(query("gpu_cluster_count", "", 0)); value != 3 {
+		t.Fatalf("gpu_cluster_count = %v, want 3 devices", value)
+	}
+	if value := lastValue(query("gpu_cluster_utilization", "", 0)); math.Abs(value-0.45) > 0.001 {
+		t.Fatalf("gpu_cluster_utilization = %v, want the mean of all devices", value)
+	}
+	if value := lastValue(query("gpu_cluster_memory_used", "", 0)); math.Abs(value-6_656*1024*1024) > 1 {
+		t.Fatalf("gpu_cluster_memory_used = %v, want every device in bytes", value)
+	}
+
+	// The Pod rollup keeps the two same-named Pods apart and drops the device
+	// that has no workload binding instead of grouping it into an empty Pod.
+	pods := query("gpu_pod_utilization", "", 10)
+	if len(pods.Series) != 2 {
+		t.Fatalf("gpu_pod_utilization returned %d series, want the two bound Pods", len(pods.Series))
+	}
+	utilization := map[string]float64{}
+	for _, series := range pods.Series {
+		if series.Labels["pod"] == "" || series.Labels["pod"] == "dcgm-exporter-1" {
+			t.Fatalf("gpu_pod_utilization returned a non-workload Pod: %v", series.Labels)
+		}
+		points := series.Points
+		point := points[len(points)-1]
+		if point.Value == nil {
+			t.Fatalf("gpu_pod_utilization returned an empty last point")
+		}
+		utilization[series.Labels["namespace"]] = *point.Value
+	}
+	if math.Abs(utilization["tenant-a"]-0.5) > 0.001 ||
+		math.Abs(utilization["tenant-b"]-0.75) > 0.001 {
+		t.Fatalf("gpu_pod_utilization = %v, want each Namespace's own Pod", utilization)
+	}
+	for namespace, want := range map[string]float64{
+		"tenant-a": 4_096 * 1024 * 1024,
+		"tenant-b": 2_048 * 1024 * 1024,
+	} {
+		if value := lastValue(query("gpu_pod_memory_used", namespace, 10)); math.Abs(value-want) > 1 {
+			t.Fatalf("gpu_pod_memory_used in %s = %v, want %v", namespace, value, want)
+		}
+	}
+
+	// The device view keeps the unbound GPU, with no Pod invented for it.
+	devices := query("gpu_utilization", "", 10)
+	if len(devices.Series) != 3 {
+		t.Fatalf("gpu_utilization returned %d series, want all three devices", len(devices.Series))
+	}
+	unbound := false
+	for _, series := range devices.Series {
+		if series.Labels["gpu"] == "2" {
+			unbound = series.Labels["pod"] == "" && series.Labels["namespace"] == ""
+		}
+	}
+	if !unbound {
+		t.Fatalf("the unbound device is missing or was assigned a Pod: %+v", devices.Series)
+	}
+}
+
 // waitForSeed polls one query until the seeded samples are queryable, and
 // returns its answer so the caller can assert on it rather than ask twice.
 //
 // Polled rather than read once: VictoriaMetrics acknowledges a write before it
 // serves it, and failing on the first miss would make every assertion below
-// flaky for a reason that has nothing to do with ZKE. The Cluster memory gauge
+// flaky for a reason that has nothing to do with YCE. The Cluster memory gauge
 // is the probe because it is written directly, without a join or a rate.
 //
 // The wait is for the newest point of the grid, not merely for the series to
@@ -496,10 +870,17 @@ func seedKubeletSamples(t *testing.T, base string, clusterID string) {
 			metricsingest.ClusterLabel: clusterID,
 		}, 0, at)...)
 		body = append(body, seedObjectSamples(clusterID, at)...)
+		body = append(body, seedObjectDetailSamples(clusterID, at)...)
 		body = append(body, seedNodeSamples(clusterID, at, offset)...)
 		body = append(body, seedCadvisorSamples(clusterID, at, offset)...)
+		body = append(body, seedContainerDetailSamples(clusterID, at, offset)...)
+		body = append(body, seedWorkloadPodSamples(clusterID, at, offset)...)
 		body = append(body, seedVolumeStatsSamples(clusterID, at)...)
 		body = append(body, seedKubeletHealthSamples(clusterID, at, offset)...)
+		body = append(body, seedKubeletComponentSamples(clusterID, at, offset)...)
+		body = append(body, seedControlPlaneSamples(clusterID, at, offset)...)
+		body = append(body, seedCoreDNSSamples(clusterID, at, offset)...)
+		body = append(body, seedGPUSamples(clusterID, at)...)
 	}
 	response, err := http.Post(
 		base+"/api/v1/write",
@@ -1160,12 +1541,9 @@ func series(labels map[string]string, value float64, timestampMS int64) []byte {
 // whole feature rests on — that an expression naming somebody else's Cluster
 // comes back describing this one rather than theirs.
 //
-// Point ZKE_TEST_METRICS_STORAGE_URL at a disposable instance, as above.
+// Point YCE_TEST_METRICS_STORAGE_URL at a disposable instance, as above.
 func TestExploreRunsAgainstRealStorage(t *testing.T) {
-	base := strings.TrimRight(os.Getenv("ZKE_TEST_METRICS_STORAGE_URL"), "/")
-	if base == "" {
-		t.Skip("ZKE_TEST_METRICS_STORAGE_URL is not configured")
-	}
+	base := metricsStorageBase(t)
 	// Two Clusters with samples, only one of which the caller asks about. The
 	// second exists so "the answer describes the target" is a claim with a way
 	// of being false.
@@ -1227,7 +1605,7 @@ func TestExploreRunsAgainstRealStorage(t *testing.T) {
 	t.Run("expressions the backend accepts", func(t *testing.T) {
 		outcomes := run(t, KindRange,
 			`node_memory_working_set_bytes`,
-			`sum by (zke_cluster_id) (node_memory_working_set_bytes)`,
+			`sum by (yce_cluster_id) (node_memory_working_set_bytes)`,
 			`rate(node_cpu_usage_seconds_total[5m]) * 1000`,
 			`{__name__="node_memory_working_set_bytes"}`,
 			`max_over_time(node_memory_working_set_bytes[5m]) keep_metric_names`,
@@ -1247,9 +1625,9 @@ func TestExploreRunsAgainstRealStorage(t *testing.T) {
 	t.Run("an expression naming another Cluster still answers about the target", func(t *testing.T) {
 		outcomes := run(t, KindInstant,
 			`node_memory_working_set_bytes`,
-			`node_memory_working_set_bytes{zke_cluster_id="`+neighbour+`"}`,
-			`node_memory_working_set_bytes{zke_cluster_id=~".*"}`,
-			`node_memory_working_set_bytes{zke_cluster_id!="`+target+`"}`,
+			`node_memory_working_set_bytes{yce_cluster_id="`+neighbour+`"}`,
+			`node_memory_working_set_bytes{yce_cluster_id=~".*"}`,
+			`node_memory_working_set_bytes{yce_cluster_id!="`+target+`"}`,
 		)
 		for _, outcome := range outcomes {
 			if len(outcome.Series) == 0 {
@@ -1310,6 +1688,109 @@ func TestExploreRunsAgainstRealStorage(t *testing.T) {
 		outcomes := run(t, KindInstant, `rate(sum(node_cpu_usage_seconds_total))`)
 		if outcomes[0].Warning != ExploreWarningLikelyInvalid {
 			t.Errorf("Warning = %q, want %q", outcomes[0].Warning, ExploreWarningLikelyInvalid)
+		}
+	})
+}
+
+// metricsStorageBase returns the disposable backend every real-storage test
+// reads. The acceptance harness sets YCE_REQUIRE_METRICS_STORAGE so a missing
+// backend fails: §11 counts a skipped gate as an ungated release, and the
+// catalogue's whole point is to be run against a backend that really parses
+// the expressions.
+//
+// The address is restricted to loopback. These tests write samples, and an
+// environment variable left over from another job must never point them at a
+// Cluster's real storage.
+func metricsStorageBase(t *testing.T) string {
+	t.Helper()
+	base := strings.TrimRight(os.Getenv("YCE_TEST_METRICS_STORAGE_URL"), "/")
+	if base == "" {
+		if os.Getenv("YCE_REQUIRE_METRICS_STORAGE") == "1" {
+			t.Fatal("YCE_TEST_METRICS_STORAGE_URL is required by the metrics catalogue gate")
+		}
+		t.Skip("YCE_TEST_METRICS_STORAGE_URL is not configured")
+	}
+	parsed, err := url.Parse(base)
+	if err != nil {
+		t.Fatalf("YCE_TEST_METRICS_STORAGE_URL is not a URL: %v", err)
+	}
+	switch parsed.Hostname() {
+	case "127.0.0.1", "localhost", "::1":
+	default:
+		t.Fatalf("YCE_TEST_METRICS_STORAGE_URL must name a loopback disposable store, got %q", parsed.Hostname())
+	}
+	return base
+}
+
+// TestCatalogueStorageNegativePaths keeps the gate honest about the failures
+// beside the happy path. A gate that only proves the catalogue answers cannot
+// tell a refused scope from an empty one, and an unreachable backend must
+// surface as an error rather than as a healthy Cluster with no series.
+func TestCatalogueStorageNegativePaths(t *testing.T) {
+	base := metricsStorageBase(t)
+	clusterID := "00000000-0000-4000-8000-0000000000d1"
+	visible := stubVisibility{visibility: Visibility{Global: true}}
+	clusters := stubClusters{scopes: []store.ClusterScope{
+		{ClusterID: clusterID, ClusterName: "negative", Status: "active"},
+	}}
+	newService := func(t *testing.T, queryURL string) *Service {
+		t.Helper()
+		service, err := NewService(
+			Config{QueryURL: queryURL, MinStep: 15 * time.Second},
+			visible,
+			clusters,
+			slog.New(slog.DiscardHandler),
+		)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return service
+	}
+	end := time.Now().UTC().Truncate(time.Minute)
+	input := Input{
+		UserID:    userID,
+		Name:      "cluster_memory_usage",
+		ClusterID: clusterID,
+		Start:     end.Add(-10 * time.Minute),
+		End:       end,
+		Step:      time.Minute,
+	}
+
+	t.Run("unreachable storage is an error, not an empty answer", func(t *testing.T) {
+		service := newService(t, "http://127.0.0.1:1/prometheus")
+		result, err := service.Query(context.Background(), input)
+		if !errors.Is(err, ErrUnavailable) {
+			t.Fatalf("Query() error = %v, want ErrUnavailable", err)
+		}
+		if len(result.Series) != 0 {
+			t.Fatalf("unreachable storage returned %d series", len(result.Series))
+		}
+	})
+
+	t.Run("a Cluster outside visibility is refused before storage", func(t *testing.T) {
+		service := newService(t, base+"/prometheus")
+		outside := input
+		outside.ClusterID = "00000000-0000-4000-8000-0000000000d2"
+		if _, err := service.Query(context.Background(), outside); !errors.Is(err, ErrDenied) {
+			t.Fatalf("Query() error = %v, want ErrDenied", err)
+		}
+	})
+
+	t.Run("an unknown query name is refused", func(t *testing.T) {
+		service := newService(t, base+"/prometheus")
+		unknown := input
+		unknown.Name = "not_a_catalogue_query"
+		if _, err := service.Query(context.Background(), unknown); !errors.Is(err, ErrUnknownQuery) {
+			t.Fatalf("Query() error = %v, want ErrUnknownQuery", err)
+		}
+	})
+
+	t.Run("a Namespace on a query that cannot narrow is refused", func(t *testing.T) {
+		service := newService(t, base+"/prometheus")
+		filtered := input
+		filtered.Namespace = "kube-system"
+		if _, err := service.Query(context.Background(), filtered); !errors.Is(err, ErrInvalidInput) {
+			t.Fatalf("Query() error = %v, want ErrInvalidInput", err)
 		}
 	})
 }

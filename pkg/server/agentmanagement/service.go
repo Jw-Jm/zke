@@ -5,8 +5,8 @@ import (
 	"errors"
 	"time"
 
-	"github.com/togettoyou/zke/pkg/server/store"
-	"github.com/togettoyou/zke/pkg/shared/validation"
+	"yce/pkg/server/store"
+	"yce/pkg/shared/validation"
 )
 
 var (

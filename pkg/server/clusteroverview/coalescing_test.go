@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/togettoyou/zke/pkg/server/kubernetesresource"
+	"yce/pkg/server/kubernetesresource"
 )
 
 // blockingReader lets a test hold every section of one load open, so several

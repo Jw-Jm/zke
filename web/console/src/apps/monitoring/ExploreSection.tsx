@@ -29,7 +29,7 @@ import { useExplore } from "./explore/explore-context";
  * read and never which Cluster to read them from. The target is the one in the
  * toolbar above, and the Server rewrites every selector in every expression to
  * name it before the query reaches storage — so an expression pasted from
- * somebody else's runbook, `zke_cluster_id` filter and all, answers about this
+ * somebody else's runbook, `yce_cluster_id` filter and all, answers about this
  * Cluster or not at all.
  */
 export function ExploreSection() {

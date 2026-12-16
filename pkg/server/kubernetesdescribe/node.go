@@ -5,8 +5,8 @@ import (
 	"math"
 	"sort"
 
-	"github.com/togettoyou/zke/pkg/server/kubernetesresource"
 	"k8s.io/apimachinery/pkg/api/resource"
+	"yce/pkg/server/kubernetesresource"
 )
 
 const maxRelatedNodePods = 10

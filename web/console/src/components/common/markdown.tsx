@@ -19,7 +19,7 @@ import { CopyIconButton } from "./copy";
  * mode.
  *
  * It lives in `components/common` because two applications read Markdown from
- * outside ZKE: AIOps renders what a model answered, and the Helm catalogue
+ * outside YCE: AIOps renders what a model answered, and the Helm catalogue
  * renders the README a chart ships.
  */
 export function Markdown({ text, className }: { text: string; className?: string }) {
@@ -300,7 +300,7 @@ function renderTable(key: number, rows: string[], alignments: Alignment[]): Reac
 const INLINE = /(`[^`]+`|\[[^\]\n]*\]\([^)\s]+\)|\*\*[^*]+\*\*|__[^_]+__|\*[^*\n]+\*)/g;
 
 // `[text](url)`, with the scheme decided here rather than by whoever wrote the
-// document. A chart README and a model answer are both text from outside ZKE;
+// document. A chart README and a model answer are both text from outside YCE;
 // only http and https become a control the operator can click, and anything
 // else stays the literal Markdown it was so nothing is hidden from them.
 const LINK = /^\[([^\]\n]*)\]\(([^)\s]+)\)$/;
@@ -340,7 +340,7 @@ function renderInline(text: string): ReactNode {
             href={href}
             target="_blank"
             rel="noopener noreferrer nofollow"
-            className="zke-focus text-primary rounded-inline break-all hover:underline"
+            className="yce-focus text-primary rounded-inline break-all hover:underline"
           >
             {label || href}
           </a>

@@ -11,9 +11,6 @@ import (
 	"sync"
 	"time"
 
-	agentv1 "github.com/togettoyou/zke/api/agent/v1"
-	"github.com/togettoyou/zke/pkg/shared/agentprotocol"
-	"github.com/togettoyou/zke/pkg/shared/kubernetescatalog"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
@@ -21,6 +18,9 @@ import (
 	"k8s.io/apimachinery/pkg/types"
 	"k8s.io/client-go/discovery"
 	"k8s.io/client-go/dynamic"
+	agentv1 "yce/api/agent/v1"
+	"yce/pkg/shared/agentprotocol"
+	"yce/pkg/shared/kubernetescatalog"
 )
 
 const kubernetesJSONContentType = "application/json"
@@ -407,7 +407,7 @@ func resourceVerbName(verb agentv1.ResourceVerb) string {
 // The reason travels to the Server as the response reason, and the Server maps
 // each one to an error of its own. That distinction matters at the far end: a
 // 403 the API Server returned is an RBAC gap an operator can close by granting
-// the Agent more, while these two are ZKE's own boundaries, which no amount of
+// the Agent more, while these two are YCE's own boundaries, which no amount of
 // Kubernetes permission will move. Reporting both as the same failure sends
 // whoever reads it to edit a ClusterRole that was never the problem.
 type resourceRefusal struct {

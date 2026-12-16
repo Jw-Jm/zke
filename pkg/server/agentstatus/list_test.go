@@ -6,9 +6,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/togettoyou/zke/pkg/server/agentconn"
-	"github.com/togettoyou/zke/pkg/server/store"
-	"github.com/togettoyou/zke/pkg/shared/pagination"
+	"yce/pkg/server/agentconn"
+	"yce/pkg/server/store"
+	"yce/pkg/shared/pagination"
 )
 
 const (

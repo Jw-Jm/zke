@@ -1,5 +1,5 @@
 {
-  "name": "@zke/console",
+  "name": "@yce/console",
   "private": true,
   "version": "0.0.0",
   "type": "module",
@@ -16,7 +16,7 @@
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "gen:api": "openapi-typescript ../../api/openapi/zke-server.v1.yaml -o src/api/schema.d.ts"
+    "gen:api": "openapi-typescript ../../api/openapi/yce-server.v1.yaml -o src/api/schema.d.ts"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",

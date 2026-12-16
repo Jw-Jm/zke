@@ -7,8 +7,8 @@ import (
 	"io"
 	"testing"
 
-	agentv1 "github.com/togettoyou/zke/api/agent/v1"
-	"github.com/togettoyou/zke/pkg/server/agentconn"
+	agentv1 "yce/api/agent/v1"
+	"yce/pkg/server/agentconn"
 )
 
 const podLogsTestClusterID = "00000000-0000-4000-8000-000000000003"

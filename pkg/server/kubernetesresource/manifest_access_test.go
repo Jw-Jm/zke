@@ -6,8 +6,8 @@ import (
 	"io"
 	"testing"
 
-	agentv1 "github.com/togettoyou/zke/api/agent/v1"
-	"github.com/togettoyou/zke/pkg/shared/kubernetescatalog"
+	agentv1 "yce/api/agent/v1"
+	"yce/pkg/shared/kubernetescatalog"
 )
 
 // The Agent removes Secrets from the catalog it reports, because that catalog
@@ -243,7 +243,7 @@ func TestManifestApplyGuardsKeepTheFamilyRules(t *testing.T) {
 			"name":      "credentials",
 			"namespace": "team-a",
 			"labels": map[string]any{
-				"app.kubernetes.io/managed-by": "zke-server",
+				"app.kubernetes.io/managed-by": "yce-server",
 			},
 		},
 		"type": "Opaque",
@@ -255,13 +255,13 @@ func TestManifestApplyGuardsKeepTheFamilyRules(t *testing.T) {
 		"type":       "Opaque",
 	}
 
-	// An object may not award itself ZKE's ownership label.
+	// An object may not award itself YCE's ownership label.
 	if err := access.guardApply(ManifestFamilySecret, nil, platformLabelled); !errors.Is(err, ErrPlatformLabelClaimed) {
 		t.Fatalf("claiming the platform label = %v, want ErrPlatformLabelClaimed", err)
 	}
-	// An existing ZKE-labelled Secret remains writable after authorization.
+	// An existing YCE-labelled Secret remains writable after authorization.
 	if err := access.guardApply(ManifestFamilySecret, platformLabelled, plainSecret); err != nil {
-		t.Fatalf("writing a ZKE Secret = %v", err)
+		t.Fatalf("writing a YCE Secret = %v", err)
 	}
 	// `type` is fixed at creation, and the manifest path says so rather than
 	// letting the rejection arrive as a message about a field nobody touched.
@@ -370,29 +370,29 @@ func TestManifestDeleteGuardKeepsClusterScopedManagedBoundary(t *testing.T) {
 	})
 	managed := map[string]any{
 		"metadata": map[string]any{
-			"name": "zke-agent",
+			"name": "yce-agent",
 			"labels": map[string]any{
-				"app.kubernetes.io/managed-by": "zke-server",
+				"app.kubernetes.io/managed-by": "yce-server",
 			},
 		},
 	}
 	if err := access.guardDelete(ManifestFamilyAuthorization, managed); !errors.Is(err, ErrManagedResource) {
-		t.Fatalf("deleting a ZKE ClusterRole = %v, want ErrManagedResource", err)
+		t.Fatalf("deleting a YCE ClusterRole = %v, want ErrManagedResource", err)
 	}
 	managedNamespaced := map[string]any{
 		"metadata": map[string]any{
-			"name":      "zke-agent",
-			"namespace": "zke-system",
+			"name":      "yce-agent",
+			"namespace": "yce-system",
 			"labels": map[string]any{
-				"app.kubernetes.io/managed-by": "zke-server",
+				"app.kubernetes.io/managed-by": "yce-server",
 			},
 		},
 	}
 	if err := access.guardDelete(ManifestFamilyAuthorization, managedNamespaced); err != nil {
-		t.Fatalf("deleting a namespaced ZKE Role = %v", err)
+		t.Fatalf("deleting a namespaced YCE Role = %v", err)
 	}
 	if err := access.guardDelete(ManifestFamilySecret, managed); err != nil {
-		t.Fatalf("deleting a ZKE Secret = %v", err)
+		t.Fatalf("deleting a YCE Secret = %v", err)
 	}
 }
 

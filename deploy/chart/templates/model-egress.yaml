@@ -1,0 +1,76 @@
+{{- $egress := include "yce.modelEgressConfig" . | fromJson -}}
+{{- if $egress.enabled }}
+{{- $policyName := include "yce.modelEgress.policyName" . -}}
+{{- $serviceAccountName := include "yce.modelEgress.serviceAccountName" . -}}
+# The only Kubernetes identity with access to the dedicated model egress
+# policy. It is bound to this release's ServiceAccount, never to the Server
+# container's default token (which is disabled), and has get/update only on
+# the single named NetworkPolicy.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: {{ $serviceAccountName }}
+  labels:
+    {{- include "yce.labels" . | nindent 4 }}
+    {{- include "yce.server.selectorLabels" . | nindent 4 }}
+    app.kubernetes.io/component: model-egress-sync
+automountServiceAccountToken: false
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: {{ $serviceAccountName }}
+  labels:
+    {{- include "yce.labels" . | nindent 4 }}
+    app.kubernetes.io/component: model-egress-sync
+rules:
+  - apiGroups:
+      - networking.k8s.io
+    resources:
+      - networkpolicies
+    resourceNames:
+      - {{ $policyName | quote }}
+    verbs:
+      - get
+      - update
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: {{ $serviceAccountName }}
+  labels:
+    {{- include "yce.labels" . | nindent 4 }}
+    app.kubernetes.io/component: model-egress-sync
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: {{ $serviceAccountName }}
+subjects:
+  - kind: ServiceAccount
+    name: {{ $serviceAccountName }}
+    namespace: {{ .Release.Namespace }}
+---
+# Dedicated Egress-only policy managed at runtime by yce-model-egress-sync.
+# Helm creates it empty and fixes ownership/selector metadata; the synchronizer
+# only replaces this policy's single managed egress rule with exact /32 or /128
+# addresses and the current approved target TCP port. Static rules and the
+# default-deny policy remain separate.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ $policyName }}
+  labels:
+    {{- include "yce.labels" . | nindent 4 }}
+    {{- include "yce.server.selectorLabels" . | nindent 4 }}
+  annotations:
+    yce.io/model-egress-policy: "true"
+    yce.io/model-egress-release: {{ .Release.Name | quote }}
+    yce.io/model-egress-namespace: {{ .Release.Namespace | quote }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "yce.server.selectorLabels" . | nindent 6 }}
+  policyTypes:
+    - Egress
+  egress: []
+{{- end }}

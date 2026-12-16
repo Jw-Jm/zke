@@ -10,14 +10,14 @@ import (
 	"testing"
 	"time"
 
-	agentv1 "github.com/togettoyou/zke/api/agent/v1"
-	"github.com/togettoyou/zke/pkg/server/kubernetesresource"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	"k8s.io/apimachinery/pkg/runtime/schema"
 	"k8s.io/client-go/dynamic"
 	"k8s.io/client-go/kubernetes"
+	agentv1 "yce/api/agent/v1"
+	"yce/pkg/server/kubernetesresource"
 )
 
 // TestLiveKubernetesResourceCRUDOverRealQUIC is opt-in because it mutates the
@@ -25,8 +25,8 @@ import (
 // direct-client cleanup fallback, so a failed protocol assertion does not leave
 // the developer's cluster polluted.
 func TestLiveKubernetesResourceCRUDOverRealQUIC(t *testing.T) {
-	if os.Getenv("ZKE_LIVE_KUBERNETES_E2E") != "1" {
-		t.Skip("set ZKE_LIVE_KUBERNETES_E2E=1 to use the current kubeconfig")
+	if os.Getenv("YCE_LIVE_KUBERNETES_E2E") != "1" {
+		t.Skip("set YCE_LIVE_KUBERNETES_E2E=1 to use the current kubeconfig")
 	}
 	if runtime.GOOS == "windows" {
 		t.Skip("real QUIC listener timing is not stable on Windows")
@@ -47,8 +47,8 @@ func TestLiveKubernetesResourceCRUDOverRealQUIC(t *testing.T) {
 	}
 
 	suffix := strconv.FormatInt(time.Now().UTC().UnixNano(), 36)
-	namespace := "zke-e2e-" + suffix
-	group := "e2e-" + suffix + ".zke.io"
+	namespace := "yce-e2e-" + suffix
+	group := "e2e-" + suffix + ".yce.io"
 	crdName := "widgets." + group
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
 	defer cancel()
@@ -100,7 +100,7 @@ func TestLiveKubernetesResourceCRUDOverRealQUIC(t *testing.T) {
 			typedClient.Discovery(),
 			limits.maxBodyBytes,
 			0,
-			"zke-system",
+			"yce-system",
 		),
 		limits,
 	)
@@ -112,7 +112,7 @@ func TestLiveKubernetesResourceCRUDOverRealQUIC(t *testing.T) {
 			ClusterID: testClusterID,
 			Name:      namespace,
 			Labels: map[string]string{
-				"app.kubernetes.io/managed-by": "zke-e2e",
+				"app.kubernetes.io/managed-by": "yce-e2e",
 			},
 			Confirm:        true,
 			IdempotencyKey: liveKey("namespace-create", suffix),
@@ -124,7 +124,7 @@ func TestLiveKubernetesResourceCRUDOverRealQUIC(t *testing.T) {
 	namespaceDetail, err := service.GetNamespace(ctx, testClusterID, namespace)
 	if err != nil ||
 		namespaceDetail.UID != createdNamespace.UID ||
-		namespaceDetail.Labels["app.kubernetes.io/managed-by"] != "zke-e2e" {
+		namespaceDetail.Labels["app.kubernetes.io/managed-by"] != "yce-e2e" {
 		t.Fatalf("Namespace detail=%+v err=%v", namespaceDetail, err)
 	}
 	namespacePage, err := service.ListNamespaces(
@@ -330,7 +330,7 @@ func TestLiveKubernetesResourceCRUDOverRealQUIC(t *testing.T) {
 			PatchType: agentv1.PatchType_PATCH_TYPE_APPLY,
 			Patch:     mustJSON(t, appliedConfigMap),
 			Options: kubernetesresource.MutationOptions{
-				FieldManager: "zke-e2e",
+				FieldManager: "yce-e2e",
 			},
 			Confirm:        true,
 			IdempotencyKey: liveKey("configmap-apply", suffix),
@@ -377,11 +377,11 @@ func TestLiveKubernetesResourceCRUDOverRealQUIC(t *testing.T) {
 					"spec": map[string]any{
 						"replicas": int64(0),
 						"selector": map[string]any{
-							"matchLabels": map[string]any{"app": "zke-e2e"},
+							"matchLabels": map[string]any{"app": "yce-e2e"},
 						},
 						"template": map[string]any{
 							"metadata": map[string]any{
-								"labels": map[string]any{"app": "zke-e2e"},
+								"labels": map[string]any{"app": "yce-e2e"},
 							},
 							"spec": map[string]any{
 								"containers": []any{map[string]any{

@@ -8,14 +8,14 @@ import (
 	"reflect"
 
 	"github.com/quic-go/quic-go"
-	agentv1 "github.com/togettoyou/zke/api/agent/v1"
 	"google.golang.org/protobuf/proto"
+	agentv1 "yce/api/agent/v1"
 )
 
 const (
 	ProtocolVersion               uint32 = 1
 	ProtocolVersionLabel                 = "v1"
-	ALPN                                 = "zke-agent/1"
+	ALPN                                 = "yce-agent/1"
 	MaxFrameSize                         = 64 * 1024
 	CapabilityCertificateRenewal         = "certificate-renewal-v1"
 	CapabilityResourceV1                 = "resource.v1"

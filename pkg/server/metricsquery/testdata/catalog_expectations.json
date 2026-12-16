@@ -1,0 +1,9139 @@
+{
+ "families": {},
+ "queries": {
+  "apiserver_availability": {
+   "families": [
+    "apiserver_request_total"
+   ],
+   "series": [
+    {
+     "labels": {
+      "instance": "10.0.0.1:6443"
+     },
+     "value": 0.994909
+    }
+   ],
+   "sources": [
+    "kube-apiserver"
+   ],
+   "unit": "ratio"
+  },
+  "apiserver_cpu": {
+   "families": [
+    "process_cpu_seconds_total"
+   ],
+   "series": [
+    {
+     "labels": {
+      "instance": "10.0.0.1:6443"
+     },
+     "value": 1000.0
+    }
+   ],
+   "sources": [
+    "kube-apiserver"
+   ],
+   "unit": "millicores"
+  },
+  "apiserver_error_budget": {
+   "families": [
+    "apiserver_request_total"
+   ],
+   "series": [
+    {
+     "labels": {
+      "instance": "10.0.0.1:6443"
+     },
+     "value": 0.00509091
+    }
+   ],
+   "sources": [
+    "kube-apiserver"
+   ],
+   "unit": "ratio"
+  },
+  "apiserver_inflight": {
+   "families": [
+    "apiserver_current_inflight_requests"
+   ],
+   "series": [
+    {
+     "labels": {
+      "instance": "10.0.0.1:6443",
+      "job": "kube-apiserver"
+     },
+     "value": 7.0
+    }
+   ],
+   "sources": [
+    "kube-apiserver"
+   ],
+   "unit": "count"
+  },
+  "apiserver_latency": {
+   "families": [
+    "apiserver_request_duration_seconds_bucket"
+   ],
+   "series": [
+    {
+     "labels": {
+      "instance": "10.0.0.1:6443",
+      "job": "kube-apiserver"
+     },
+     "value": 10.0
+    }
+   ],
+   "sources": [
+    "kube-apiserver"
+   ],
+   "unit": "seconds"
+  },
+  "apiserver_latency_average": {
+   "families": [
+    "apiserver_request_duration_seconds_count",
+    "apiserver_request_duration_seconds_sum"
+   ],
+   "series": [
+    {
+     "labels": {
+      "instance": "10.0.0.1:6443"
+     },
+     "value": 0.5
+    }
+   ],
+   "sources": [
+    "kube-apiserver"
+   ],
+   "tolerance": 0.05,
+   "unit": "seconds"
+  },
+  "apiserver_memory": {
+   "families": [
+    "process_resident_memory_bytes"
+   ],
+   "series": [
+    {
+     "labels": {
+      "instance": "10.0.0.1:6443"
+     },
+     "value": 536871000.0
+    }
+   ],
+   "sources": [
+    "kube-apiserver"
+   ],
+   "unit": "bytes"
+  },
+  "apiserver_read_availability": {
+   "families": [
+    "apiserver_request_total"
+   ],
+   "series": [
+    {
+     "labels": {
+      "instance": "10.0.0.1:6443"
+     },
+     "value": 0.994764
+    }
+   ],
+   "sources": [
+    "kube-apiserver"
+   ],
+   "unit": "ratio"
+  },
+  "apiserver_read_errors": {
+   "families": [
+    "apiserver_request_total"
+   ],
+   "series": [
+    {
+     "labels": {
+      "code": "500",
+      "instance": "10.0.0.1:6443"
+     },
+     "value": 0.1
+    }
+   ],
+   "sources": [
+    "kube-apiserver"
+   ],
+   "unit": "ops_per_second"
+  },
+  "apiserver_read_latency_average": {
+   "families": [
+    "apiserver_request_duration_seconds_count",
+    "apiserver_request_duration_seconds_sum"
+   ],
+   "series": [
+    {
+     "labels": {
+      "instance": "10.0.0.1:6443"
+     },
+     "value": 0.5
+    }
+   ],
+   "sources": [
+    "kube-apiserver"
+   ],
+   "tolerance": 0.05,
+   "unit": "seconds"
+  },
+  "apiserver_read_requests": {
+   "families": [
+    "apiserver_request_total"
+   ],
+   "series": [
+    {
+     "labels": {
+      "instance": "10.0.0.1:6443",
+      "verb": "GET"
+     },
+     "value": 10.1
+    },
+    {
+     "labels": {
+      "instance": "10.0.0.1:6443",
+      "verb": "LIST"
+     },
+     "value": 5.0
+    },
+    {
+     "labels": {
+      "instance": "10.0.0.1:6443",
+      "verb": "WATCH"
+     },
+     "value": 4.0
+    }
+   ],
+   "sources": [
+    "kube-apiserver"
+   ],
+   "unit": "ops_per_second"
+  },
+  "apiserver_requests": {
+   "families": [
+    "apiserver_request_total"
+   ],
+   "series": [
+    {
+     "labels": {
+      "instance": "10.0.0.1:6443",
+      "job": "kube-apiserver"
+     },
+     "value": 22.9167
+    }
+   ],
+   "sources": [
+    "kube-apiserver"
+   ],
+   "unit": "ops_per_second"
+  },
+  "apiserver_response_size": {
+   "families": [
+    "apiserver_response_sizes_bucket"
+   ],
+   "series": [
+    {
+     "labels": {
+      "instance": "10.0.0.1:6443"
+     },
+     "value": 10.0
+    }
+   ],
+   "sources": [
+    "kube-apiserver"
+   ],
+   "unit": "bytes"
+  },
+  "apiserver_self_requests": {
+   "families": [
+    "apiserver_selfrequest_total"
+   ],
+   "series": [
+    {
+     "labels": {
+      "instance": "10.0.0.1:6443",
+      "job": "kube-apiserver"
+     },
+     "value": 0.5
+    }
+   ],
+   "sources": [
+    "kube-apiserver"
+   ],
+   "unit": "ops_per_second"
+  },
+  "apiserver_too_many_objects": {
+   "families": [
+    "list_too_many_objects_events_total"
+   ],
+   "series": [
+    {
+     "labels": {
+      "instance": "10.0.0.1:6443",
+      "job": "kube-apiserver"
+     },
+     "value": 0.0166667
+    }
+   ],
+   "sources": [
+    "kube-apiserver"
+   ],
+   "unit": "ops_per_second"
+  },
+  "apiserver_too_old_objects": {
+   "families": [
+    "watch_too_old_objects_events_total"
+   ],
+   "series": [
+    {
+     "labels": {
+      "instance": "10.0.0.1:6443",
+      "job": "kube-apiserver"
+     },
+     "value": 0.0166667
+    }
+   ],
+   "sources": [
+    "kube-apiserver"
+   ],
+   "unit": "ops_per_second"
+  },
+  "apiserver_up": {
+   "families": [
+    "up"
+   ],
+   "series": [
+    {
+     "labels": {
+      "instance": "10.0.0.1:6443"
+     },
+     "value": 1.0
+    }
+   ],
+   "sources": [
+    "kube-apiserver"
+   ],
+   "unit": "ratio"
+  },
+  "apiserver_watch_events": {
+   "families": [
+    "apiserver_watch_events_total"
+   ],
+   "series": [
+    {
+     "labels": {
+      "instance": "10.0.0.1:6443",
+      "job": "kube-apiserver"
+     },
+     "value": 2.0
+    }
+   ],
+   "sources": [
+    "kube-apiserver"
+   ],
+   "unit": "ops_per_second"
+  },
+  "apiserver_write_availability": {
+   "families": [
+    "apiserver_request_total"
+   ],
+   "series": [
+    {
+     "labels": {
+      "instance": "10.0.0.1:6443"
+     },
+     "value": 0.995633
+    }
+   ],
+   "sources": [
+    "kube-apiserver"
+   ],
+   "unit": "ratio"
+  },
+  "apiserver_write_errors": {
+   "families": [
+    "apiserver_request_total"
+   ],
+   "series": [
+    {
+     "labels": {
+      "code": "500",
+      "instance": "10.0.0.1:6443"
+     },
+     "value": 0.0166667
+    }
+   ],
+   "sources": [
+    "kube-apiserver"
+   ],
+   "unit": "ops_per_second"
+  },
+  "apiserver_write_latency_average": {
+   "families": [
+    "apiserver_request_duration_seconds_count",
+    "apiserver_request_duration_seconds_sum"
+   ],
+   "series": [
+    {
+     "labels": {
+      "instance": "10.0.0.1:6443"
+     },
+     "value": 0.5
+    }
+   ],
+   "sources": [
+    "kube-apiserver"
+   ],
+   "tolerance": 0.05,
+   "unit": "seconds"
+  },
+  "apiserver_write_requests": {
+   "families": [
+    "apiserver_request_total"
+   ],
+   "series": [
+    {
+     "labels": {
+      "instance": "10.0.0.1:6443",
+      "verb": "POST"
+     },
+     "value": 2.0
+    },
+    {
+     "labels": {
+      "instance": "10.0.0.1:6443",
+      "verb": "PUT"
+     },
+     "value": 1.0
+    },
+    {
+     "labels": {
+      "instance": "10.0.0.1:6443",
+      "verb": "PATCH"
+     },
+     "value": 0.8
+    },
+    {
+     "labels": {
+      "instance": "10.0.0.1:6443",
+      "verb": "DELETE"
+     },
+     "value": 0.0166667
+    }
+   ],
+   "sources": [
+    "kube-apiserver"
+   ],
+   "unit": "ops_per_second"
+  },
+  "cluster_container_restarts": {
+   "families": [
+    "kube_pod_container_status_restarts_total"
+   ],
+   "series": [
+    {
+     "labels": {},
+     "value": 0.0
+    }
+   ],
+   "sources": [
+    "kube-state-metrics"
+   ],
+   "unit": "count"
+  },
+  "cluster_cpu_allocatable": {
+   "families": [
+    "kube_node_status_allocatable"
+   ],
+   "series": [
+    {
+     "labels": {},
+     "value": 4000.0
+    }
+   ],
+   "sources": [
+    "kube-state-metrics"
+   ],
+   "unit": "millicores"
+  },
+  "cluster_cpu_commitment": {
+   "families": [
+    "kube_node_status_allocatable",
+    "kube_pod_container_resource_requests"
+   ],
+   "series": [
+    {
+     "labels": {},
+     "value": 0.3375
+    }
+   ],
+   "sources": [
+    "kube-state-metrics"
+   ],
+   "unit": "ratio"
+  },
+  "cluster_cpu_limits": {
+   "families": [
+    "kube_pod_container_resource_limits"
+   ],
+   "series": [
+    {
+     "labels": {},
+     "value": 2700.0
+    }
+   ],
+   "sources": [
+    "kube-state-metrics"
+   ],
+   "unit": "millicores"
+  },
+  "cluster_cpu_mode": {
+   "families": [
+    "node_cpu_seconds_total"
+   ],
+   "series": [
+    {
+     "labels": {
+      "mode": "iowait"
+     },
+     "value": 0.0
+    },
+    {
+     "labels": {
+      "mode": "steal"
+     },
+     "value": 0.0
+    },
+    {
+     "labels": {
+      "mode": "system"
+     },
+     "value": 0.0
+    }
+   ],
+   "sources": [
+    "node-exporter"
+   ],
+   "unit": "ratio"
+  },
+  "cluster_cpu_requests": {
+   "families": [
+    "kube_pod_container_resource_requests"
+   ],
+   "series": [
+    {
+     "labels": {},
+     "value": 1350.0
+    }
+   ],
+   "sources": [
+    "kube-state-metrics"
+   ],
+   "unit": "millicores"
+  },
+  "cluster_cpu_usage": {
+   "families": [
+    "node_cpu_usage_seconds_total"
+   ],
+   "series": [
+    {
+     "labels": {},
+     "value": 16.6667
+    }
+   ],
+   "sources": [
+    "kubelet-resource"
+   ],
+   "tolerance": 0.05,
+   "unit": "millicores"
+  },
+  "cluster_cpu_utilization": {
+   "families": [
+    "kube_node_status_allocatable",
+    "node_cpu_usage_seconds_total"
+   ],
+   "series": [
+    {
+     "labels": {},
+     "value": 0.00416667
+    }
+   ],
+   "sources": [
+    "kube-state-metrics",
+    "kubelet-resource"
+   ],
+   "unit": "ratio"
+  },
+  "cluster_inventory": {
+   "families": [
+    "kube_daemonset_status_desired_number_scheduled",
+    "kube_deployment_status_replicas",
+    "kube_node_status_condition",
+    "kube_pod_status_phase",
+    "kube_statefulset_status_replicas"
+   ],
+   "series": [
+    {
+     "labels": {
+      "resource": "deployment"
+     },
+     "value": 2.0
+    },
+    {
+     "labels": {
+      "resource": "node"
+     },
+     "value": 1.0
+    },
+    {
+     "labels": {
+      "resource": "node_ready"
+     },
+     "value": 1.0
+    },
+    {
+     "labels": {
+      "resource": "pod_pending"
+     },
+     "value": 0.0
+    },
+    {
+     "labels": {
+      "resource": "pod_running"
+     },
+     "value": 4.0
+    },
+    {
+     "labels": {
+      "resource": "statefulset"
+     },
+     "value": 1.0
+    },
+    {
+     "labels": {
+      "resource": "daemonset"
+     },
+     "value": 1.0
+    }
+   ],
+   "sources": [
+    "kube-state-metrics"
+   ],
+   "unit": "count"
+  },
+  "cluster_job_active": {
+   "families": [
+    "kube_job_status_active"
+   ],
+   "series": [
+    {
+     "labels": {},
+     "value": 1.0
+    }
+   ],
+   "sources": [
+    "kube-state-metrics"
+   ],
+   "unit": "count"
+  },
+  "cluster_job_failed": {
+   "families": [
+    "kube_job_status_failed"
+   ],
+   "series": [
+    {
+     "labels": {},
+     "value": 2.0
+    }
+   ],
+   "sources": [
+    "kube-state-metrics"
+   ],
+   "unit": "count"
+  },
+  "cluster_memory_allocatable": {
+   "families": [
+    "kube_node_status_allocatable"
+   ],
+   "series": [
+    {
+     "labels": {},
+     "value": 8589930000.0
+    }
+   ],
+   "sources": [
+    "kube-state-metrics"
+   ],
+   "unit": "bytes"
+  },
+  "cluster_memory_commitment": {
+   "families": [
+    "kube_node_status_allocatable",
+    "kube_pod_container_resource_requests"
+   ],
+   "series": [
+    {
+     "labels": {},
+     "value": 0.117188
+    }
+   ],
+   "sources": [
+    "kube-state-metrics"
+   ],
+   "unit": "ratio"
+  },
+  "cluster_memory_limits": {
+   "families": [
+    "kube_pod_container_resource_limits"
+   ],
+   "series": [
+    {
+     "labels": {},
+     "value": 2013270000.0
+    }
+   ],
+   "sources": [
+    "kube-state-metrics"
+   ],
+   "unit": "bytes"
+  },
+  "cluster_memory_requests": {
+   "families": [
+    "kube_pod_container_resource_requests"
+   ],
+   "series": [
+    {
+     "labels": {},
+     "value": 1006630000.0
+    }
+   ],
+   "sources": [
+    "kube-state-metrics"
+   ],
+   "unit": "bytes"
+  },
+  "cluster_memory_usage": {
+   "families": [
+    "node_memory_working_set_bytes"
+   ],
+   "series": [
+    {
+     "labels": {},
+     "value": 1073740000.0
+    }
+   ],
+   "sources": [
+    "kubelet-resource"
+   ],
+   "tolerance": 0.05,
+   "unit": "bytes"
+  },
+  "cluster_memory_utilization": {
+   "families": [
+    "kube_node_status_allocatable",
+    "node_memory_working_set_bytes"
+   ],
+   "series": [
+    {
+     "labels": {},
+     "value": 0.125
+    }
+   ],
+   "sources": [
+    "kube-state-metrics",
+    "kubelet-resource"
+   ],
+   "unit": "ratio"
+  },
+  "cluster_network_receive": {
+   "families": [
+    "container_network_receive_bytes_total"
+   ],
+   "series": [
+    {
+     "labels": {},
+     "value": 4000.0
+    }
+   ],
+   "sources": [
+    "kubelet-cadvisor"
+   ],
+   "unit": "bytes_per_second"
+  },
+  "cluster_network_receive_drops": {
+   "families": [
+    "container_network_receive_packets_dropped_total"
+   ],
+   "series": [
+    {
+     "labels": {},
+     "value": 0.15
+    }
+   ],
+   "sources": [
+    "kubelet-cadvisor"
+   ],
+   "unit": "ops_per_second"
+  },
+  "cluster_network_receive_packets": {
+   "families": [
+    "container_network_receive_packets_total"
+   ],
+   "series": [
+    {
+     "labels": {},
+     "value": 130.0
+    }
+   ],
+   "sources": [
+    "kubelet-cadvisor"
+   ],
+   "unit": "ops_per_second"
+  },
+  "cluster_network_transmit": {
+   "families": [
+    "container_network_transmit_bytes_total"
+   ],
+   "series": [
+    {
+     "labels": {},
+     "value": 8000.0
+    }
+   ],
+   "sources": [
+    "kubelet-cadvisor"
+   ],
+   "unit": "bytes_per_second"
+  },
+  "cluster_network_transmit_drops": {
+   "families": [
+    "container_network_transmit_packets_dropped_total"
+   ],
+   "series": [
+    {
+     "labels": {},
+     "value": 0.15
+    }
+   ],
+   "sources": [
+    "kubelet-cadvisor"
+   ],
+   "unit": "ops_per_second"
+  },
+  "cluster_network_transmit_packets": {
+   "families": [
+    "container_network_transmit_packets_total"
+   ],
+   "series": [
+    {
+     "labels": {},
+     "value": 104.0
+    }
+   ],
+   "sources": [
+    "kubelet-cadvisor"
+   ],
+   "unit": "ops_per_second"
+  },
+  "cluster_node_pressure": {
+   "families": [
+    "kube_node_status_condition"
+   ],
+   "series": [
+    {
+     "labels": {
+      "condition": "MemoryPressure"
+     },
+     "value": 0.0
+    }
+   ],
+   "sources": [
+    "kube-state-metrics"
+   ],
+   "unit": "count"
+  },
+  "cluster_node_readiness": {
+   "families": [
+    "kube_node_status_condition"
+   ],
+   "series": [
+    {
+     "labels": {
+      "status": "true"
+     },
+     "value": 1.0
+    }
+   ],
+   "sources": [
+    "kube-state-metrics"
+   ],
+   "unit": "count"
+  },
+  "cluster_node_unschedulable": {
+   "families": [
+    "kube_node_spec_unschedulable"
+   ],
+   "series": [
+    {
+     "labels": {},
+     "value": 0.0
+    }
+   ],
+   "sources": [
+    "kube-state-metrics"
+   ],
+   "unit": "count"
+  },
+  "cluster_pod_phase": {
+   "families": [
+    "kube_pod_status_phase"
+   ],
+   "series": [
+    {
+     "labels": {
+      "phase": "Pending"
+     },
+     "value": 0.0
+    },
+    {
+     "labels": {
+      "phase": "Running"
+     },
+     "value": 4.0
+    }
+   ],
+   "sources": [
+    "kube-state-metrics"
+   ],
+   "unit": "count"
+  },
+  "cluster_pod_ready": {
+   "families": [
+    "kube_pod_status_ready"
+   ],
+   "series": [
+    {
+     "labels": {},
+     "value": 4.0
+    }
+   ],
+   "sources": [
+    "kube-state-metrics"
+   ],
+   "unit": "count"
+  },
+  "cluster_pod_unschedulable": {
+   "families": [
+    "kube_pod_status_unschedulable"
+   ],
+   "series": [
+    {
+     "labels": {},
+     "value": 0.0
+    }
+   ],
+   "sources": [
+    "kube-state-metrics"
+   ],
+   "unit": "count"
+  },
+  "cluster_pv_phase": {
+   "families": [
+    "kube_persistentvolume_status_phase"
+   ],
+   "series": [
+    {
+     "labels": {
+      "phase": "Bound"
+     },
+     "value": 1.0
+    }
+   ],
+   "sources": [
+    "kube-state-metrics"
+   ],
+   "unit": "count"
+  },
+  "cluster_pvc_phase": {
+   "families": [
+    "kube_persistentvolumeclaim_status_phase"
+   ],
+   "series": [
+    {
+     "labels": {
+      "phase": "Bound"
+     },
+     "value": 1.0
+    }
+   ],
+   "sources": [
+    "kube-state-metrics"
+   ],
+   "unit": "count"
+  },
+  "collection_health": {
+   "families": [
+    "up"
+   ],
+   "series": [
+    {
+     "labels": {},
+     "value": 0.909091
+    }
+   ],
+   "sources": [
+    "vmagent-self"
+   ],
+   "unit": "ratio"
+  },
+  "collection_node_collectors": {
+   "families": [
+    "node_scrape_collector_success"
+   ],
+   "series": [
+    {
+     "labels": {
+      "collector": "pressure"
+     },
+     "value": 1.0
+    }
+   ],
+   "sources": [
+    "node-exporter"
+   ],
+   "unit": "count"
+  },
+  "collection_samples": {
+   "families": [
+    "scrape_samples_post_metric_relabeling"
+   ],
+   "series": [
+    {
+     "labels": {
+      "job": "kubelet-resource"
+     },
+     "value": 1200.0
+    }
+   ],
+   "sources": [
+    "vmagent-self"
+   ],
+   "unit": "count"
+  },
+  "collection_scrape_duration": {
+   "families": [
+    "scrape_duration_seconds"
+   ],
+   "series": [
+    {
+     "labels": {
+      "job": "kubelet-resource"
+     },
+     "value": 0.4
+    }
+   ],
+   "sources": [
+    "vmagent-self"
+   ],
+   "unit": "seconds"
+  },
+  "collection_series_added": {
+   "families": [
+    "scrape_series_added"
+   ],
+   "series": [
+    {
+     "labels": {
+      "job": "kubelet-resource"
+     },
+     "value": 3.0
+    }
+   ],
+   "sources": [
+    "vmagent-self"
+   ],
+   "unit": "count"
+  },
+  "collection_target_health": {
+   "families": [
+    "up"
+   ],
+   "series": [
+    {
+     "labels": {
+      "job": "kube-proxy"
+     },
+     "value": 1.0
+    },
+    {
+     "labels": {
+      "job": "kubelet-resource"
+     },
+     "value": 1.0
+    },
+    {
+     "labels": {
+      "job": "kubelet-cadvisor"
+     },
+     "value": 1.0
+    },
+    {
+     "labels": {
+      "job": "kube-apiserver"
+     },
+     "value": 1.0
+    },
+    {
+     "labels": {
+      "job": "kube-scheduler"
+     },
+     "value": 1.0
+    },
+    {
+     "labels": {
+      "job": "kubelet"
+     },
+     "value": 1.0
+    },
+    {
+     "labels": {
+      "job": "dcgm-exporter"
+     },
+     "value": 1.0
+    },
+    {
+     "labels": {
+      "job": "kube-state-metrics"
+     },
+     "value": 1.0
+    },
+    {
+     "labels": {
+      "job": "coredns"
+     },
+     "value": 1.0
+    },
+    {
+     "labels": {
+      "job": "kube-controller-manager"
+     },
+     "value": 1.0
+    }
+   ],
+   "sources": [
+    "vmagent-self"
+   ],
+   "unit": "ratio"
+  },
+  "container_cpu_throttling": {
+   "families": [
+    "container_cpu_cfs_periods_total",
+    "container_cpu_cfs_throttled_periods_total"
+   ],
+   "series": [
+    {
+     "labels": {
+      "container": "app",
+      "namespace": "kube-system",
+      "pod": "probe-pod"
+     },
+     "value": 0.1
+    }
+   ],
+   "sources": [
+    "kubelet-cadvisor"
+   ],
+   "unit": "ratio"
+  },
+  "container_cpu_usage": {
+   "families": [
+    "container_cpu_usage_seconds_total"
+   ],
+   "series": [
+    {
+     "labels": {
+      "container": "app",
+      "namespace": "kube-system",
+      "pod": "probe-pod"
+     },
+     "value": 16.6667
+    }
+   ],
+   "sources": [
+    "kubelet-resource"
+   ],
+   "tolerance": 0.05,
+   "unit": "millicores"
+  },
+  "container_memory_usage": {
+   "families": [
+    "container_memory_working_set_bytes"
+   ],
+   "series": [
+    {
+     "labels": {
+      "container": "app",
+      "namespace": "kube-system",
+      "pod": "probe-pod"
+     },
+     "value": 134218000.0
+    }
+   ],
+   "sources": [
+    "kubelet-resource"
+   ],
+   "tolerance": 0.05,
+   "unit": "bytes"
+  },
+  "control_plane_cpu": {
+   "families": [
+    "process_cpu_seconds_total"
+   ],
+   "series": [
+    {
+     "labels": {
+      "instance": "10.0.0.1:6443",
+      "job": "kube-apiserver"
+     },
+     "value": 1000.0
+    },
+    {
+     "labels": {
+      "instance": "10.0.0.1:10259",
+      "job": "kube-scheduler"
+     },
+     "value": 1000.0
+    },
+    {
+     "labels": {
+      "instance": "10.0.0.2:10250",
+      "job": "kubelet"
+     },
+     "value": 1000.0
+    },
+    {
+     "labels": {
+      "instance": "10.0.0.1:10257",
+      "job": "kube-controller-manager"
+     },
+     "value": 1000.0
+    },
+    {
+     "labels": {
+      "instance": "10.0.0.3:10249",
+      "job": "kube-proxy"
+     },
+     "value": 1000.0
+    }
+   ],
+   "sources": [
+    "coredns",
+    "kube-apiserver",
+    "kube-controller-manager",
+    "kube-proxy",
+    "kube-scheduler",
+    "kubelet",
+    "node-exporter"
+   ],
+   "unit": "millicores"
+  },
+  "control_plane_goroutines": {
+   "families": [
+    "go_goroutines"
+   ],
+   "series": [
+    {
+     "labels": {
+      "instance": "10.0.0.2:10250",
+      "job": "kubelet"
+     },
+     "value": 80.0
+    },
+    {
+     "labels": {
+      "instance": "10.0.0.1:10257",
+      "job": "kube-controller-manager"
+     },
+     "value": 80.0
+    },
+    {
+     "labels": {
+      "instance": "10.0.0.3:10249",
+      "job": "kube-proxy"
+     },
+     "value": 80.0
+    },
+    {
+     "labels": {
+      "instance": "10.0.0.1:6443",
+      "job": "kube-apiserver"
+     },
+     "value": 80.0
+    },
+    {
+     "labels": {
+      "instance": "10.0.0.1:10259",
+      "job": "kube-scheduler"
+     },
+     "value": 80.0
+    }
+   ],
+   "sources": [
+    "coredns",
+    "kube-apiserver",
+    "kube-controller-manager",
+    "kube-proxy",
+    "kube-scheduler",
+    "kubelet",
+    "node-exporter"
+   ],
+   "unit": "count"
+  },
+  "control_plane_memory": {
+   "families": [
+    "process_resident_memory_bytes"
+   ],
+   "series": [
+    {
+     "labels": {
+      "instance": "10.0.0.1:6443",
+      "job": "kube-apiserver"
+     },
+     "value": 536871000.0
+    },
+    {
+     "labels": {
+      "instance": "10.0.0.2:10250",
+      "job": "kubelet"
+     },
+     "value": 268435000.0
+    },
+    {
+     "labels": {
+      "instance": "10.0.0.1:10257",
+      "job": "kube-controller-manager"
+     },
+     "value": 268435000.0
+    },
+    {
+     "labels": {
+      "instance": "10.0.0.1:10259",
+      "job": "kube-scheduler"
+     },
+     "value": 134218000.0
+    },
+    {
+     "labels": {
+      "instance": "10.0.0.3:10249",
+      "job": "kube-proxy"
+     },
+     "value": 67108900.0
+    }
+   ],
+   "sources": [
+    "coredns",
+    "kube-apiserver",
+    "kube-controller-manager",
+    "kube-proxy",
+    "kube-scheduler",
+    "kubelet",
+    "node-exporter"
+   ],
+   "unit": "bytes"
+  },
+  "control_plane_rest_requests": {
+   "families": [
+    "rest_client_requests_total"
+   ],
+   "series": [
+    {
+     "labels": {
+      "instance": "10.0.0.3:10249",
+      "job": "kube-proxy"
+     },
+     "value": 0.5
+    },
+    {
+     "labels": {
+      "instance": "10.0.0.1:6443",
+      "job": "kube-apiserver"
+     },
+     "value": 0.5
+    },
+    {
+     "labels": {
+      "instance": "10.0.0.1:10259",
+      "job": "kube-scheduler"
+     },
+     "value": 0.5
+    },
+    {
+     "labels": {
+      "instance": "10.0.0.2:10250",
+      "job": "kubelet"
+     },
+     "value": 0.5
+    },
+    {
+     "labels": {
+      "instance": "10.0.0.1:10257",
+      "job": "kube-controller-manager"
+     },
+     "value": 0.5
+    }
+   ],
+   "sources": [
+    "kube-apiserver",
+    "kube-controller-manager",
+    "kube-proxy",
+    "kube-scheduler"
+   ],
+   "unit": "ops_per_second"
+  },
+  "control_plane_up": {
+   "families": [
+    "up"
+   ],
+   "series": [
+    {
+     "labels": {
+      "instance": "10.0.0.1:6443",
+      "job": "kube-apiserver"
+     },
+     "value": 1.0
+    },
+    {
+     "labels": {
+      "instance": "10.0.0.1:10259",
+      "job": "kube-scheduler"
+     },
+     "value": 1.0
+    },
+    {
+     "labels": {
+      "instance": "10.0.0.2:10250",
+      "job": "kubelet"
+     },
+     "value": 1.0
+    },
+    {
+     "labels": {
+      "instance": "10.0.0.1:10257",
+      "job": "kube-controller-manager"
+     },
+     "value": 1.0
+    },
+    {
+     "labels": {
+      "instance": "10.0.0.3:10249",
+      "job": "kube-proxy"
+     },
+     "value": 1.0
+    }
+   ],
+   "sources": [
+    "vmagent-self"
+   ],
+   "unit": "ratio"
+  },
+  "control_plane_workqueue_adds": {
+   "families": [
+    "workqueue_adds_total"
+   ],
+   "series": [
+    {
+     "labels": {
+      "instance": "10.0.0.1:10257",
+      "job": "kube-controller-manager"
+     },
+     "value": 1.0
+    }
+   ],
+   "sources": [
+    "kube-apiserver",
+    "kube-controller-manager",
+    "kube-scheduler"
+   ],
+   "unit": "ops_per_second"
+  },
+  "control_plane_workqueue_depth": {
+   "families": [
+    "workqueue_depth"
+   ],
+   "series": [
+    {
+     "labels": {
+      "instance": "10.0.0.1:10257",
+      "job": "kube-controller-manager"
+     },
+     "value": 3.0
+    }
+   ],
+   "sources": [
+    "kube-apiserver",
+    "kube-controller-manager",
+    "kube-scheduler"
+   ],
+   "unit": "count"
+  },
+  "control_plane_workqueue_latency": {
+   "families": [
+    "workqueue_queue_duration_seconds_bucket"
+   ],
+   "series": [
+    {
+     "labels": {
+      "instance": "10.0.0.1:10257",
+      "job": "kube-controller-manager"
+     },
+     "value": 10.0
+    }
+   ],
+   "sources": [
+    "kube-apiserver",
+    "kube-controller-manager",
+    "kube-scheduler"
+   ],
+   "unit": "seconds"
+  },
+  "controller_manager_cpu": {
+   "families": [
+    "process_cpu_seconds_total"
+   ],
+   "series": [
+    {
+     "labels": {
+      "instance": "10.0.0.1:10257"
+     },
+     "value": 1000.0
+    }
+   ],
+   "sources": [
+    "kube-controller-manager"
+   ],
+   "tolerance": 0.05,
+   "unit": "millicores"
+  },
+  "controller_manager_memory": {
+   "families": [
+    "process_resident_memory_bytes"
+   ],
+   "series": [
+    {
+     "labels": {
+      "instance": "10.0.0.1:10257"
+     },
+     "value": 268435000.0
+    }
+   ],
+   "sources": [
+    "kube-controller-manager"
+   ],
+   "tolerance": 0.05,
+   "unit": "bytes"
+  },
+  "controller_manager_rest_requests": {
+   "families": [
+    "rest_client_requests_total"
+   ],
+   "series": [
+    {
+     "labels": {
+      "code": "200",
+      "instance": "10.0.0.1:10257"
+     },
+     "value": 0.5
+    }
+   ],
+   "sources": [
+    "kube-controller-manager"
+   ],
+   "tolerance": 0.05,
+   "unit": "ops_per_second"
+  },
+  "controller_manager_up": {
+   "families": [
+    "up"
+   ],
+   "series": [
+    {
+     "labels": {
+      "instance": "10.0.0.1:10257"
+     },
+     "value": 1.0
+    }
+   ],
+   "sources": [
+    "kube-controller-manager"
+   ],
+   "tolerance": 0.05,
+   "unit": "ratio"
+  },
+  "controller_manager_workqueue_adds": {
+   "families": [
+    "workqueue_adds_total"
+   ],
+   "series": [
+    {
+     "labels": {
+      "instance": "10.0.0.1:10257"
+     },
+     "value": 1.0
+    }
+   ],
+   "sources": [
+    "kube-controller-manager"
+   ],
+   "tolerance": 0.05,
+   "unit": "ops_per_second"
+  },
+  "controller_manager_workqueue_depth": {
+   "families": [
+    "workqueue_depth"
+   ],
+   "series": [
+    {
+     "labels": {
+      "instance": "10.0.0.1:10257"
+     },
+     "value": 3.0
+    }
+   ],
+   "sources": [
+    "kube-controller-manager"
+   ],
+   "tolerance": 0.05,
+   "unit": "count"
+  },
+  "controller_manager_workqueue_latency": {
+   "families": [
+    "workqueue_queue_duration_seconds_bucket"
+   ],
+   "series": [
+    {
+     "labels": {
+      "instance": "10.0.0.1:10257"
+     },
+     "value": 10.0
+    }
+   ],
+   "sources": [
+    "kube-controller-manager"
+   ],
+   "tolerance": 0.05,
+   "unit": "seconds"
+  },
+  "coredns_abnormal_responses": {
+   "families": [
+    "coredns_dns_responses_total"
+   ],
+   "series": [
+    {
+     "labels": {
+      "instance": "10.0.0.10:9153",
+      "rcode": "NXDOMAIN"
+     },
+     "value": 0.5
+    }
+   ],
+   "sources": [
+    "coredns"
+   ],
+   "unit": "ops_per_second"
+  },
+  "coredns_cache_entries": {
+   "families": [
+    "coredns_cache_entries"
+   ],
+   "series": [
+    {
+     "labels": {
+      "instance": "10.0.0.10:9153"
+     },
+     "value": 128.0
+    }
+   ],
+   "sources": [
+    "coredns"
+   ],
+   "unit": "count"
+  },
+  "coredns_cache_hits": {
+   "families": [
+    "coredns_cache_hits_total"
+   ],
+   "series": [
+    {
+     "labels": {
+      "instance": "10.0.0.10:9153"
+     },
+     "value": 5.0
+    }
+   ],
+   "sources": [
+    "coredns"
+   ],
+   "unit": "ops_per_second"
+  },
+  "coredns_cache_misses": {
+   "families": [
+    "coredns_cache_misses_total"
+   ],
+   "series": [
+    {
+     "labels": {
+      "instance": "10.0.0.10:9153"
+     },
+     "value": 1.0
+    }
+   ],
+   "sources": [
+    "coredns"
+   ],
+   "unit": "ops_per_second"
+  },
+  "coredns_cpu": {
+   "families": [
+    "process_cpu_seconds_total"
+   ],
+   "series": [
+    {
+     "labels": {
+      "instance": "10.0.0.10:9153"
+     },
+     "value": 500.0
+    }
+   ],
+   "sources": [
+    "coredns"
+   ],
+   "unit": "millicores"
+  },
+  "coredns_forward_failures": {
+   "families": [
+    "coredns_forward_healthcheck_failures_total"
+   ],
+   "series": [
+    {
+     "labels": {
+      "instance": "10.0.0.10:9153"
+     },
+     "value": 0.0166667
+    }
+   ],
+   "sources": [
+    "coredns"
+   ],
+   "unit": "ops_per_second"
+  },
+  "coredns_forward_latency": {
+   "families": [
+    "coredns_proxy_request_duration_seconds_bucket"
+   ],
+   "series": [
+    {
+     "labels": {
+      "instance": "10.0.0.10:9153"
+     },
+     "value": 10.0
+    }
+   ],
+   "sources": [
+    "coredns"
+   ],
+   "unit": "seconds"
+  },
+  "coredns_forward_requests": {
+   "families": [
+    "coredns_forward_requests_total"
+   ],
+   "series": [
+    {
+     "labels": {
+      "instance": "10.0.0.10:9153"
+     },
+     "value": 2.0
+    }
+   ],
+   "sources": [
+    "coredns"
+   ],
+   "unit": "ops_per_second"
+  },
+  "coredns_goroutines": {
+   "families": [
+    "go_goroutines"
+   ],
+   "series": [
+    {
+     "labels": {
+      "instance": "10.0.0.10:9153"
+     },
+     "value": 40.0
+    }
+   ],
+   "sources": [
+    "coredns"
+   ],
+   "unit": "count"
+  },
+  "coredns_healthcheck_failures": {
+   "families": [
+    "coredns_proxy_healthcheck_failures_total"
+   ],
+   "series": [
+    {
+     "labels": {
+      "instance": "10.0.0.10:9153"
+     },
+     "value": 0.0166667
+    }
+   ],
+   "sources": [
+    "coredns"
+   ],
+   "unit": "ops_per_second"
+  },
+  "coredns_latency": {
+   "families": [
+    "coredns_dns_request_duration_seconds_bucket"
+   ],
+   "series": [
+    {
+     "labels": {
+      "instance": "10.0.0.10:9153"
+     },
+     "value": 10.0
+    }
+   ],
+   "sources": [
+    "coredns"
+   ],
+   "unit": "seconds"
+  },
+  "coredns_memory": {
+   "families": [
+    "process_resident_memory_bytes"
+   ],
+   "series": [
+    {
+     "labels": {
+      "instance": "10.0.0.10:9153"
+     },
+     "value": 134218000.0
+    }
+   ],
+   "sources": [
+    "coredns"
+   ],
+   "unit": "bytes"
+  },
+  "coredns_normal_responses": {
+   "families": [
+    "coredns_dns_responses_total"
+   ],
+   "series": [
+    {
+     "labels": {
+      "instance": "10.0.0.10:9153",
+      "rcode": "NOERROR"
+     },
+     "value": 9.0
+    }
+   ],
+   "sources": [
+    "coredns"
+   ],
+   "unit": "ops_per_second"
+  },
+  "coredns_request_size": {
+   "families": [
+    "coredns_dns_request_size_bytes_bucket"
+   ],
+   "series": [
+    {
+     "labels": {
+      "instance": "10.0.0.10:9153",
+      "proto": "udp"
+     },
+     "value": 10.0
+    }
+   ],
+   "sources": [
+    "coredns"
+   ],
+   "unit": "bytes"
+  },
+  "coredns_requests": {
+   "families": [
+    "coredns_dns_requests_total"
+   ],
+   "series": [
+    {
+     "labels": {
+      "instance": "10.0.0.10:9153"
+     },
+     "value": 10.0
+    }
+   ],
+   "sources": [
+    "coredns"
+   ],
+   "unit": "ops_per_second"
+  },
+  "coredns_requests_by_pod": {
+   "families": [
+    "coredns_dns_requests_total"
+   ],
+   "series": [
+    {
+     "labels": {
+      "instance": "10.0.0.10:9153",
+      "pod": "probe-coredns"
+     },
+     "value": 10.0
+    }
+   ],
+   "sources": [
+    "coredns"
+   ],
+   "unit": "ops_per_second"
+  },
+  "coredns_requests_by_type": {
+   "families": [
+    "coredns_dns_requests_total"
+   ],
+   "series": [
+    {
+     "labels": {
+      "instance": "10.0.0.10:9153",
+      "type": "A"
+     },
+     "value": 10.0
+    }
+   ],
+   "sources": [
+    "coredns"
+   ],
+   "unit": "ops_per_second"
+  },
+  "coredns_requests_by_upstream": {
+   "families": [
+    "coredns_forward_requests_total"
+   ],
+   "series": [
+    {
+     "labels": {
+      "instance": "10.0.0.10:9153",
+      "to": "10.0.0.53:53"
+     },
+     "value": 2.0
+    }
+   ],
+   "sources": [
+    "coredns"
+   ],
+   "unit": "ops_per_second"
+  },
+  "coredns_requests_by_zone": {
+   "families": [
+    "coredns_dns_requests_total"
+   ],
+   "series": [
+    {
+     "labels": {
+      "instance": "10.0.0.10:9153",
+      "zone": "cluster.local."
+     },
+     "value": 10.0
+    }
+   ],
+   "sources": [
+    "coredns"
+   ],
+   "unit": "ops_per_second"
+  },
+  "coredns_response_size": {
+   "families": [
+    "coredns_dns_response_size_bytes_bucket"
+   ],
+   "series": [
+    {
+     "labels": {
+      "instance": "10.0.0.10:9153",
+      "proto": "udp"
+     },
+     "value": 10.0
+    }
+   ],
+   "sources": [
+    "coredns"
+   ],
+   "unit": "bytes"
+  },
+  "coredns_responses": {
+   "families": [
+    "coredns_dns_responses_total"
+   ],
+   "series": [
+    {
+     "labels": {
+      "instance": "10.0.0.10:9153"
+     },
+     "value": 9.5
+    }
+   ],
+   "sources": [
+    "coredns"
+   ],
+   "unit": "ops_per_second"
+  },
+  "coredns_responses_by_code": {
+   "families": [
+    "coredns_dns_responses_total"
+   ],
+   "series": [
+    {
+     "labels": {
+      "instance": "10.0.0.10:9153",
+      "rcode": "NOERROR"
+     },
+     "value": 9.0
+    },
+    {
+     "labels": {
+      "instance": "10.0.0.10:9153",
+      "rcode": "NXDOMAIN"
+     },
+     "value": 0.5
+    }
+   ],
+   "sources": [
+    "coredns"
+   ],
+   "unit": "ops_per_second"
+  },
+  "coredns_success_rate": {
+   "families": [
+    "coredns_dns_responses_total"
+   ],
+   "series": [
+    {
+     "labels": {
+      "instance": "10.0.0.10:9153",
+      "proto": "udp"
+     },
+     "value": 0.947368
+    }
+   ],
+   "sources": [
+    "coredns"
+   ],
+   "unit": "ratio"
+  },
+  "daemonset_age": {
+   "families": [
+    "kube_daemonset_created"
+   ],
+   "series": [
+    {
+     "labels": {
+      "daemonset": "probe-agent",
+      "namespace": "kube-system"
+     },
+     "value": 25192.0
+    }
+   ],
+   "sources": [
+    "kube-state-metrics"
+   ],
+   "tolerance": 0.05,
+   "unit": "seconds"
+  },
+  "daemonset_cpu_limit_utilization": {
+   "families": [
+    "kube_pod_container_resource_limits",
+    "kube_pod_owner",
+    "kube_replicaset_owner",
+    "pod_cpu_usage_seconds_total"
+   ],
+   "series": [
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "workload": "probe-agent",
+      "workload_kind": "DaemonSet"
+     },
+     "value": 50.0
+    }
+   ],
+   "sources": [
+    "kube-state-metrics",
+    "kubelet-resource"
+   ],
+   "unit": "ratio"
+  },
+  "daemonset_cpu_limits": {
+   "families": [
+    "kube_pod_container_resource_limits",
+    "kube_pod_owner",
+    "kube_replicaset_owner"
+   ],
+   "series": [
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "workload": "probe-agent",
+      "workload_kind": "DaemonSet"
+     },
+     "value": 200.0
+    }
+   ],
+   "sources": [
+    "kube-state-metrics"
+   ],
+   "unit": "millicores"
+  },
+  "daemonset_cpu_request_utilization": {
+   "families": [
+    "kube_pod_container_resource_requests",
+    "kube_pod_owner",
+    "kube_replicaset_owner",
+    "pod_cpu_usage_seconds_total"
+   ],
+   "series": [
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "workload": "probe-agent",
+      "workload_kind": "DaemonSet"
+     },
+     "value": 100.0
+    }
+   ],
+   "sources": [
+    "kube-state-metrics",
+    "kubelet-resource"
+   ],
+   "unit": "ratio"
+  },
+  "daemonset_cpu_requests": {
+   "families": [
+    "kube_pod_container_resource_requests",
+    "kube_pod_owner",
+    "kube_replicaset_owner"
+   ],
+   "series": [
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "workload": "probe-agent",
+      "workload_kind": "DaemonSet"
+     },
+     "value": 100.0
+    }
+   ],
+   "sources": [
+    "kube-state-metrics"
+   ],
+   "unit": "millicores"
+  },
+  "daemonset_cpu_usage": {
+   "families": [
+    "kube_pod_owner",
+    "kube_replicaset_owner",
+    "pod_cpu_usage_seconds_total"
+   ],
+   "series": [
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "workload": "probe-agent",
+      "workload_kind": "DaemonSet"
+     },
+     "value": 10000.0
+    }
+   ],
+   "sources": [
+    "kube-state-metrics",
+    "kubelet-resource"
+   ],
+   "tolerance": 0.05,
+   "unit": "millicores"
+  },
+  "daemonset_cpu_user": {
+   "families": [
+    "container_cpu_user_seconds_total",
+    "kube_pod_owner",
+    "kube_replicaset_owner"
+   ],
+   "series": [
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "workload": "probe-agent",
+      "workload_kind": "DaemonSet"
+     },
+     "value": 100.0
+    }
+   ],
+   "sources": [
+    "kube-state-metrics",
+    "kubelet-cadvisor"
+   ],
+   "unit": "millicores"
+  },
+  "daemonset_filesystem_read": {
+   "families": [
+    "container_fs_reads_bytes_total",
+    "kube_pod_owner",
+    "kube_replicaset_owner"
+   ],
+   "series": [
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "workload": "probe-agent",
+      "workload_kind": "DaemonSet"
+     },
+     "value": 1000.0
+    }
+   ],
+   "sources": [
+    "kube-state-metrics",
+    "kubelet-cadvisor"
+   ],
+   "unit": "bytes_per_second"
+  },
+  "daemonset_filesystem_write": {
+   "families": [
+    "container_fs_writes_bytes_total",
+    "kube_pod_owner",
+    "kube_replicaset_owner"
+   ],
+   "series": [
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "workload": "probe-agent",
+      "workload_kind": "DaemonSet"
+     },
+     "value": 2000.0
+    }
+   ],
+   "sources": [
+    "kube-state-metrics",
+    "kubelet-cadvisor"
+   ],
+   "unit": "bytes_per_second"
+  },
+  "daemonset_memory_limit_utilization": {
+   "families": [
+    "kube_pod_container_resource_limits",
+    "kube_pod_owner",
+    "kube_replicaset_owner",
+    "pod_memory_working_set_bytes"
+   ],
+   "series": [
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "workload": "probe-agent",
+      "workload_kind": "DaemonSet"
+     },
+     "value": 0.375
+    }
+   ],
+   "sources": [
+    "kube-state-metrics",
+    "kubelet-resource"
+   ],
+   "unit": "ratio"
+  },
+  "daemonset_memory_limits": {
+   "families": [
+    "kube_pod_container_resource_limits",
+    "kube_pod_owner",
+    "kube_replicaset_owner"
+   ],
+   "series": [
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "workload": "probe-agent",
+      "workload_kind": "DaemonSet"
+     },
+     "value": 134218000.0
+    }
+   ],
+   "sources": [
+    "kube-state-metrics"
+   ],
+   "unit": "bytes"
+  },
+  "daemonset_memory_request_utilization": {
+   "families": [
+    "kube_pod_container_resource_requests",
+    "kube_pod_owner",
+    "kube_replicaset_owner",
+    "pod_memory_working_set_bytes"
+   ],
+   "series": [
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "workload": "probe-agent",
+      "workload_kind": "DaemonSet"
+     },
+     "value": 0.75
+    }
+   ],
+   "sources": [
+    "kube-state-metrics",
+    "kubelet-resource"
+   ],
+   "unit": "ratio"
+  },
+  "daemonset_memory_requests": {
+   "families": [
+    "kube_pod_container_resource_requests",
+    "kube_pod_owner",
+    "kube_replicaset_owner"
+   ],
+   "series": [
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "workload": "probe-agent",
+      "workload_kind": "DaemonSet"
+     },
+     "value": 67108900.0
+    }
+   ],
+   "sources": [
+    "kube-state-metrics"
+   ],
+   "unit": "bytes"
+  },
+  "daemonset_memory_usage": {
+   "families": [
+    "kube_pod_owner",
+    "kube_replicaset_owner",
+    "pod_memory_working_set_bytes"
+   ],
+   "series": [
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "workload": "probe-agent",
+      "workload_kind": "DaemonSet"
+     },
+     "value": 50331600.0
+    }
+   ],
+   "sources": [
+    "kube-state-metrics",
+    "kubelet-resource"
+   ],
+   "tolerance": 0.05,
+   "unit": "bytes"
+  },
+  "daemonset_network_receive": {
+   "families": [
+    "container_network_receive_bytes_total",
+    "kube_pod_owner",
+    "kube_replicaset_owner"
+   ],
+   "series": [
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "workload": "probe-agent",
+      "workload_kind": "DaemonSet"
+     },
+     "value": 1000.0
+    }
+   ],
+   "sources": [
+    "kube-state-metrics",
+    "kubelet-cadvisor"
+   ],
+   "unit": "bytes_per_second"
+  },
+  "daemonset_network_receive_drops": {
+   "families": [
+    "container_network_receive_packets_dropped_total",
+    "kube_pod_owner",
+    "kube_replicaset_owner"
+   ],
+   "series": [
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "workload": "probe-agent",
+      "workload_kind": "DaemonSet"
+     },
+     "value": 0.0166667
+    }
+   ],
+   "sources": [
+    "kube-state-metrics",
+    "kubelet-cadvisor"
+   ],
+   "unit": "ops_per_second"
+  },
+  "daemonset_network_receive_errors": {
+   "families": [
+    "container_network_receive_errors_total",
+    "kube_pod_owner",
+    "kube_replicaset_owner"
+   ],
+   "series": [
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "workload": "probe-agent",
+      "workload_kind": "DaemonSet"
+     },
+     "value": 0.0166667
+    }
+   ],
+   "sources": [
+    "kube-state-metrics",
+    "kubelet-cadvisor"
+   ],
+   "unit": "ops_per_second"
+  },
+  "daemonset_network_receive_packets": {
+   "families": [
+    "container_network_receive_packets_total",
+    "kube_pod_owner",
+    "kube_replicaset_owner"
+   ],
+   "series": [
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "workload": "probe-agent",
+      "workload_kind": "DaemonSet"
+     },
+     "value": 10.0
+    }
+   ],
+   "sources": [
+    "kube-state-metrics",
+    "kubelet-cadvisor"
+   ],
+   "unit": "ops_per_second"
+  },
+  "daemonset_network_transmit": {
+   "families": [
+    "container_network_transmit_bytes_total",
+    "kube_pod_owner",
+    "kube_replicaset_owner"
+   ],
+   "series": [
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "workload": "probe-agent",
+      "workload_kind": "DaemonSet"
+     },
+     "value": 2000.0
+    }
+   ],
+   "sources": [
+    "kube-state-metrics",
+    "kubelet-cadvisor"
+   ],
+   "unit": "bytes_per_second"
+  },
+  "daemonset_network_transmit_drops": {
+   "families": [
+    "container_network_transmit_packets_dropped_total",
+    "kube_pod_owner",
+    "kube_replicaset_owner"
+   ],
+   "series": [
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "workload": "probe-agent",
+      "workload_kind": "DaemonSet"
+     },
+     "value": 0.0166667
+    }
+   ],
+   "sources": [
+    "kube-state-metrics",
+    "kubelet-cadvisor"
+   ],
+   "unit": "ops_per_second"
+  },
+  "daemonset_network_transmit_errors": {
+   "families": [
+    "container_network_transmit_errors_total",
+    "kube_pod_owner",
+    "kube_replicaset_owner"
+   ],
+   "series": [
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "workload": "probe-agent",
+      "workload_kind": "DaemonSet"
+     },
+     "value": 0.0166667
+    }
+   ],
+   "sources": [
+    "kube-state-metrics",
+    "kubelet-cadvisor"
+   ],
+   "unit": "ops_per_second"
+  },
+  "daemonset_network_transmit_packets": {
+   "families": [
+    "container_network_transmit_packets_total",
+    "kube_pod_owner",
+    "kube_replicaset_owner"
+   ],
+   "series": [
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "workload": "probe-agent",
+      "workload_kind": "DaemonSet"
+     },
+     "value": 8.0
+    }
+   ],
+   "sources": [
+    "kube-state-metrics",
+    "kubelet-cadvisor"
+   ],
+   "unit": "ops_per_second"
+  },
+  "daemonset_replicas_ready": {
+   "families": [
+    "kube_daemonset_status_number_ready"
+   ],
+   "series": [
+    {
+     "labels": {
+      "daemonset": "probe-agent",
+      "namespace": "kube-system"
+     },
+     "value": 1.0
+    }
+   ],
+   "sources": [
+    "kube-state-metrics"
+   ],
+   "unit": "count"
+  },
+  "daemonset_replicas_requested": {
+   "families": [
+    "kube_daemonset_status_desired_number_scheduled"
+   ],
+   "series": [
+    {
+     "labels": {
+      "daemonset": "probe-agent",
+      "namespace": "kube-system"
+     },
+     "value": 1.0
+    }
+   ],
+   "sources": [
+    "kube-state-metrics"
+   ],
+   "unit": "count"
+  },
+  "daemonset_replicas_unavailable": {
+   "families": [
+    "kube_daemonset_status_number_unavailable"
+   ],
+   "series": [
+    {
+     "labels": {
+      "daemonset": "probe-agent",
+      "namespace": "kube-system"
+     },
+     "value": 0.0
+    }
+   ],
+   "sources": [
+    "kube-state-metrics"
+   ],
+   "unit": "count"
+  },
+  "daemonset_sockets": {
+   "families": [
+    "container_sockets",
+    "kube_pod_owner",
+    "kube_replicaset_owner"
+   ],
+   "series": [
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "workload": "probe-agent",
+      "workload_kind": "DaemonSet"
+     },
+     "value": 20.0
+    }
+   ],
+   "sources": [
+    "kube-state-metrics",
+    "kubelet-cadvisor"
+   ],
+   "unit": "count"
+  },
+  "deployment_age": {
+   "families": [
+    "kube_deployment_created"
+   ],
+   "series": [
+    {
+     "labels": {
+      "deployment": "probe-app",
+      "namespace": "kube-system"
+     },
+     "value": 21592.0
+    },
+    {
+     "labels": {
+      "deployment": "probe-app",
+      "namespace": "probe-other"
+     },
+     "value": 17992.0
+    }
+   ],
+   "sources": [
+    "kube-state-metrics"
+   ],
+   "tolerance": 0.05,
+   "unit": "seconds"
+  },
+  "deployment_cpu_limit_utilization": {
+   "families": [
+    "kube_pod_container_resource_limits",
+    "kube_pod_owner",
+    "kube_replicaset_owner",
+    "pod_cpu_usage_seconds_total"
+   ],
+   "series": [
+    {
+     "labels": {
+      "namespace": "probe-other",
+      "workload": "probe-app",
+      "workload_kind": "Deployment"
+     },
+     "value": 10.0
+    },
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "workload": "probe-app",
+      "workload_kind": "Deployment"
+     },
+     "value": 0.0166667
+    }
+   ],
+   "sources": [
+    "kube-state-metrics",
+    "kubelet-resource"
+   ],
+   "unit": "ratio"
+  },
+  "deployment_cpu_limits": {
+   "families": [
+    "kube_pod_container_resource_limits",
+    "kube_pod_owner",
+    "kube_replicaset_owner"
+   ],
+   "series": [
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "workload": "probe-app",
+      "workload_kind": "Deployment"
+     },
+     "value": 1000.0
+    },
+    {
+     "labels": {
+      "namespace": "probe-other",
+      "workload": "probe-app",
+      "workload_kind": "Deployment"
+     },
+     "value": 1000.0
+    }
+   ],
+   "sources": [
+    "kube-state-metrics"
+   ],
+   "unit": "millicores"
+  },
+  "deployment_cpu_request_utilization": {
+   "families": [
+    "kube_pod_container_resource_requests",
+    "kube_pod_owner",
+    "kube_replicaset_owner",
+    "pod_cpu_usage_seconds_total"
+   ],
+   "series": [
+    {
+     "labels": {
+      "namespace": "probe-other",
+      "workload": "probe-app",
+      "workload_kind": "Deployment"
+     },
+     "value": 20.0
+    },
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "workload": "probe-app",
+      "workload_kind": "Deployment"
+     },
+     "value": 0.0333333
+    }
+   ],
+   "sources": [
+    "kube-state-metrics",
+    "kubelet-resource"
+   ],
+   "unit": "ratio"
+  },
+  "deployment_cpu_requests": {
+   "families": [
+    "kube_pod_container_resource_requests",
+    "kube_pod_owner",
+    "kube_replicaset_owner"
+   ],
+   "series": [
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "workload": "probe-app",
+      "workload_kind": "Deployment"
+     },
+     "value": 500.0
+    },
+    {
+     "labels": {
+      "namespace": "probe-other",
+      "workload": "probe-app",
+      "workload_kind": "Deployment"
+     },
+     "value": 500.0
+    }
+   ],
+   "sources": [
+    "kube-state-metrics"
+   ],
+   "unit": "millicores"
+  },
+  "deployment_cpu_usage": {
+   "families": [
+    "kube_pod_owner",
+    "kube_replicaset_owner",
+    "pod_cpu_usage_seconds_total"
+   ],
+   "series": [
+    {
+     "labels": {
+      "namespace": "probe-other",
+      "workload": "probe-app",
+      "workload_kind": "Deployment"
+     },
+     "value": 10000.0
+    },
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "workload": "probe-app",
+      "workload_kind": "Deployment"
+     },
+     "value": 16.6667
+    }
+   ],
+   "sources": [
+    "kube-state-metrics",
+    "kubelet-resource"
+   ],
+   "tolerance": 0.05,
+   "unit": "millicores"
+  },
+  "deployment_cpu_user": {
+   "families": [
+    "container_cpu_user_seconds_total",
+    "kube_pod_owner",
+    "kube_replicaset_owner"
+   ],
+   "series": [
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "workload": "probe-app",
+      "workload_kind": "Deployment"
+     },
+     "value": 10000.0
+    },
+    {
+     "labels": {
+      "namespace": "probe-other",
+      "workload": "probe-app",
+      "workload_kind": "Deployment"
+     },
+     "value": 100.0
+    }
+   ],
+   "sources": [
+    "kube-state-metrics",
+    "kubelet-cadvisor"
+   ],
+   "unit": "millicores"
+  },
+  "deployment_filesystem_read": {
+   "families": [
+    "container_fs_reads_bytes_total",
+    "kube_pod_owner",
+    "kube_replicaset_owner"
+   ],
+   "series": [
+    {
+     "labels": {
+      "namespace": "probe-other",
+      "workload": "probe-app",
+      "workload_kind": "Deployment"
+     },
+     "value": 1000.0
+    },
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "workload": "probe-app",
+      "workload_kind": "Deployment"
+     },
+     "value": 1000.0
+    }
+   ],
+   "sources": [
+    "kube-state-metrics",
+    "kubelet-cadvisor"
+   ],
+   "unit": "bytes_per_second"
+  },
+  "deployment_filesystem_write": {
+   "families": [
+    "container_fs_writes_bytes_total",
+    "kube_pod_owner",
+    "kube_replicaset_owner"
+   ],
+   "series": [
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "workload": "probe-app",
+      "workload_kind": "Deployment"
+     },
+     "value": 2000.0
+    },
+    {
+     "labels": {
+      "namespace": "probe-other",
+      "workload": "probe-app",
+      "workload_kind": "Deployment"
+     },
+     "value": 2000.0
+    }
+   ],
+   "sources": [
+    "kube-state-metrics",
+    "kubelet-cadvisor"
+   ],
+   "unit": "bytes_per_second"
+  },
+  "deployment_memory_limit_utilization": {
+   "families": [
+    "kube_pod_container_resource_limits",
+    "kube_pod_owner",
+    "kube_replicaset_owner",
+    "pod_memory_working_set_bytes"
+   ],
+   "series": [
+    {
+     "labels": {
+      "namespace": "probe-other",
+      "workload": "probe-app",
+      "workload_kind": "Deployment"
+     },
+     "value": 0.5
+    },
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "workload": "probe-app",
+      "workload_kind": "Deployment"
+     },
+     "value": 0.25
+    }
+   ],
+   "sources": [
+    "kube-state-metrics",
+    "kubelet-resource"
+   ],
+   "unit": "ratio"
+  },
+  "deployment_memory_limits": {
+   "families": [
+    "kube_pod_container_resource_limits",
+    "kube_pod_owner",
+    "kube_replicaset_owner"
+   ],
+   "series": [
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "workload": "probe-app",
+      "workload_kind": "Deployment"
+     },
+     "value": 1073740000.0
+    },
+    {
+     "labels": {
+      "namespace": "probe-other",
+      "workload": "probe-app",
+      "workload_kind": "Deployment"
+     },
+     "value": 268435000.0
+    }
+   ],
+   "sources": [
+    "kube-state-metrics"
+   ],
+   "unit": "bytes"
+  },
+  "deployment_memory_request_utilization": {
+   "families": [
+    "kube_pod_container_resource_requests",
+    "kube_pod_owner",
+    "kube_replicaset_owner",
+    "pod_memory_working_set_bytes"
+   ],
+   "series": [
+    {
+     "labels": {
+      "namespace": "probe-other",
+      "workload": "probe-app",
+      "workload_kind": "Deployment"
+     },
+     "value": 1.0
+    },
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "workload": "probe-app",
+      "workload_kind": "Deployment"
+     },
+     "value": 0.5
+    }
+   ],
+   "sources": [
+    "kube-state-metrics",
+    "kubelet-resource"
+   ],
+   "unit": "ratio"
+  },
+  "deployment_memory_requests": {
+   "families": [
+    "kube_pod_container_resource_requests",
+    "kube_pod_owner",
+    "kube_replicaset_owner"
+   ],
+   "series": [
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "workload": "probe-app",
+      "workload_kind": "Deployment"
+     },
+     "value": 536871000.0
+    },
+    {
+     "labels": {
+      "namespace": "probe-other",
+      "workload": "probe-app",
+      "workload_kind": "Deployment"
+     },
+     "value": 134218000.0
+    }
+   ],
+   "sources": [
+    "kube-state-metrics"
+   ],
+   "unit": "bytes"
+  },
+  "deployment_memory_usage": {
+   "families": [
+    "kube_pod_owner",
+    "kube_replicaset_owner",
+    "pod_memory_working_set_bytes"
+   ],
+   "series": [
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "workload": "probe-app",
+      "workload_kind": "Deployment"
+     },
+     "value": 268435000.0
+    },
+    {
+     "labels": {
+      "namespace": "probe-other",
+      "workload": "probe-app",
+      "workload_kind": "Deployment"
+     },
+     "value": 134218000.0
+    }
+   ],
+   "sources": [
+    "kube-state-metrics",
+    "kubelet-resource"
+   ],
+   "tolerance": 0.05,
+   "unit": "bytes"
+  },
+  "deployment_network_receive": {
+   "families": [
+    "container_network_receive_bytes_total",
+    "kube_pod_owner",
+    "kube_replicaset_owner"
+   ],
+   "series": [
+    {
+     "labels": {
+      "namespace": "probe-other",
+      "workload": "probe-app",
+      "workload_kind": "Deployment"
+     },
+     "value": 1000.0
+    },
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "workload": "probe-app",
+      "workload_kind": "Deployment"
+     },
+     "value": 1000.0
+    }
+   ],
+   "sources": [
+    "kube-state-metrics",
+    "kubelet-cadvisor"
+   ],
+   "unit": "bytes_per_second"
+  },
+  "deployment_network_receive_drops": {
+   "families": [
+    "container_network_receive_packets_dropped_total",
+    "kube_pod_owner",
+    "kube_replicaset_owner"
+   ],
+   "series": [
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "workload": "probe-app",
+      "workload_kind": "Deployment"
+     },
+     "value": 0.1
+    },
+    {
+     "labels": {
+      "namespace": "probe-other",
+      "workload": "probe-app",
+      "workload_kind": "Deployment"
+     },
+     "value": 0.0166667
+    }
+   ],
+   "sources": [
+    "kube-state-metrics",
+    "kubelet-cadvisor"
+   ],
+   "unit": "ops_per_second"
+  },
+  "deployment_network_receive_errors": {
+   "families": [
+    "container_network_receive_errors_total",
+    "kube_pod_owner",
+    "kube_replicaset_owner"
+   ],
+   "series": [
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "workload": "probe-app",
+      "workload_kind": "Deployment"
+     },
+     "value": 0.0166667
+    },
+    {
+     "labels": {
+      "namespace": "probe-other",
+      "workload": "probe-app",
+      "workload_kind": "Deployment"
+     },
+     "value": 0.0166667
+    }
+   ],
+   "sources": [
+    "kube-state-metrics",
+    "kubelet-cadvisor"
+   ],
+   "unit": "ops_per_second"
+  },
+  "deployment_network_receive_packets": {
+   "families": [
+    "container_network_receive_packets_total",
+    "kube_pod_owner",
+    "kube_replicaset_owner"
+   ],
+   "series": [
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "workload": "probe-app",
+      "workload_kind": "Deployment"
+     },
+     "value": 100.0
+    },
+    {
+     "labels": {
+      "namespace": "probe-other",
+      "workload": "probe-app",
+      "workload_kind": "Deployment"
+     },
+     "value": 10.0
+    }
+   ],
+   "sources": [
+    "kube-state-metrics",
+    "kubelet-cadvisor"
+   ],
+   "unit": "ops_per_second"
+  },
+  "deployment_network_transmit": {
+   "families": [
+    "container_network_transmit_bytes_total",
+    "kube_pod_owner",
+    "kube_replicaset_owner"
+   ],
+   "series": [
+    {
+     "labels": {
+      "namespace": "probe-other",
+      "workload": "probe-app",
+      "workload_kind": "Deployment"
+     },
+     "value": 2000.0
+    },
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "workload": "probe-app",
+      "workload_kind": "Deployment"
+     },
+     "value": 2000.0
+    }
+   ],
+   "sources": [
+    "kube-state-metrics",
+    "kubelet-cadvisor"
+   ],
+   "unit": "bytes_per_second"
+  },
+  "deployment_network_transmit_drops": {
+   "families": [
+    "container_network_transmit_packets_dropped_total",
+    "kube_pod_owner",
+    "kube_replicaset_owner"
+   ],
+   "series": [
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "workload": "probe-app",
+      "workload_kind": "Deployment"
+     },
+     "value": 0.1
+    },
+    {
+     "labels": {
+      "namespace": "probe-other",
+      "workload": "probe-app",
+      "workload_kind": "Deployment"
+     },
+     "value": 0.0166667
+    }
+   ],
+   "sources": [
+    "kube-state-metrics",
+    "kubelet-cadvisor"
+   ],
+   "unit": "ops_per_second"
+  },
+  "deployment_network_transmit_errors": {
+   "families": [
+    "container_network_transmit_errors_total",
+    "kube_pod_owner",
+    "kube_replicaset_owner"
+   ],
+   "series": [
+    {
+     "labels": {
+      "namespace": "probe-other",
+      "workload": "probe-app",
+      "workload_kind": "Deployment"
+     },
+     "value": 0.0166667
+    },
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "workload": "probe-app",
+      "workload_kind": "Deployment"
+     },
+     "value": 0.0166667
+    }
+   ],
+   "sources": [
+    "kube-state-metrics",
+    "kubelet-cadvisor"
+   ],
+   "unit": "ops_per_second"
+  },
+  "deployment_network_transmit_packets": {
+   "families": [
+    "container_network_transmit_packets_total",
+    "kube_pod_owner",
+    "kube_replicaset_owner"
+   ],
+   "series": [
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "workload": "probe-app",
+      "workload_kind": "Deployment"
+     },
+     "value": 80.0
+    },
+    {
+     "labels": {
+      "namespace": "probe-other",
+      "workload": "probe-app",
+      "workload_kind": "Deployment"
+     },
+     "value": 8.0
+    }
+   ],
+   "sources": [
+    "kube-state-metrics",
+    "kubelet-cadvisor"
+   ],
+   "unit": "ops_per_second"
+  },
+  "deployment_replicas_ready": {
+   "families": [
+    "kube_deployment_status_replicas_ready"
+   ],
+   "series": [
+    {
+     "labels": {
+      "deployment": "probe-app",
+      "namespace": "probe-other"
+     },
+     "value": 1.0
+    },
+    {
+     "labels": {
+      "deployment": "probe-app",
+      "namespace": "kube-system"
+     },
+     "value": 1.0
+    }
+   ],
+   "sources": [
+    "kube-state-metrics"
+   ],
+   "unit": "count"
+  },
+  "deployment_replicas_requested": {
+   "families": [
+    "kube_deployment_spec_replicas"
+   ],
+   "series": [
+    {
+     "labels": {
+      "deployment": "probe-app",
+      "namespace": "kube-system"
+     },
+     "value": 3.0
+    },
+    {
+     "labels": {
+      "deployment": "probe-app",
+      "namespace": "probe-other"
+     },
+     "value": 1.0
+    }
+   ],
+   "sources": [
+    "kube-state-metrics"
+   ],
+   "unit": "count"
+  },
+  "deployment_replicas_unavailable": {
+   "families": [
+    "kube_deployment_status_replicas_unavailable"
+   ],
+   "series": [
+    {
+     "labels": {
+      "deployment": "probe-app",
+      "namespace": "kube-system"
+     },
+     "value": 2.0
+    },
+    {
+     "labels": {
+      "deployment": "probe-app",
+      "namespace": "probe-other"
+     },
+     "value": 0.0
+    }
+   ],
+   "sources": [
+    "kube-state-metrics"
+   ],
+   "unit": "count"
+  },
+  "deployment_replicas_updated": {
+   "families": [
+    "kube_deployment_status_replicas_updated"
+   ],
+   "series": [
+    {
+     "labels": {
+      "deployment": "probe-app",
+      "namespace": "probe-other"
+     },
+     "value": 1.0
+    },
+    {
+     "labels": {
+      "deployment": "probe-app",
+      "namespace": "kube-system"
+     },
+     "value": 1.0
+    }
+   ],
+   "sources": [
+    "kube-state-metrics"
+   ],
+   "unit": "count"
+  },
+  "deployment_sockets": {
+   "families": [
+    "container_sockets",
+    "kube_pod_owner",
+    "kube_replicaset_owner"
+   ],
+   "series": [
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "workload": "probe-app",
+      "workload_kind": "Deployment"
+     },
+     "value": 40.0
+    },
+    {
+     "labels": {
+      "namespace": "probe-other",
+      "workload": "probe-app",
+      "workload_kind": "Deployment"
+     },
+     "value": 20.0
+    }
+   ],
+   "sources": [
+    "kube-state-metrics",
+    "kubelet-cadvisor"
+   ],
+   "unit": "count"
+  },
+  "gpu_app_memory_clock": {
+   "families": [
+    "DCGM_FI_DEV_APP_MEM_CLOCK"
+   ],
+   "series": [
+    {
+     "labels": {
+      "gpu": "0",
+      "namespace": "kube-system",
+      "node": "probe-node",
+      "pod": "probe-pod"
+     },
+     "value": 1100.0
+    }
+   ],
+   "sources": [
+    "dcgm-exporter"
+   ],
+   "unit": "count"
+  },
+  "gpu_app_sm_clock": {
+   "families": [
+    "DCGM_FI_DEV_APP_SM_CLOCK"
+   ],
+   "series": [
+    {
+     "labels": {
+      "gpu": "0",
+      "namespace": "kube-system",
+      "node": "probe-node",
+      "pod": "probe-pod"
+     },
+     "value": 1700.0
+    }
+   ],
+   "sources": [
+    "dcgm-exporter"
+   ],
+   "unit": "count"
+  },
+  "gpu_bar1_total": {
+   "families": [
+    "DCGM_FI_DEV_BAR1_TOTAL"
+   ],
+   "series": [
+    {
+     "labels": {
+      "gpu": "0",
+      "namespace": "kube-system",
+      "node": "probe-node",
+      "pod": "probe-pod"
+     },
+     "value": 1073740000.0
+    }
+   ],
+   "sources": [
+    "dcgm-exporter"
+   ],
+   "unit": "bytes"
+  },
+  "gpu_bar1_used": {
+   "families": [
+    "DCGM_FI_DEV_BAR1_USED"
+   ],
+   "series": [
+    {
+     "labels": {
+      "gpu": "0",
+      "namespace": "kube-system",
+      "node": "probe-node",
+      "pod": "probe-pod"
+     },
+     "value": 25165800.0
+    }
+   ],
+   "sources": [
+    "dcgm-exporter"
+   ],
+   "unit": "bytes"
+  },
+  "gpu_board_limit_violation": {
+   "families": [
+    "DCGM_FI_DEV_BOARD_LIMIT_VIOLATION"
+   ],
+   "series": [
+    {
+     "labels": {
+      "gpu": "0",
+      "namespace": "kube-system",
+      "node": "probe-node",
+      "pod": "probe-pod"
+     },
+     "value": 0.0
+    }
+   ],
+   "sources": [
+    "dcgm-exporter"
+   ],
+   "unit": "count"
+  },
+  "gpu_clock_throttle_reasons": {
+   "families": [
+    "DCGM_FI_DEV_CLOCK_THROTTLE_REASONS"
+   ],
+   "series": [
+    {
+     "labels": {
+      "gpu": "0",
+      "namespace": "kube-system",
+      "node": "probe-node",
+      "pod": "probe-pod"
+     },
+     "value": 0.0
+    }
+   ],
+   "sources": [
+    "dcgm-exporter"
+   ],
+   "unit": "count"
+  },
+  "gpu_cluster_count": {
+   "families": [
+    "DCGM_FI_DEV_GPU_UTIL"
+   ],
+   "series": [
+    {
+     "labels": {},
+     "value": 1.0
+    }
+   ],
+   "sources": [
+    "dcgm-exporter"
+   ],
+   "unit": "count"
+  },
+  "gpu_cluster_memory_total": {
+   "families": [
+    "DCGM_FI_DEV_FB_TOTAL"
+   ],
+   "series": [
+    {
+     "labels": {},
+     "value": 25769800000.0
+    }
+   ],
+   "sources": [
+    "dcgm-exporter"
+   ],
+   "unit": "bytes"
+  },
+  "gpu_cluster_memory_used": {
+   "families": [
+    "DCGM_FI_DEV_FB_USED"
+   ],
+   "series": [
+    {
+     "labels": {},
+     "value": 4294970000.0
+    }
+   ],
+   "sources": [
+    "dcgm-exporter"
+   ],
+   "unit": "bytes"
+  },
+  "gpu_cluster_utilization": {
+   "families": [
+    "DCGM_FI_DEV_GPU_UTIL"
+   ],
+   "series": [
+    {
+     "labels": {},
+     "value": 0.5
+    }
+   ],
+   "sources": [
+    "dcgm-exporter"
+   ],
+   "unit": "ratio"
+  },
+  "gpu_count": {
+   "families": [
+    "DCGM_FI_DEV_COUNT"
+   ],
+   "series": [
+    {
+     "labels": {
+      "gpu": "0",
+      "namespace": "kube-system",
+      "node": "probe-node",
+      "pod": "probe-pod"
+     },
+     "value": 1.0
+    }
+   ],
+   "sources": [
+    "dcgm-exporter"
+   ],
+   "unit": "count"
+  },
+  "gpu_decoder_utilization": {
+   "families": [
+    "DCGM_FI_DEV_DEC_UTIL"
+   ],
+   "series": [
+    {
+     "labels": {
+      "gpu": "0",
+      "namespace": "kube-system",
+      "node": "probe-node",
+      "pod": "probe-pod"
+     },
+     "value": 0.0
+    }
+   ],
+   "sources": [
+    "dcgm-exporter"
+   ],
+   "unit": "ratio"
+  },
+  "gpu_dram_active": {
+   "families": [
+    "DCGM_FI_PROF_DRAM_ACTIVE"
+   ],
+   "series": [
+    {
+     "labels": {
+      "gpu": "0",
+      "namespace": "kube-system",
+      "node": "probe-node",
+      "pod": "probe-pod"
+     },
+     "value": 0.006
+    }
+   ],
+   "sources": [
+    "dcgm-exporter"
+   ],
+   "unit": "ratio"
+  },
+  "gpu_encoder_utilization": {
+   "families": [
+    "DCGM_FI_DEV_ENC_UTIL"
+   ],
+   "series": [
+    {
+     "labels": {
+      "gpu": "0",
+      "namespace": "kube-system",
+      "node": "probe-node",
+      "pod": "probe-pod"
+     },
+     "value": 0.0
+    }
+   ],
+   "sources": [
+    "dcgm-exporter"
+   ],
+   "unit": "ratio"
+  },
+  "gpu_fp16_active": {
+   "families": [
+    "DCGM_FI_PROF_PIPE_FP16_ACTIVE"
+   ],
+   "series": [
+    {
+     "labels": {
+      "gpu": "0",
+      "namespace": "kube-system",
+      "node": "probe-node",
+      "pod": "probe-pod"
+     },
+     "value": 0.001
+    }
+   ],
+   "sources": [
+    "dcgm-exporter"
+   ],
+   "unit": "ratio"
+  },
+  "gpu_fp32_active": {
+   "families": [
+    "DCGM_FI_PROF_PIPE_FP32_ACTIVE"
+   ],
+   "series": [
+    {
+     "labels": {
+      "gpu": "0",
+      "namespace": "kube-system",
+      "node": "probe-node",
+      "pod": "probe-pod"
+     },
+     "value": 0.002
+    }
+   ],
+   "sources": [
+    "dcgm-exporter"
+   ],
+   "unit": "ratio"
+  },
+  "gpu_fp64_active": {
+   "families": [
+    "DCGM_FI_PROF_PIPE_FP64_ACTIVE"
+   ],
+   "series": [
+    {
+     "labels": {
+      "gpu": "0",
+      "namespace": "kube-system",
+      "node": "probe-node",
+      "pod": "probe-pod"
+     },
+     "value": 0.0
+    }
+   ],
+   "sources": [
+    "dcgm-exporter"
+   ],
+   "unit": "ratio"
+  },
+  "gpu_graphics_active": {
+   "families": [
+    "DCGM_FI_PROF_GR_ENGINE_ACTIVE"
+   ],
+   "series": [
+    {
+     "labels": {
+      "gpu": "0",
+      "namespace": "kube-system",
+      "node": "probe-node",
+      "pod": "probe-pod"
+     },
+     "value": 0.005
+    }
+   ],
+   "sources": [
+    "dcgm-exporter"
+   ],
+   "unit": "ratio"
+  },
+  "gpu_low_util_violation": {
+   "families": [
+    "DCGM_FI_DEV_LOW_UTIL_VIOLATION"
+   ],
+   "series": [
+    {
+     "labels": {
+      "gpu": "0",
+      "namespace": "kube-system",
+      "node": "probe-node",
+      "pod": "probe-pod"
+     },
+     "value": 0.0
+    }
+   ],
+   "sources": [
+    "dcgm-exporter"
+   ],
+   "unit": "count"
+  },
+  "gpu_memory_clock": {
+   "families": [
+    "DCGM_FI_DEV_MEM_CLOCK"
+   ],
+   "series": [
+    {
+     "labels": {
+      "gpu": "0",
+      "namespace": "kube-system",
+      "node": "probe-node",
+      "pod": "probe-pod"
+     },
+     "value": 1200.0
+    }
+   ],
+   "sources": [
+    "dcgm-exporter"
+   ],
+   "unit": "count"
+  },
+  "gpu_memory_copy_utilization": {
+   "families": [
+    "DCGM_FI_DEV_MEM_COPY_UTIL"
+   ],
+   "series": [
+    {
+     "labels": {
+      "gpu": "0",
+      "namespace": "kube-system",
+      "node": "probe-node",
+      "pod": "probe-pod"
+     },
+     "value": 0.25
+    }
+   ],
+   "sources": [
+    "dcgm-exporter"
+   ],
+   "unit": "ratio"
+  },
+  "gpu_memory_temperature": {
+   "families": [
+    "DCGM_FI_DEV_MEMORY_TEMP"
+   ],
+   "series": [
+    {
+     "labels": {
+      "gpu": "0",
+      "namespace": "kube-system",
+      "node": "probe-node",
+      "pod": "probe-pod"
+     },
+     "value": 55.0
+    }
+   ],
+   "sources": [
+    "dcgm-exporter"
+   ],
+   "unit": "count"
+  },
+  "gpu_memory_total": {
+   "families": [
+    "DCGM_FI_DEV_FB_TOTAL"
+   ],
+   "series": [
+    {
+     "labels": {
+      "gpu": "0",
+      "namespace": "kube-system",
+      "node": "probe-node",
+      "pod": "probe-pod"
+     },
+     "value": 25769800000.0
+    }
+   ],
+   "sources": [
+    "dcgm-exporter"
+   ],
+   "unit": "bytes"
+  },
+  "gpu_memory_used": {
+   "families": [
+    "DCGM_FI_DEV_FB_USED"
+   ],
+   "series": [
+    {
+     "labels": {
+      "gpu": "0",
+      "namespace": "kube-system",
+      "node": "probe-node",
+      "pod": "probe-pod"
+     },
+     "value": 4294970000.0
+    }
+   ],
+   "sources": [
+    "dcgm-exporter"
+   ],
+   "unit": "bytes"
+  },
+  "gpu_node_memory_total": {
+   "families": [
+    "DCGM_FI_DEV_FB_TOTAL"
+   ],
+   "series": [
+    {
+     "labels": {
+      "node": "probe-node"
+     },
+     "value": 25769800000.0
+    }
+   ],
+   "sources": [
+    "dcgm-exporter"
+   ],
+   "unit": "bytes"
+  },
+  "gpu_node_memory_used": {
+   "families": [
+    "DCGM_FI_DEV_FB_USED"
+   ],
+   "series": [
+    {
+     "labels": {
+      "node": "probe-node"
+     },
+     "value": 4294970000.0
+    }
+   ],
+   "sources": [
+    "dcgm-exporter"
+   ],
+   "unit": "bytes"
+  },
+  "gpu_node_utilization": {
+   "families": [
+    "DCGM_FI_DEV_GPU_UTIL"
+   ],
+   "series": [
+    {
+     "labels": {
+      "node": "probe-node"
+     },
+     "value": 0.5
+    }
+   ],
+   "sources": [
+    "dcgm-exporter"
+   ],
+   "unit": "ratio"
+  },
+  "gpu_nvlink_rx": {
+   "families": [
+    "DCGM_FI_PROF_NVLINK_RX_BYTES"
+   ],
+   "series": [
+    {
+     "labels": {
+      "gpu": "0",
+      "namespace": "kube-system",
+      "node": "probe-node",
+      "pod": "probe-pod"
+     },
+     "value": 3000000.0
+    }
+   ],
+   "sources": [
+    "dcgm-exporter"
+   ],
+   "unit": "bytes_per_second"
+  },
+  "gpu_nvlink_tx": {
+   "families": [
+    "DCGM_FI_PROF_NVLINK_TX_BYTES"
+   ],
+   "series": [
+    {
+     "labels": {
+      "gpu": "0",
+      "namespace": "kube-system",
+      "node": "probe-node",
+      "pod": "probe-pod"
+     },
+     "value": 4000000.0
+    }
+   ],
+   "sources": [
+    "dcgm-exporter"
+   ],
+   "unit": "bytes_per_second"
+  },
+  "gpu_pcie_rx": {
+   "families": [
+    "DCGM_FI_PROF_PCIE_RX_BYTES"
+   ],
+   "series": [
+    {
+     "labels": {
+      "gpu": "0",
+      "namespace": "kube-system",
+      "node": "probe-node",
+      "pod": "probe-pod"
+     },
+     "value": 1000000.0
+    }
+   ],
+   "sources": [
+    "dcgm-exporter"
+   ],
+   "unit": "bytes_per_second"
+  },
+  "gpu_pcie_tx": {
+   "families": [
+    "DCGM_FI_PROF_PCIE_TX_BYTES"
+   ],
+   "series": [
+    {
+     "labels": {
+      "gpu": "0",
+      "namespace": "kube-system",
+      "node": "probe-node",
+      "pod": "probe-pod"
+     },
+     "value": 2000000.0
+    }
+   ],
+   "sources": [
+    "dcgm-exporter"
+   ],
+   "unit": "bytes_per_second"
+  },
+  "gpu_pod_memory_used": {
+   "families": [
+    "DCGM_FI_DEV_FB_USED"
+   ],
+   "series": [
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "pod": "probe-pod"
+     },
+     "value": 4294970000.0
+    }
+   ],
+   "sources": [
+    "dcgm-exporter"
+   ],
+   "unit": "bytes"
+  },
+  "gpu_pod_utilization": {
+   "families": [
+    "DCGM_FI_DEV_GPU_UTIL"
+   ],
+   "series": [
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "pod": "probe-pod"
+     },
+     "value": 0.5
+    }
+   ],
+   "sources": [
+    "dcgm-exporter"
+   ],
+   "unit": "ratio"
+  },
+  "gpu_power_usage": {
+   "families": [
+    "DCGM_FI_DEV_POWER_USAGE"
+   ],
+   "series": [
+    {
+     "labels": {
+      "gpu": "0",
+      "namespace": "kube-system",
+      "node": "probe-node",
+      "pod": "probe-pod"
+     },
+     "value": 200.0
+    }
+   ],
+   "sources": [
+    "dcgm-exporter"
+   ],
+   "tolerance": 0.05,
+   "unit": "count"
+  },
+  "gpu_power_violation": {
+   "families": [
+    "DCGM_FI_DEV_POWER_VIOLATION"
+   ],
+   "series": [
+    {
+     "labels": {
+      "gpu": "0",
+      "namespace": "kube-system",
+      "node": "probe-node",
+      "pod": "probe-pod"
+     },
+     "value": 0.0
+    }
+   ],
+   "sources": [
+    "dcgm-exporter"
+   ],
+   "unit": "count"
+  },
+  "gpu_reliability_violation": {
+   "families": [
+    "DCGM_FI_DEV_RELIABILITY_VIOLATION"
+   ],
+   "series": [
+    {
+     "labels": {
+      "gpu": "0",
+      "namespace": "kube-system",
+      "node": "probe-node",
+      "pod": "probe-pod"
+     },
+     "value": 0.0
+    }
+   ],
+   "sources": [
+    "dcgm-exporter"
+   ],
+   "unit": "count"
+  },
+  "gpu_retired_dbe": {
+   "families": [
+    "DCGM_FI_DEV_RETIRED_DBE"
+   ],
+   "series": [
+    {
+     "labels": {
+      "gpu": "0",
+      "namespace": "kube-system",
+      "node": "probe-node",
+      "pod": "probe-pod"
+     },
+     "value": 0.0
+    }
+   ],
+   "sources": [
+    "dcgm-exporter"
+   ],
+   "unit": "count"
+  },
+  "gpu_retired_sbe": {
+   "families": [
+    "DCGM_FI_DEV_RETIRED_SBE"
+   ],
+   "series": [
+    {
+     "labels": {
+      "gpu": "0",
+      "namespace": "kube-system",
+      "node": "probe-node",
+      "pod": "probe-pod"
+     },
+     "value": 0.0
+    }
+   ],
+   "sources": [
+    "dcgm-exporter"
+   ],
+   "unit": "count"
+  },
+  "gpu_sm_active": {
+   "families": [
+    "DCGM_FI_PROF_SM_ACTIVE"
+   ],
+   "series": [
+    {
+     "labels": {
+      "gpu": "0",
+      "namespace": "kube-system",
+      "node": "probe-node",
+      "pod": "probe-pod"
+     },
+     "value": 0.4
+    }
+   ],
+   "sources": [
+    "dcgm-exporter"
+   ],
+   "unit": "ratio"
+  },
+  "gpu_sm_clock": {
+   "families": [
+    "DCGM_FI_DEV_SM_CLOCK"
+   ],
+   "series": [
+    {
+     "labels": {
+      "gpu": "0",
+      "namespace": "kube-system",
+      "node": "probe-node",
+      "pod": "probe-pod"
+     },
+     "value": 1800.0
+    }
+   ],
+   "sources": [
+    "dcgm-exporter"
+   ],
+   "unit": "count"
+  },
+  "gpu_sm_occupancy": {
+   "families": [
+    "DCGM_FI_PROF_SM_OCCUPANCY"
+   ],
+   "series": [
+    {
+     "labels": {
+      "gpu": "0",
+      "namespace": "kube-system",
+      "node": "probe-node",
+      "pod": "probe-pod"
+     },
+     "value": 0.3
+    }
+   ],
+   "sources": [
+    "dcgm-exporter"
+   ],
+   "unit": "ratio"
+  },
+  "gpu_sync_boost_violation": {
+   "families": [
+    "DCGM_FI_DEV_SYNC_BOOST_VIOLATION"
+   ],
+   "series": [
+    {
+     "labels": {
+      "gpu": "0",
+      "namespace": "kube-system",
+      "node": "probe-node",
+      "pod": "probe-pod"
+     },
+     "value": 0.0
+    }
+   ],
+   "sources": [
+    "dcgm-exporter"
+   ],
+   "unit": "count"
+  },
+  "gpu_temperature": {
+   "families": [
+    "DCGM_FI_DEV_GPU_TEMP"
+   ],
+   "series": [
+    {
+     "labels": {
+      "gpu": "0",
+      "namespace": "kube-system",
+      "node": "probe-node",
+      "pod": "probe-pod"
+     },
+     "value": 60.0
+    }
+   ],
+   "sources": [
+    "dcgm-exporter"
+   ],
+   "unit": "count"
+  },
+  "gpu_tensor_active": {
+   "families": [
+    "DCGM_FI_PROF_PIPE_TENSOR_ACTIVE"
+   ],
+   "series": [
+    {
+     "labels": {
+      "gpu": "0",
+      "namespace": "kube-system",
+      "node": "probe-node",
+      "pod": "probe-pod"
+     },
+     "value": 0.2
+    }
+   ],
+   "sources": [
+    "dcgm-exporter"
+   ],
+   "unit": "ratio"
+  },
+  "gpu_thermal_violation": {
+   "families": [
+    "DCGM_FI_DEV_THERMAL_VIOLATION"
+   ],
+   "series": [
+    {
+     "labels": {
+      "gpu": "0",
+      "namespace": "kube-system",
+      "node": "probe-node",
+      "pod": "probe-pod"
+     },
+     "value": 0.0
+    }
+   ],
+   "sources": [
+    "dcgm-exporter"
+   ],
+   "unit": "count"
+  },
+  "gpu_total_energy": {
+   "families": [
+    "DCGM_FI_DEV_TOTAL_ENERGY_CONSUMPTION"
+   ],
+   "series": [
+    {
+     "labels": {
+      "gpu": "0",
+      "namespace": "kube-system",
+      "node": "probe-node",
+      "pod": "probe-pod"
+     },
+     "value": 1000000.0
+    }
+   ],
+   "sources": [
+    "dcgm-exporter"
+   ],
+   "unit": "count"
+  },
+  "gpu_utilization": {
+   "families": [
+    "DCGM_FI_DEV_GPU_UTIL"
+   ],
+   "series": [
+    {
+     "labels": {
+      "gpu": "0",
+      "namespace": "kube-system",
+      "node": "probe-node",
+      "pod": "probe-pod"
+     },
+     "value": 0.5
+    }
+   ],
+   "sources": [
+    "dcgm-exporter"
+   ],
+   "unit": "ratio"
+  },
+  "gpu_video_clock": {
+   "families": [
+    "DCGM_FI_DEV_VIDEO_CLOCK"
+   ],
+   "series": [
+    {
+     "labels": {
+      "gpu": "0",
+      "namespace": "kube-system",
+      "node": "probe-node",
+      "pod": "probe-pod"
+     },
+     "value": 1000.0
+    }
+   ],
+   "sources": [
+    "dcgm-exporter"
+   ],
+   "unit": "count"
+  },
+  "gpu_xid_errors": {
+   "families": [
+    "DCGM_FI_DEV_XID_ERRORS"
+   ],
+   "series": [
+    {
+     "labels": {
+      "gpu": "0",
+      "namespace": "kube-system",
+      "node": "probe-node",
+      "pod": "probe-pod"
+     },
+     "value": 0.0
+    }
+   ],
+   "sources": [
+    "dcgm-exporter"
+   ],
+   "unit": "count"
+  },
+  "kubelet_cgroup_latency": {
+   "families": [
+    "kubelet_cgroup_manager_duration_seconds_bucket"
+   ],
+   "series": [
+    {
+     "labels": {
+      "instance": "10.0.0.2:10250",
+      "job": "kubelet"
+     },
+     "value": 10.0
+    }
+   ],
+   "sources": [
+    "kubelet"
+   ],
+   "unit": "seconds"
+  },
+  "kubelet_cgroup_operations": {
+   "families": [
+    "kubelet_cgroup_manager_duration_seconds_count"
+   ],
+   "series": [
+    {
+     "labels": {
+      "instance": "10.0.0.2:10250",
+      "job": "kubelet"
+     },
+     "value": 1.0
+    }
+   ],
+   "sources": [
+    "kubelet"
+   ],
+   "unit": "ops_per_second"
+  },
+  "kubelet_config_errors": {
+   "families": [
+    "kubelet_node_config_error"
+   ],
+   "series": [
+    {
+     "labels": {
+      "instance": "10.0.0.2:10250",
+      "job": "kubelet"
+     },
+     "value": 0.0
+    }
+   ],
+   "sources": [
+    "kubelet"
+   ],
+   "unit": "count"
+  },
+  "kubelet_pod_start_rate": {
+   "families": [
+    "kubelet_pod_start_duration_seconds_count"
+   ],
+   "series": [
+    {
+     "labels": {
+      "instance": "10.0.0.2:10250",
+      "job": "kubelet"
+     },
+     "value": 0.1
+    }
+   ],
+   "sources": [
+    "kubelet"
+   ],
+   "unit": "ops_per_second"
+  },
+  "kubelet_pod_worker_latency": {
+   "families": [
+    "kubelet_pod_worker_duration_seconds_bucket"
+   ],
+   "series": [
+    {
+     "labels": {
+      "instance": "10.0.0.2:10250",
+      "job": "kubelet"
+     },
+     "value": 10.0
+    }
+   ],
+   "sources": [
+    "kubelet"
+   ],
+   "unit": "seconds"
+  },
+  "kubelet_runtime_latency": {
+   "families": [
+    "kubelet_runtime_operations_duration_seconds_bucket"
+   ],
+   "series": [
+    {
+     "labels": {
+      "instance": "10.0.0.2:10250",
+      "job": "kubelet"
+     },
+     "value": 10.0
+    }
+   ],
+   "sources": [
+    "kubelet"
+   ],
+   "unit": "seconds"
+  },
+  "kubelet_runtime_operations": {
+   "families": [
+    "kubelet_runtime_operations_total"
+   ],
+   "series": [
+    {
+     "labels": {
+      "instance": "10.0.0.2:10250",
+      "job": "kubelet"
+     },
+     "value": 5.0
+    }
+   ],
+   "sources": [
+    "kubelet"
+   ],
+   "unit": "ops_per_second"
+  },
+  "kubelet_storage_errors": {
+   "families": [
+    "storage_operation_errors_total"
+   ],
+   "series": [
+    {
+     "labels": {
+      "instance": "10.0.0.2:10250",
+      "job": "kubelet"
+     },
+     "value": 0.0166667
+    }
+   ],
+   "sources": [
+    "kubelet"
+   ],
+   "tolerance": 0.05,
+   "unit": "ops_per_second"
+  },
+  "kubelet_storage_latency": {
+   "families": [
+    "storage_operation_duration_seconds_bucket"
+   ],
+   "series": [
+    {
+     "labels": {
+      "instance": "10.0.0.2:10250",
+      "job": "kubelet"
+     },
+     "value": 10.0
+    }
+   ],
+   "sources": [
+    "kubelet"
+   ],
+   "tolerance": 0.05,
+   "unit": "seconds"
+  },
+  "kubelet_storage_operations": {
+   "families": [
+    "storage_operation_duration_seconds_count"
+   ],
+   "series": [
+    {
+     "labels": {
+      "instance": "10.0.0.2:10250",
+      "job": "kubelet"
+     },
+     "value": 2.0
+    }
+   ],
+   "sources": [
+    "kubelet"
+   ],
+   "tolerance": 0.05,
+   "unit": "ops_per_second"
+  },
+  "kubelet_volumes": {
+   "families": [
+    "volume_manager_total_volumes"
+   ],
+   "series": [
+    {
+     "labels": {
+      "instance": "10.0.0.2:10250",
+      "job": "kubelet"
+     },
+     "value": 2.0
+    }
+   ],
+   "sources": [
+    "kubelet"
+   ],
+   "unit": "count"
+  },
+  "namespace_active_cronjobs": {
+   "families": [
+    "kube_cronjob_status_active"
+   ],
+   "series": [
+    {
+     "labels": {
+      "namespace": "kube-system"
+     },
+     "value": 1.0
+    }
+   ],
+   "sources": [
+    "kube-state-metrics"
+   ],
+   "unit": "count"
+  },
+  "namespace_active_jobs": {
+   "families": [
+    "kube_job_status_active"
+   ],
+   "series": [
+    {
+     "labels": {
+      "namespace": "kube-system"
+     },
+     "value": 1.0
+    }
+   ],
+   "sources": [
+    "kube-state-metrics"
+   ],
+   "unit": "count"
+  },
+  "namespace_cpu_limits": {
+   "families": [
+    "kube_pod_container_resource_limits"
+   ],
+   "series": [
+    {
+     "labels": {
+      "namespace": "kube-system"
+     },
+     "value": 1700.0
+    },
+    {
+     "labels": {
+      "namespace": "probe-other"
+     },
+     "value": 1000.0
+    }
+   ],
+   "sources": [
+    "kube-state-metrics"
+   ],
+   "unit": "millicores"
+  },
+  "namespace_cpu_requests": {
+   "families": [
+    "kube_pod_container_resource_requests"
+   ],
+   "series": [
+    {
+     "labels": {
+      "namespace": "kube-system"
+     },
+     "value": 850.0
+    },
+    {
+     "labels": {
+      "namespace": "probe-other"
+     },
+     "value": 500.0
+    }
+   ],
+   "sources": [
+    "kube-state-metrics"
+   ],
+   "unit": "millicores"
+  },
+  "namespace_cpu_usage": {
+   "families": [
+    "pod_cpu_usage_seconds_total"
+   ],
+   "series": [
+    {
+     "labels": {
+      "namespace": "kube-system"
+     },
+     "value": 20016.7
+    },
+    {
+     "labels": {
+      "namespace": "probe-other"
+     },
+     "value": 10000.0
+    }
+   ],
+   "sources": [
+    "kubelet-resource"
+   ],
+   "tolerance": 0.05,
+   "unit": "millicores"
+  },
+  "namespace_cronjobs": {
+   "families": [
+    "kube_cronjob_created"
+   ],
+   "series": [
+    {
+     "labels": {
+      "namespace": "kube-system"
+     },
+     "value": 1.0
+    }
+   ],
+   "sources": [
+    "kube-state-metrics"
+   ],
+   "unit": "count"
+  },
+  "namespace_daemonsets": {
+   "families": [
+    "kube_daemonset_created"
+   ],
+   "series": [
+    {
+     "labels": {
+      "namespace": "kube-system"
+     },
+     "value": 1.0
+    }
+   ],
+   "sources": [
+    "kube-state-metrics"
+   ],
+   "unit": "count"
+  },
+  "namespace_ingresses": {
+   "families": [
+    "kube_ingress_info"
+   ],
+   "series": [
+    {
+     "labels": {
+      "namespace": "kube-system"
+     },
+     "value": 1.0
+    }
+   ],
+   "sources": [
+    "kube-state-metrics"
+   ],
+   "unit": "count"
+  },
+  "namespace_job_failed": {
+   "families": [
+    "kube_job_status_failed"
+   ],
+   "series": [
+    {
+     "labels": {
+      "namespace": "kube-system"
+     },
+     "value": 2.0
+    }
+   ],
+   "sources": [
+    "kube-state-metrics"
+   ],
+   "unit": "count"
+  },
+  "namespace_jobs": {
+   "families": [
+    "kube_job_info"
+   ],
+   "series": [
+    {
+     "labels": {
+      "namespace": "kube-system"
+     },
+     "value": 1.0
+    }
+   ],
+   "sources": [
+    "kube-state-metrics"
+   ],
+   "unit": "count"
+  },
+  "namespace_loadbalancers": {
+   "families": [
+    "kube_service_spec_type"
+   ],
+   "series": [
+    {
+     "labels": {
+      "namespace": "kube-system"
+     },
+     "value": 1.0
+    }
+   ],
+   "sources": [
+    "kube-state-metrics"
+   ],
+   "unit": "count"
+  },
+  "namespace_memory_limits": {
+   "families": [
+    "kube_pod_container_resource_limits"
+   ],
+   "series": [
+    {
+     "labels": {
+      "namespace": "kube-system"
+     },
+     "value": 1744830000.0
+    },
+    {
+     "labels": {
+      "namespace": "probe-other"
+     },
+     "value": 268435000.0
+    }
+   ],
+   "sources": [
+    "kube-state-metrics"
+   ],
+   "unit": "bytes"
+  },
+  "namespace_memory_requests": {
+   "families": [
+    "kube_pod_container_resource_requests"
+   ],
+   "series": [
+    {
+     "labels": {
+      "namespace": "kube-system"
+     },
+     "value": 872415000.0
+    },
+    {
+     "labels": {
+      "namespace": "probe-other"
+     },
+     "value": 134218000.0
+    }
+   ],
+   "sources": [
+    "kube-state-metrics"
+   ],
+   "unit": "bytes"
+  },
+  "namespace_memory_usage": {
+   "families": [
+    "pod_memory_working_set_bytes"
+   ],
+   "series": [
+    {
+     "labels": {
+      "namespace": "kube-system"
+     },
+     "value": 419430000.0
+    },
+    {
+     "labels": {
+      "namespace": "probe-other"
+     },
+     "value": 134218000.0
+    }
+   ],
+   "sources": [
+    "kubelet-resource"
+   ],
+   "tolerance": 0.05,
+   "unit": "bytes"
+  },
+  "namespace_network_receive": {
+   "families": [
+    "container_network_receive_bytes_total"
+   ],
+   "series": [
+    {
+     "labels": {
+      "namespace": "kube-system"
+     },
+     "value": 3000.0
+    },
+    {
+     "labels": {
+      "namespace": "probe-other"
+     },
+     "value": 1000.0
+    }
+   ],
+   "sources": [
+    "kubelet-cadvisor"
+   ],
+   "unit": "bytes_per_second"
+  },
+  "namespace_network_receive_drops": {
+   "families": [
+    "container_network_receive_packets_dropped_total"
+   ],
+   "series": [
+    {
+     "labels": {
+      "namespace": "kube-system"
+     },
+     "value": 0.133333
+    },
+    {
+     "labels": {
+      "namespace": "probe-other"
+     },
+     "value": 0.0166667
+    }
+   ],
+   "sources": [
+    "kubelet-cadvisor"
+   ],
+   "unit": "ops_per_second"
+  },
+  "namespace_network_receive_packets": {
+   "families": [
+    "container_network_receive_packets_total"
+   ],
+   "series": [
+    {
+     "labels": {
+      "namespace": "kube-system"
+     },
+     "value": 120.0
+    },
+    {
+     "labels": {
+      "namespace": "probe-other"
+     },
+     "value": 10.0
+    }
+   ],
+   "sources": [
+    "kubelet-cadvisor"
+   ],
+   "unit": "ops_per_second"
+  },
+  "namespace_network_transmit": {
+   "families": [
+    "container_network_transmit_bytes_total"
+   ],
+   "series": [
+    {
+     "labels": {
+      "namespace": "kube-system"
+     },
+     "value": 6000.0
+    },
+    {
+     "labels": {
+      "namespace": "probe-other"
+     },
+     "value": 2000.0
+    }
+   ],
+   "sources": [
+    "kubelet-cadvisor"
+   ],
+   "unit": "bytes_per_second"
+  },
+  "namespace_network_transmit_drops": {
+   "families": [
+    "container_network_transmit_packets_dropped_total"
+   ],
+   "series": [
+    {
+     "labels": {
+      "namespace": "kube-system"
+     },
+     "value": 0.133333
+    },
+    {
+     "labels": {
+      "namespace": "probe-other"
+     },
+     "value": 0.0166667
+    }
+   ],
+   "sources": [
+    "kubelet-cadvisor"
+   ],
+   "unit": "ops_per_second"
+  },
+  "namespace_network_transmit_packets": {
+   "families": [
+    "container_network_transmit_packets_total"
+   ],
+   "series": [
+    {
+     "labels": {
+      "namespace": "kube-system"
+     },
+     "value": 96.0
+    },
+    {
+     "labels": {
+      "namespace": "probe-other"
+     },
+     "value": 8.0
+    }
+   ],
+   "sources": [
+    "kubelet-cadvisor"
+   ],
+   "unit": "ops_per_second"
+  },
+  "namespace_pod_count": {
+   "families": [
+    "kube_pod_status_phase"
+   ],
+   "series": [
+    {
+     "labels": {
+      "namespace": "kube-system"
+     },
+     "value": 3.0
+    },
+    {
+     "labels": {
+      "namespace": "probe-other"
+     },
+     "value": 1.0
+    }
+   ],
+   "sources": [
+    "kube-state-metrics"
+   ],
+   "unit": "count"
+  },
+  "namespace_pvc_storage_requests": {
+   "families": [
+    "kube_persistentvolumeclaim_resource_requests_storage_bytes"
+   ],
+   "series": [
+    {
+     "labels": {
+      "namespace": "kube-system"
+     },
+     "value": 10737400000.0
+    }
+   ],
+   "sources": [
+    "kube-state-metrics"
+   ],
+   "tolerance": 0.05,
+   "unit": "bytes"
+  },
+  "namespace_pvcs": {
+   "families": [
+    "kube_persistentvolumeclaim_info"
+   ],
+   "series": [
+    {
+     "labels": {
+      "namespace": "kube-system"
+     },
+     "value": 1.0
+    }
+   ],
+   "sources": [
+    "kube-state-metrics"
+   ],
+   "unit": "count"
+  },
+  "namespace_quota_utilization": {
+   "families": [
+    "kube_resourcequota"
+   ],
+   "series": [
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "resource": "requests.cpu"
+     },
+     "value": 0.25
+    }
+   ],
+   "sources": [
+    "kube-state-metrics"
+   ],
+   "unit": "ratio"
+  },
+  "namespace_services": {
+   "families": [
+    "kube_service_info"
+   ],
+   "series": [
+    {
+     "labels": {
+      "namespace": "kube-system"
+     },
+     "value": 1.0
+    }
+   ],
+   "sources": [
+    "kube-state-metrics"
+   ],
+   "unit": "count"
+  },
+  "namespace_statefulsets": {
+   "families": [
+    "kube_statefulset_created"
+   ],
+   "series": [
+    {
+     "labels": {
+      "namespace": "kube-system"
+     },
+     "value": 1.0
+    }
+   ],
+   "sources": [
+    "kube-state-metrics"
+   ],
+   "unit": "count"
+  },
+  "node_clock_offset": {
+   "families": [
+    "node_timex_offset_seconds"
+   ],
+   "series": [
+    {
+     "labels": {
+      "node": "probe-node"
+     },
+     "value": 0.002
+    }
+   ],
+   "sources": [
+    "node-exporter"
+   ],
+   "unit": "seconds"
+  },
+  "node_clock_synchronized": {
+   "families": [
+    "node_timex_sync_status"
+   ],
+   "series": [
+    {
+     "labels": {
+      "node": "probe-node"
+     },
+     "value": 1.0
+    }
+   ],
+   "sources": [
+    "node-exporter"
+   ],
+   "unit": "count"
+  },
+  "node_conntrack_utilization": {
+   "families": [
+    "node_nf_conntrack_entries",
+    "node_nf_conntrack_entries_limit"
+   ],
+   "series": [
+    {
+     "labels": {
+      "node": "probe-node"
+     },
+     "value": 0.125
+    }
+   ],
+   "sources": [
+    "node-exporter"
+   ],
+   "unit": "ratio"
+  },
+  "node_context_switches": {
+   "families": [
+    "node_context_switches_total"
+   ],
+   "series": [
+    {
+     "labels": {
+      "node": "probe-node"
+     },
+     "value": 1000.0
+    }
+   ],
+   "sources": [
+    "node-exporter"
+   ],
+   "unit": "ops_per_second"
+  },
+  "node_cpu_cores": {
+   "families": [
+    "kube_node_status_allocatable"
+   ],
+   "series": [
+    {
+     "labels": {
+      "node": "probe-node"
+     },
+     "value": 4.0
+    }
+   ],
+   "sources": [
+    "kube-state-metrics"
+   ],
+   "unit": "count"
+  },
+  "node_cpu_iowait": {
+   "families": [
+    "node_cpu_seconds_total"
+   ],
+   "series": [
+    {
+     "labels": {
+      "node": "probe-node"
+     },
+     "value": 0.0
+    }
+   ],
+   "sources": [
+    "node-exporter"
+   ],
+   "unit": "ratio"
+  },
+  "node_cpu_steal": {
+   "families": [
+    "node_cpu_seconds_total"
+   ],
+   "series": [
+    {
+     "labels": {
+      "node": "probe-node"
+     },
+     "value": 0.0
+    }
+   ],
+   "sources": [
+    "node-exporter"
+   ],
+   "unit": "ratio"
+  },
+  "node_cpu_usage": {
+   "families": [
+    "node_cpu_usage_seconds_total"
+   ],
+   "series": [
+    {
+     "labels": {
+      "node": "probe-node"
+     },
+     "value": 16.6667
+    }
+   ],
+   "sources": [
+    "kubelet-resource"
+   ],
+   "tolerance": 0.05,
+   "unit": "millicores"
+  },
+  "node_cpu_utilization": {
+   "families": [
+    "kube_node_status_allocatable",
+    "node_cpu_usage_seconds_total"
+   ],
+   "series": [
+    {
+     "labels": {
+      "node": "probe-node"
+     },
+     "value": 0.00416667
+    }
+   ],
+   "sources": [
+    "kube-state-metrics",
+    "kubelet-resource"
+   ],
+   "unit": "ratio"
+  },
+  "node_disk_io_utilization": {
+   "families": [
+    "node_disk_io_time_seconds_total"
+   ],
+   "series": [
+    {
+     "labels": {
+      "device": "sda",
+      "node": "probe-node"
+     },
+     "value": 0.0
+    }
+   ],
+   "sources": [
+    "node-exporter"
+   ],
+   "unit": "ratio"
+  },
+  "node_disk_queue": {
+   "families": [
+    "node_disk_io_time_weighted_seconds_total"
+   ],
+   "series": [
+    {
+     "labels": {
+      "device": "sda",
+      "node": "probe-node"
+     },
+     "value": 0.5
+    }
+   ],
+   "sources": [
+    "node-exporter"
+   ],
+   "unit": "count"
+  },
+  "node_disk_read": {
+   "families": [
+    "node_disk_read_bytes_total"
+   ],
+   "series": [
+    {
+     "labels": {
+      "device": "sda",
+      "node": "probe-node"
+     },
+     "value": 0.0
+    }
+   ],
+   "sources": [
+    "node-exporter"
+   ],
+   "unit": "bytes_per_second"
+  },
+  "node_disk_read_latency": {
+   "families": [
+    "node_disk_read_time_seconds_total",
+    "node_disk_reads_completed_total"
+   ],
+   "series": [
+    {
+     "labels": {
+      "device": "sda",
+      "node": "probe-node"
+     },
+     "value": 0.01
+    }
+   ],
+   "sources": [
+    "node-exporter"
+   ],
+   "unit": "seconds"
+  },
+  "node_disk_read_ops": {
+   "families": [
+    "node_disk_reads_completed_total"
+   ],
+   "series": [
+    {
+     "labels": {
+      "device": "sda",
+      "node": "probe-node"
+     },
+     "value": 10.0
+    }
+   ],
+   "sources": [
+    "node-exporter"
+   ],
+   "unit": "ops_per_second"
+  },
+  "node_disk_write": {
+   "families": [
+    "node_disk_written_bytes_total"
+   ],
+   "series": [
+    {
+     "labels": {
+      "device": "sda",
+      "node": "probe-node"
+     },
+     "value": 0.0
+    }
+   ],
+   "sources": [
+    "node-exporter"
+   ],
+   "unit": "bytes_per_second"
+  },
+  "node_disk_write_latency": {
+   "families": [
+    "node_disk_write_time_seconds_total",
+    "node_disk_writes_completed_total"
+   ],
+   "series": [
+    {
+     "labels": {
+      "device": "sda",
+      "node": "probe-node"
+     },
+     "value": 0.02
+    }
+   ],
+   "sources": [
+    "node-exporter"
+   ],
+   "unit": "seconds"
+  },
+  "node_disk_write_ops": {
+   "families": [
+    "node_disk_writes_completed_total"
+   ],
+   "series": [
+    {
+     "labels": {
+      "device": "sda",
+      "node": "probe-node"
+     },
+     "value": 20.0
+    }
+   ],
+   "sources": [
+    "node-exporter"
+   ],
+   "unit": "ops_per_second"
+  },
+  "node_file_descriptor_utilization": {
+   "families": [
+    "node_filefd_allocated",
+    "node_filefd_maximum"
+   ],
+   "series": [
+    {
+     "labels": {
+      "node": "probe-node"
+     },
+     "value": 0.0078125
+    }
+   ],
+   "sources": [
+    "node-exporter"
+   ],
+   "unit": "ratio"
+  },
+  "node_filesystem_device_errors": {
+   "families": [
+    "node_filesystem_device_error"
+   ],
+   "series": [
+    {
+     "labels": {
+      "node": "probe-node"
+     },
+     "value": 0.0
+    }
+   ],
+   "sources": [
+    "node-exporter"
+   ],
+   "unit": "count"
+  },
+  "node_filesystem_inode_utilization": {
+   "families": [
+    "node_filesystem_files",
+    "node_filesystem_files_free"
+   ],
+   "series": [
+    {
+     "labels": {
+      "mountpoint": "/",
+      "node": "probe-node"
+     },
+     "value": 0.1
+    }
+   ],
+   "sources": [
+    "node-exporter"
+   ],
+   "unit": "ratio"
+  },
+  "node_filesystem_readonly": {
+   "families": [
+    "node_filesystem_readonly"
+   ],
+   "series": [
+    {
+     "labels": {
+      "node": "probe-node"
+     },
+     "value": 0.0
+    }
+   ],
+   "sources": [
+    "node-exporter"
+   ],
+   "unit": "count"
+  },
+  "node_filesystem_utilization": {
+   "families": [
+    "node_filesystem_avail_bytes",
+    "node_filesystem_size_bytes"
+   ],
+   "series": [
+    {
+     "labels": {
+      "mountpoint": "/",
+      "node": "probe-node"
+     },
+     "value": 0.6
+    }
+   ],
+   "sources": [
+    "node-exporter"
+   ],
+   "unit": "ratio"
+  },
+  "node_interrupts": {
+   "families": [
+    "node_intr_total"
+   ],
+   "series": [
+    {
+     "labels": {
+      "node": "probe-node"
+     },
+     "value": 2000.0
+    }
+   ],
+   "sources": [
+    "node-exporter"
+   ],
+   "unit": "ops_per_second"
+  },
+  "node_kubelet_containers": {
+   "families": [
+    "kubelet_running_containers"
+   ],
+   "series": [
+    {
+     "labels": {
+      "node": "probe-node"
+     },
+     "value": 2.0
+    }
+   ],
+   "sources": [
+    "kubelet"
+   ],
+   "unit": "count"
+  },
+  "node_kubelet_pleg_latency": {
+   "families": [
+    "kubelet_pleg_relist_duration_seconds_count",
+    "kubelet_pleg_relist_duration_seconds_sum"
+   ],
+   "series": [
+    {
+     "labels": {
+      "node": "probe-node"
+     },
+     "value": 0.1
+    }
+   ],
+   "sources": [
+    "kubelet"
+   ],
+   "unit": "seconds"
+  },
+  "node_kubelet_pods": {
+   "families": [
+    "kubelet_running_pods"
+   ],
+   "series": [
+    {
+     "labels": {
+      "node": "probe-node"
+     },
+     "value": 1.0
+    }
+   ],
+   "sources": [
+    "kubelet"
+   ],
+   "unit": "count"
+  },
+  "node_kubelet_runtime_errors": {
+   "families": [
+    "kubelet_runtime_operations_errors_total"
+   ],
+   "series": [
+    {
+     "labels": {
+      "node": "probe-node"
+     },
+     "value": 0.1
+    }
+   ],
+   "sources": [
+    "kubelet"
+   ],
+   "unit": "ops_per_second"
+  },
+  "node_load1": {
+   "families": [
+    "node_load1"
+   ],
+   "series": [
+    {
+     "labels": {
+      "node": "probe-node"
+     },
+     "value": 1.5
+    }
+   ],
+   "sources": [
+    "node-exporter"
+   ],
+   "unit": "count"
+  },
+  "node_load15": {
+   "families": [
+    "node_load15"
+   ],
+   "series": [
+    {
+     "labels": {
+      "node": "probe-node"
+     },
+     "value": 0.9
+    }
+   ],
+   "sources": [
+    "node-exporter"
+   ],
+   "unit": "count"
+  },
+  "node_load5": {
+   "families": [
+    "node_load5"
+   ],
+   "series": [
+    {
+     "labels": {
+      "node": "probe-node"
+     },
+     "value": 1.2
+    }
+   ],
+   "sources": [
+    "node-exporter"
+   ],
+   "unit": "count"
+  },
+  "node_major_page_faults": {
+   "families": [
+    "node_vmstat_pgmajfault"
+   ],
+   "series": [
+    {
+     "labels": {
+      "node": "probe-node"
+     },
+     "value": 1.0
+    }
+   ],
+   "sources": [
+    "node-exporter"
+   ],
+   "tolerance": 0.05,
+   "unit": "ops_per_second"
+  },
+  "node_memory_available": {
+   "families": [
+    "node_memory_MemAvailable_bytes"
+   ],
+   "series": [
+    {
+     "labels": {
+      "node": "probe-node"
+     },
+     "value": 6442450000.0
+    }
+   ],
+   "sources": [
+    "node-exporter"
+   ],
+   "unit": "bytes"
+  },
+  "node_memory_commitment": {
+   "families": [
+    "node_memory_CommitLimit_bytes",
+    "node_memory_Committed_AS_bytes"
+   ],
+   "series": [
+    {
+     "labels": {
+      "node": "probe-node"
+     },
+     "value": 0.5
+    }
+   ],
+   "sources": [
+    "node-exporter"
+   ],
+   "unit": "ratio"
+  },
+  "node_memory_kernel": {
+   "families": [
+    "node_memory_KernelStack_bytes",
+    "node_memory_PageTables_bytes",
+    "node_memory_Slab_bytes"
+   ],
+   "series": [
+    {
+     "labels": {
+      "node": "probe-node"
+     },
+     "value": 620757000.0
+    }
+   ],
+   "sources": [
+    "node-exporter"
+   ],
+   "unit": "bytes"
+  },
+  "node_memory_swap_utilization": {
+   "families": [
+    "node_memory_SwapFree_bytes",
+    "node_memory_SwapTotal_bytes"
+   ],
+   "series": [
+    {
+     "labels": {
+      "node": "probe-node"
+     },
+     "value": 0.5
+    }
+   ],
+   "sources": [
+    "node-exporter"
+   ],
+   "unit": "ratio"
+  },
+  "node_memory_usage": {
+   "families": [
+    "node_memory_working_set_bytes"
+   ],
+   "series": [
+    {
+     "labels": {
+      "node": "probe-node"
+     },
+     "value": 1073740000.0
+    }
+   ],
+   "sources": [
+    "kubelet-resource"
+   ],
+   "tolerance": 0.05,
+   "unit": "bytes"
+  },
+  "node_memory_utilization": {
+   "families": [
+    "kube_node_status_allocatable",
+    "node_memory_working_set_bytes"
+   ],
+   "series": [
+    {
+     "labels": {
+      "node": "probe-node"
+     },
+     "value": 0.125
+    }
+   ],
+   "sources": [
+    "kube-state-metrics",
+    "kubelet-resource"
+   ],
+   "unit": "ratio"
+  },
+  "node_network_errors": {
+   "families": [
+    "node_network_receive_drop_total",
+    "node_network_receive_errs_total",
+    "node_network_transmit_drop_total",
+    "node_network_transmit_errs_total"
+   ],
+   "series": [
+    {
+     "labels": {
+      "device": "eth0",
+      "node": "probe-node"
+     },
+     "value": 0.0
+    }
+   ],
+   "sources": [
+    "node-exporter"
+   ],
+   "unit": "ops_per_second"
+  },
+  "node_network_packets": {
+   "families": [
+    "node_network_receive_packets_total",
+    "node_network_transmit_packets_total"
+   ],
+   "series": [
+    {
+     "labels": {
+      "device": "eth0",
+      "node": "probe-node"
+     },
+     "value": 180.0
+    }
+   ],
+   "sources": [
+    "node-exporter"
+   ],
+   "unit": "ops_per_second"
+  },
+  "node_network_receive": {
+   "families": [
+    "node_network_receive_bytes_total"
+   ],
+   "series": [
+    {
+     "labels": {
+      "device": "eth0",
+      "node": "probe-node"
+     },
+     "value": 0.0
+    }
+   ],
+   "sources": [
+    "node-exporter"
+   ],
+   "unit": "bytes_per_second"
+  },
+  "node_network_transmit": {
+   "families": [
+    "node_network_transmit_bytes_total"
+   ],
+   "series": [
+    {
+     "labels": {
+      "device": "eth0",
+      "node": "probe-node"
+     },
+     "value": 0.0
+    }
+   ],
+   "sources": [
+    "node-exporter"
+   ],
+   "unit": "bytes_per_second"
+  },
+  "node_oom_kills": {
+   "families": [
+    "node_vmstat_oom_kill"
+   ],
+   "series": [
+    {
+     "labels": {
+      "node": "probe-node"
+     },
+     "value": 5.0
+    }
+   ],
+   "sources": [
+    "node-exporter"
+   ],
+   "unit": "count"
+  },
+  "node_pod_count": {
+   "families": [
+    "kube_pod_info"
+   ],
+   "series": [
+    {
+     "labels": {
+      "node": "probe-node"
+     },
+     "value": 4.0
+    }
+   ],
+   "sources": [
+    "kube-state-metrics"
+   ],
+   "unit": "count"
+  },
+  "node_pod_utilization": {
+   "families": [
+    "kube_node_status_capacity",
+    "kube_pod_info"
+   ],
+   "series": [
+    {
+     "labels": {
+      "node": "probe-node"
+     },
+     "value": 0.0363636
+    }
+   ],
+   "sources": [
+    "kube-state-metrics"
+   ],
+   "unit": "ratio"
+  },
+  "node_pressure_cpu": {
+   "families": [
+    "node_pressure_cpu_waiting_seconds_total"
+   ],
+   "series": [
+    {
+     "labels": {
+      "node": "probe-node"
+     },
+     "value": 0.05
+    }
+   ],
+   "sources": [
+    "node-exporter"
+   ],
+   "unit": "ratio"
+  },
+  "node_pressure_io": {
+   "families": [
+    "node_pressure_io_waiting_seconds_total"
+   ],
+   "series": [
+    {
+     "labels": {
+      "node": "probe-node"
+     },
+     "value": 0.01
+    }
+   ],
+   "sources": [
+    "node-exporter"
+   ],
+   "unit": "ratio"
+  },
+  "node_pressure_memory": {
+   "families": [
+    "node_pressure_memory_waiting_seconds_total"
+   ],
+   "series": [
+    {
+     "labels": {
+      "node": "probe-node"
+     },
+     "value": 0.025
+    }
+   ],
+   "sources": [
+    "node-exporter"
+   ],
+   "unit": "ratio"
+  },
+  "node_procs_blocked": {
+   "families": [
+    "node_procs_blocked"
+   ],
+   "series": [
+    {
+     "labels": {
+      "node": "probe-node"
+     },
+     "value": 1.0
+    }
+   ],
+   "sources": [
+    "node-exporter"
+   ],
+   "unit": "count"
+  },
+  "node_procs_running": {
+   "families": [
+    "node_procs_running"
+   ],
+   "series": [
+    {
+     "labels": {
+      "node": "probe-node"
+     },
+     "value": 3.0
+    }
+   ],
+   "sources": [
+    "node-exporter"
+   ],
+   "unit": "count"
+  },
+  "node_socket_memory": {
+   "families": [
+    "node_sockstat_TCP_mem_bytes",
+    "node_sockstat_UDP_mem_bytes"
+   ],
+   "series": [
+    {
+     "labels": {
+      "node": "probe-node"
+     },
+     "value": 5242880.0
+    }
+   ],
+   "sources": [
+    "node-exporter"
+   ],
+   "unit": "bytes"
+  },
+  "node_swap_io": {
+   "families": [
+    "node_vmstat_pswpin",
+    "node_vmstat_pswpout"
+   ],
+   "series": [
+    {
+     "labels": {
+      "node": "probe-node"
+     },
+     "value": 0.9
+    }
+   ],
+   "sources": [
+    "node-exporter"
+   ],
+   "unit": "ops_per_second"
+  },
+  "node_tcp_connections": {
+   "families": [
+    "node_netstat_Tcp_CurrEstab"
+   ],
+   "series": [
+    {
+     "labels": {
+      "node": "probe-node"
+     },
+     "value": 420.0
+    }
+   ],
+   "sources": [
+    "node-exporter"
+   ],
+   "unit": "count"
+  },
+  "node_tcp_listen_drops": {
+   "families": [
+    "node_netstat_TcpExt_ListenDrops",
+    "node_netstat_TcpExt_ListenOverflows"
+   ],
+   "series": [
+    {
+     "labels": {
+      "node": "probe-node"
+     },
+     "value": 0.2
+    }
+   ],
+   "sources": [
+    "node-exporter"
+   ],
+   "unit": "ops_per_second"
+  },
+  "node_tcp_retransmission": {
+   "families": [
+    "node_netstat_Tcp_OutSegs",
+    "node_netstat_Tcp_RetransSegs"
+   ],
+   "series": [
+    {
+     "labels": {
+      "node": "probe-node"
+     },
+     "value": 0.01
+    }
+   ],
+   "sources": [
+    "node-exporter"
+   ],
+   "unit": "ratio"
+  },
+  "node_tcp_timewait": {
+   "families": [
+    "node_sockstat_TCP_tw"
+   ],
+   "series": [
+    {
+     "labels": {
+      "node": "probe-node"
+     },
+     "value": 1200.0
+    }
+   ],
+   "sources": [
+    "node-exporter"
+   ],
+   "unit": "count"
+  },
+  "node_udp_errors": {
+   "families": [
+    "node_netstat_Udp_InErrors",
+    "node_netstat_Udp_NoPorts",
+    "node_netstat_Udp_RcvbufErrors",
+    "node_netstat_Udp_SndbufErrors"
+   ],
+   "series": [
+    {
+     "labels": {
+      "node": "probe-node"
+     },
+     "value": 0.0666667
+    }
+   ],
+   "sources": [
+    "node-exporter"
+   ],
+   "unit": "ops_per_second"
+  },
+  "node_uptime": {
+   "families": [
+    "node_boot_time_seconds"
+   ],
+   "series": [
+    {
+     "labels": {
+      "node": "probe-node"
+     },
+     "value": 86392.0
+    }
+   ],
+   "sources": [
+    "node-exporter"
+   ],
+   "tolerance": 0.05,
+   "unit": "seconds"
+  },
+  "pod_age": {
+   "families": [
+    "kube_pod_created"
+   ],
+   "series": [
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "pod": "probe-pod"
+     },
+     "value": 10792.0
+    },
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "pod": "probe-sts-pod"
+     },
+     "value": 7192.0
+    },
+    {
+     "labels": {
+      "namespace": "probe-other",
+      "pod": "probe-pod"
+     },
+     "value": 5392.0
+    },
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "pod": "probe-ds-pod"
+     },
+     "value": 3592.0
+    }
+   ],
+   "sources": [
+    "kube-state-metrics"
+   ],
+   "tolerance": 0.05,
+   "unit": "seconds"
+  },
+  "pod_container_terminated": {
+   "families": [
+    "kube_pod_container_status_last_terminated_reason"
+   ],
+   "series": [
+    {
+     "labels": {
+      "reason": "OOMKilled"
+     },
+     "value": 1.0
+    }
+   ],
+   "sources": [
+    "kube-state-metrics"
+   ],
+   "unit": "count"
+  },
+  "pod_container_waiting": {
+   "families": [
+    "kube_pod_container_status_waiting_reason"
+   ],
+   "series": [
+    {
+     "labels": {
+      "reason": "CrashLoopBackOff"
+     },
+     "value": 1.0
+    }
+   ],
+   "sources": [
+    "kube-state-metrics"
+   ],
+   "unit": "count"
+  },
+  "pod_cpu_limit_utilization": {
+   "families": [
+    "kube_pod_container_resource_limits",
+    "pod_cpu_usage_seconds_total"
+   ],
+   "series": [
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "pod": "probe-ds-pod"
+     },
+     "value": 50.0
+    },
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "pod": "probe-sts-pod"
+     },
+     "value": 20.0
+    },
+    {
+     "labels": {
+      "namespace": "probe-other",
+      "pod": "probe-pod"
+     },
+     "value": 10.0
+    },
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "pod": "probe-pod"
+     },
+     "value": 0.0166667
+    }
+   ],
+   "sources": [
+    "kube-state-metrics",
+    "kubelet-resource"
+   ],
+   "unit": "ratio"
+  },
+  "pod_cpu_limits": {
+   "families": [
+    "kube_pod_container_resource_limits"
+   ],
+   "series": [
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "pod": "probe-pod"
+     },
+     "value": 1000.0
+    },
+    {
+     "labels": {
+      "namespace": "probe-other",
+      "pod": "probe-pod"
+     },
+     "value": 1000.0
+    },
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "pod": "probe-sts-pod"
+     },
+     "value": 500.0
+    },
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "pod": "probe-ds-pod"
+     },
+     "value": 200.0
+    }
+   ],
+   "sources": [
+    "kube-state-metrics"
+   ],
+   "unit": "millicores"
+  },
+  "pod_cpu_request_utilization": {
+   "families": [
+    "kube_pod_container_resource_requests",
+    "pod_cpu_usage_seconds_total"
+   ],
+   "series": [
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "pod": "probe-ds-pod"
+     },
+     "value": 100.0
+    },
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "pod": "probe-sts-pod"
+     },
+     "value": 40.0
+    },
+    {
+     "labels": {
+      "namespace": "probe-other",
+      "pod": "probe-pod"
+     },
+     "value": 20.0
+    },
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "pod": "probe-pod"
+     },
+     "value": 0.0333333
+    }
+   ],
+   "sources": [
+    "kube-state-metrics",
+    "kubelet-resource"
+   ],
+   "unit": "ratio"
+  },
+  "pod_cpu_requests": {
+   "families": [
+    "kube_pod_container_resource_requests"
+   ],
+   "series": [
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "pod": "probe-pod"
+     },
+     "value": 500.0
+    },
+    {
+     "labels": {
+      "namespace": "probe-other",
+      "pod": "probe-pod"
+     },
+     "value": 500.0
+    },
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "pod": "probe-sts-pod"
+     },
+     "value": 250.0
+    },
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "pod": "probe-ds-pod"
+     },
+     "value": 100.0
+    }
+   ],
+   "sources": [
+    "kube-state-metrics"
+   ],
+   "unit": "millicores"
+  },
+  "pod_cpu_usage": {
+   "families": [
+    "pod_cpu_usage_seconds_total"
+   ],
+   "series": [
+    {
+     "labels": {
+      "namespace": "probe-other",
+      "pod": "probe-pod"
+     },
+     "value": 10000.0
+    },
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "pod": "probe-sts-pod"
+     },
+     "value": 10000.0
+    },
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "pod": "probe-ds-pod"
+     },
+     "value": 10000.0
+    },
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "pod": "probe-pod"
+     },
+     "value": 16.6667
+    }
+   ],
+   "sources": [
+    "kubelet-resource"
+   ],
+   "tolerance": 0.05,
+   "unit": "millicores"
+  },
+  "pod_disk_read": {
+   "families": [
+    "container_fs_reads_bytes_total"
+   ],
+   "series": [
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "pod": "probe-sts-pod"
+     },
+     "value": 1000.0
+    },
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "pod": "probe-pod"
+     },
+     "value": 1000.0
+    },
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "pod": "probe-ds-pod"
+     },
+     "value": 1000.0
+    },
+    {
+     "labels": {
+      "namespace": "probe-other",
+      "pod": "probe-pod"
+     },
+     "value": 1000.0
+    }
+   ],
+   "sources": [
+    "kubelet-cadvisor"
+   ],
+   "unit": "bytes_per_second"
+  },
+  "pod_disk_write": {
+   "families": [
+    "container_fs_writes_bytes_total"
+   ],
+   "series": [
+    {
+     "labels": {
+      "namespace": "probe-other",
+      "pod": "probe-pod"
+     },
+     "value": 2000.0
+    },
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "pod": "probe-sts-pod"
+     },
+     "value": 2000.0
+    },
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "pod": "probe-ds-pod"
+     },
+     "value": 2000.0
+    },
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "pod": "probe-pod"
+     },
+     "value": 2000.0
+    }
+   ],
+   "sources": [
+    "kubelet-cadvisor"
+   ],
+   "unit": "bytes_per_second"
+  },
+  "pod_memory_cache": {
+   "families": [
+    "container_memory_cache"
+   ],
+   "series": [
+    {
+     "labels": {
+      "container": "app",
+      "namespace": "kube-system",
+      "pod": "probe-pod"
+     },
+     "value": 33554400.0
+    }
+   ],
+   "sources": [
+    "kubelet-cadvisor"
+   ],
+   "unit": "bytes"
+  },
+  "pod_memory_failures": {
+   "families": [
+    "container_memory_failcnt"
+   ],
+   "series": [
+    {
+     "labels": {
+      "container": "app",
+      "namespace": "kube-system",
+      "pod": "probe-pod"
+     },
+     "value": 0.0166667
+    }
+   ],
+   "sources": [
+    "kubelet-cadvisor"
+   ],
+   "unit": "ops_per_second"
+  },
+  "pod_memory_limit_utilization": {
+   "families": [
+    "kube_pod_container_resource_limits",
+    "pod_memory_working_set_bytes"
+   ],
+   "series": [
+    {
+     "labels": {
+      "namespace": "probe-other",
+      "pod": "probe-pod"
+     },
+     "value": 0.5
+    },
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "pod": "probe-ds-pod"
+     },
+     "value": 0.375
+    },
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "pod": "probe-pod"
+     },
+     "value": 0.25
+    },
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "pod": "probe-sts-pod"
+     },
+     "value": 0.1875
+    }
+   ],
+   "sources": [
+    "kube-state-metrics",
+    "kubelet-resource"
+   ],
+   "unit": "ratio"
+  },
+  "pod_memory_limits": {
+   "families": [
+    "kube_pod_container_resource_limits"
+   ],
+   "series": [
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "pod": "probe-pod"
+     },
+     "value": 1073740000.0
+    },
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "pod": "probe-sts-pod"
+     },
+     "value": 536871000.0
+    },
+    {
+     "labels": {
+      "namespace": "probe-other",
+      "pod": "probe-pod"
+     },
+     "value": 268435000.0
+    },
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "pod": "probe-ds-pod"
+     },
+     "value": 134218000.0
+    }
+   ],
+   "sources": [
+    "kube-state-metrics"
+   ],
+   "unit": "bytes"
+  },
+  "pod_memory_request_utilization": {
+   "families": [
+    "kube_pod_container_resource_requests",
+    "pod_memory_working_set_bytes"
+   ],
+   "series": [
+    {
+     "labels": {
+      "namespace": "probe-other",
+      "pod": "probe-pod"
+     },
+     "value": 1.0
+    },
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "pod": "probe-ds-pod"
+     },
+     "value": 0.75
+    },
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "pod": "probe-pod"
+     },
+     "value": 0.5
+    },
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "pod": "probe-sts-pod"
+     },
+     "value": 0.375
+    }
+   ],
+   "sources": [
+    "kube-state-metrics",
+    "kubelet-resource"
+   ],
+   "unit": "ratio"
+  },
+  "pod_memory_requests": {
+   "families": [
+    "kube_pod_container_resource_requests"
+   ],
+   "series": [
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "pod": "probe-pod"
+     },
+     "value": 536871000.0
+    },
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "pod": "probe-sts-pod"
+     },
+     "value": 268435000.0
+    },
+    {
+     "labels": {
+      "namespace": "probe-other",
+      "pod": "probe-pod"
+     },
+     "value": 134218000.0
+    },
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "pod": "probe-ds-pod"
+     },
+     "value": 67108900.0
+    }
+   ],
+   "sources": [
+    "kube-state-metrics"
+   ],
+   "unit": "bytes"
+  },
+  "pod_memory_rss": {
+   "families": [
+    "container_memory_rss"
+   ],
+   "series": [
+    {
+     "labels": {
+      "container": "app",
+      "namespace": "kube-system",
+      "pod": "probe-pod"
+     },
+     "value": 67108900.0
+    }
+   ],
+   "sources": [
+    "kubelet-cadvisor"
+   ],
+   "unit": "bytes"
+  },
+  "pod_memory_usage": {
+   "families": [
+    "pod_memory_working_set_bytes"
+   ],
+   "series": [
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "pod": "probe-pod"
+     },
+     "value": 268435000.0
+    },
+    {
+     "labels": {
+      "namespace": "probe-other",
+      "pod": "probe-pod"
+     },
+     "value": 134218000.0
+    },
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "pod": "probe-sts-pod"
+     },
+     "value": 100663000.0
+    },
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "pod": "probe-ds-pod"
+     },
+     "value": 50331600.0
+    }
+   ],
+   "sources": [
+    "kubelet-resource"
+   ],
+   "tolerance": 0.05,
+   "unit": "bytes"
+  },
+  "pod_network_drops": {
+   "families": [
+    "container_network_receive_packets_dropped_total",
+    "container_network_transmit_packets_dropped_total"
+   ],
+   "series": [
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "pod": "probe-pod"
+     },
+     "value": 0.2
+    },
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "pod": "probe-ds-pod"
+     },
+     "value": 0.0333333
+    },
+    {
+     "labels": {
+      "namespace": "probe-other",
+      "pod": "probe-pod"
+     },
+     "value": 0.0333333
+    },
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "pod": "probe-sts-pod"
+     },
+     "value": 0.0333333
+    }
+   ],
+   "sources": [
+    "kubelet-cadvisor"
+   ],
+   "unit": "ops_per_second"
+  },
+  "pod_network_receive": {
+   "families": [
+    "container_network_receive_bytes_total"
+   ],
+   "series": [
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "pod": "probe-pod"
+     },
+     "value": 1000.0
+    },
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "pod": "probe-ds-pod"
+     },
+     "value": 1000.0
+    },
+    {
+     "labels": {
+      "namespace": "probe-other",
+      "pod": "probe-pod"
+     },
+     "value": 1000.0
+    },
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "pod": "probe-sts-pod"
+     },
+     "value": 1000.0
+    }
+   ],
+   "sources": [
+    "kubelet-cadvisor"
+   ],
+   "unit": "bytes_per_second"
+  },
+  "pod_network_receive_errors": {
+   "families": [
+    "container_network_receive_errors_total"
+   ],
+   "series": [
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "pod": "probe-pod"
+     },
+     "value": 0.0166667
+    },
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "pod": "probe-ds-pod"
+     },
+     "value": 0.0166667
+    },
+    {
+     "labels": {
+      "namespace": "probe-other",
+      "pod": "probe-pod"
+     },
+     "value": 0.0166667
+    },
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "pod": "probe-sts-pod"
+     },
+     "value": 0.0166667
+    }
+   ],
+   "sources": [
+    "kubelet-cadvisor"
+   ],
+   "unit": "ops_per_second"
+  },
+  "pod_network_receive_packets": {
+   "families": [
+    "container_network_receive_packets_total"
+   ],
+   "series": [
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "pod": "probe-pod"
+     },
+     "value": 100.0
+    },
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "pod": "probe-sts-pod"
+     },
+     "value": 10.0
+    },
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "pod": "probe-ds-pod"
+     },
+     "value": 10.0
+    },
+    {
+     "labels": {
+      "namespace": "probe-other",
+      "pod": "probe-pod"
+     },
+     "value": 10.0
+    }
+   ],
+   "sources": [
+    "kubelet-cadvisor"
+   ],
+   "unit": "ops_per_second"
+  },
+  "pod_network_transmit": {
+   "families": [
+    "container_network_transmit_bytes_total"
+   ],
+   "series": [
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "pod": "probe-sts-pod"
+     },
+     "value": 2000.0
+    },
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "pod": "probe-pod"
+     },
+     "value": 2000.0
+    },
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "pod": "probe-ds-pod"
+     },
+     "value": 2000.0
+    },
+    {
+     "labels": {
+      "namespace": "probe-other",
+      "pod": "probe-pod"
+     },
+     "value": 2000.0
+    }
+   ],
+   "sources": [
+    "kubelet-cadvisor"
+   ],
+   "unit": "bytes_per_second"
+  },
+  "pod_network_transmit_errors": {
+   "families": [
+    "container_network_transmit_errors_total"
+   ],
+   "series": [
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "pod": "probe-pod"
+     },
+     "value": 0.0166667
+    },
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "pod": "probe-ds-pod"
+     },
+     "value": 0.0166667
+    },
+    {
+     "labels": {
+      "namespace": "probe-other",
+      "pod": "probe-pod"
+     },
+     "value": 0.0166667
+    },
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "pod": "probe-sts-pod"
+     },
+     "value": 0.0166667
+    }
+   ],
+   "sources": [
+    "kubelet-cadvisor"
+   ],
+   "unit": "ops_per_second"
+  },
+  "pod_network_transmit_packets": {
+   "families": [
+    "container_network_transmit_packets_total"
+   ],
+   "series": [
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "pod": "probe-pod"
+     },
+     "value": 80.0
+    },
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "pod": "probe-ds-pod"
+     },
+     "value": 8.0
+    },
+    {
+     "labels": {
+      "namespace": "probe-other",
+      "pod": "probe-pod"
+     },
+     "value": 8.0
+    },
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "pod": "probe-sts-pod"
+     },
+     "value": 8.0
+    }
+   ],
+   "sources": [
+    "kubelet-cadvisor"
+   ],
+   "unit": "ops_per_second"
+  },
+  "pod_oom_kills": {
+   "families": [
+    "container_oom_events_total"
+   ],
+   "series": [
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "pod": "probe-pod"
+     },
+     "value": 5.0
+    }
+   ],
+   "sources": [
+    "kubelet-cadvisor"
+   ],
+   "unit": "count"
+  },
+  "pod_processes": {
+   "families": [
+    "container_processes"
+   ],
+   "series": [
+    {
+     "labels": {
+      "container": "app",
+      "namespace": "kube-system",
+      "pod": "probe-pod"
+     },
+     "value": 12.0
+    }
+   ],
+   "sources": [
+    "kubelet-cadvisor"
+   ],
+   "unit": "count"
+  },
+  "pod_restarts": {
+   "families": [
+    "kube_pod_container_status_restarts_total"
+   ],
+   "series": [
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "pod": "probe-pod"
+     },
+     "value": 0.0
+    }
+   ],
+   "sources": [
+    "kube-state-metrics"
+   ],
+   "unit": "count"
+  },
+  "pod_running_containers": {
+   "families": [
+    "kube_pod_container_status_running"
+   ],
+   "series": [
+    {
+     "labels": {
+      "namespace": "probe-other",
+      "pod": "probe-pod"
+     },
+     "value": 1.0
+    },
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "pod": "probe-sts-pod"
+     },
+     "value": 1.0
+    },
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "pod": "probe-pod"
+     },
+     "value": 1.0
+    },
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "pod": "probe-ds-pod"
+     },
+     "value": 1.0
+    }
+   ],
+   "sources": [
+    "kube-state-metrics"
+   ],
+   "unit": "count"
+  },
+  "pod_sockets": {
+   "families": [
+    "container_sockets"
+   ],
+   "series": [
+    {
+     "labels": {
+      "container": "app",
+      "namespace": "kube-system",
+      "pod": "probe-pod"
+     },
+     "value": 40.0
+    },
+    {
+     "labels": {
+      "container": "app",
+      "namespace": "kube-system",
+      "pod": "probe-sts-pod"
+     },
+     "value": 20.0
+    },
+    {
+     "labels": {
+      "container": "app",
+      "namespace": "kube-system",
+      "pod": "probe-ds-pod"
+     },
+     "value": 20.0
+    },
+    {
+     "labels": {
+      "container": "app",
+      "namespace": "probe-other",
+      "pod": "probe-pod"
+     },
+     "value": 20.0
+    }
+   ],
+   "sources": [
+    "kubelet-cadvisor"
+   ],
+   "unit": "count"
+  },
+  "proxy_cpu": {
+   "families": [
+    "process_cpu_seconds_total"
+   ],
+   "series": [
+    {
+     "labels": {
+      "instance": "10.0.0.3:10249"
+     },
+     "value": 1000.0
+    }
+   ],
+   "sources": [
+    "kube-proxy"
+   ],
+   "unit": "millicores"
+  },
+  "proxy_memory": {
+   "families": [
+    "process_resident_memory_bytes"
+   ],
+   "series": [
+    {
+     "labels": {
+      "instance": "10.0.0.3:10249"
+     },
+     "value": 67108900.0
+    }
+   ],
+   "sources": [
+    "kube-proxy"
+   ],
+   "unit": "bytes"
+  },
+  "proxy_network_programming": {
+   "families": [
+    "kubeproxy_network_programming_duration_seconds_count"
+   ],
+   "series": [
+    {
+     "labels": {
+      "instance": "10.0.0.3:10249",
+      "job": "kube-proxy"
+     },
+     "value": 0.8
+    }
+   ],
+   "sources": [
+    "kube-proxy"
+   ],
+   "unit": "ops_per_second"
+  },
+  "proxy_network_programming_latency": {
+   "families": [
+    "kubeproxy_network_programming_duration_seconds_bucket"
+   ],
+   "series": [
+    {
+     "labels": {
+      "instance": "10.0.0.3:10249",
+      "job": "kube-proxy"
+     },
+     "value": 10.0
+    }
+   ],
+   "sources": [
+    "kube-proxy"
+   ],
+   "unit": "seconds"
+  },
+  "proxy_rest_requests": {
+   "families": [
+    "rest_client_requests_total"
+   ],
+   "series": [
+    {
+     "labels": {
+      "code": "200",
+      "instance": "10.0.0.3:10249"
+     },
+     "value": 0.5
+    }
+   ],
+   "sources": [
+    "kube-proxy"
+   ],
+   "unit": "ops_per_second"
+  },
+  "proxy_rules_sync": {
+   "families": [
+    "kubeproxy_sync_proxy_rules_duration_seconds_count"
+   ],
+   "series": [
+    {
+     "labels": {
+      "instance": "10.0.0.3:10249",
+      "job": "kube-proxy"
+     },
+     "value": 1.0
+    }
+   ],
+   "sources": [
+    "kube-proxy"
+   ],
+   "unit": "ops_per_second"
+  },
+  "proxy_rules_sync_latency": {
+   "families": [
+    "kubeproxy_sync_proxy_rules_duration_seconds_bucket"
+   ],
+   "series": [
+    {
+     "labels": {
+      "instance": "10.0.0.3:10249",
+      "job": "kube-proxy"
+     },
+     "value": 10.0
+    }
+   ],
+   "sources": [
+    "kube-proxy"
+   ],
+   "unit": "seconds"
+  },
+  "proxy_up": {
+   "families": [
+    "up"
+   ],
+   "series": [
+    {
+     "labels": {
+      "instance": "10.0.0.3:10249"
+     },
+     "value": 1.0
+    }
+   ],
+   "sources": [
+    "kube-proxy"
+   ],
+   "unit": "ratio"
+  },
+  "pvc_inode_utilization": {
+   "families": [
+    "kubelet_volume_stats_inodes",
+    "kubelet_volume_stats_inodes_used"
+   ],
+   "series": [
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "persistentvolumeclaim": "probe-claim"
+     },
+     "value": 0.25
+    }
+   ],
+   "sources": [
+    "kubelet"
+   ],
+   "unit": "ratio"
+  },
+  "pvc_used_bytes": {
+   "families": [
+    "kubelet_volume_stats_used_bytes"
+   ],
+   "series": [
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "persistentvolumeclaim": "probe-claim"
+     },
+     "value": 4294970000.0
+    }
+   ],
+   "sources": [
+    "kubelet"
+   ],
+   "unit": "bytes"
+  },
+  "pvc_utilization": {
+   "families": [
+    "kubelet_volume_stats_capacity_bytes",
+    "kubelet_volume_stats_used_bytes"
+   ],
+   "series": [
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "persistentvolumeclaim": "probe-claim"
+     },
+     "value": 0.4
+    }
+   ],
+   "sources": [
+    "kubelet"
+   ],
+   "unit": "ratio"
+  },
+  "scheduler_attempts": {
+   "families": [
+    "scheduler_pod_scheduling_attempts_bucket"
+   ],
+   "series": [
+    {
+     "labels": {
+      "instance": "10.0.0.1:10259"
+     },
+     "value": 1.0
+    }
+   ],
+   "sources": [
+    "kube-scheduler"
+   ],
+   "unit": "count"
+  },
+  "scheduler_cpu": {
+   "families": [
+    "process_cpu_seconds_total"
+   ],
+   "series": [
+    {
+     "labels": {
+      "instance": "10.0.0.1:10259"
+     },
+     "value": 1000.0
+    }
+   ],
+   "sources": [
+    "kube-scheduler"
+   ],
+   "unit": "millicores"
+  },
+  "scheduler_memory": {
+   "families": [
+    "process_resident_memory_bytes"
+   ],
+   "series": [
+    {
+     "labels": {
+      "instance": "10.0.0.1:10259"
+     },
+     "value": 134218000.0
+    }
+   ],
+   "sources": [
+    "kube-scheduler"
+   ],
+   "unit": "bytes"
+  },
+  "scheduler_pending_pods": {
+   "families": [
+    "scheduler_pending_pods"
+   ],
+   "series": [
+    {
+     "labels": {
+      "instance": "10.0.0.1:10259",
+      "job": "kube-scheduler"
+     },
+     "value": 2.0
+    }
+   ],
+   "sources": [
+    "kube-scheduler"
+   ],
+   "unit": "count"
+  },
+  "scheduler_rest_requests": {
+   "families": [
+    "rest_client_requests_total"
+   ],
+   "series": [
+    {
+     "labels": {
+      "code": "200",
+      "instance": "10.0.0.1:10259"
+     },
+     "value": 0.5
+    }
+   ],
+   "sources": [
+    "kube-scheduler"
+   ],
+   "unit": "ops_per_second"
+  },
+  "scheduler_up": {
+   "families": [
+    "up"
+   ],
+   "series": [
+    {
+     "labels": {
+      "instance": "10.0.0.1:10259"
+     },
+     "value": 1.0
+    }
+   ],
+   "sources": [
+    "kube-scheduler"
+   ],
+   "unit": "ratio"
+  },
+  "statefulset_age": {
+   "families": [
+    "kube_statefulset_created"
+   ],
+   "series": [
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "statefulset": "probe-set"
+     },
+     "value": 14392.0
+    }
+   ],
+   "sources": [
+    "kube-state-metrics"
+   ],
+   "tolerance": 0.05,
+   "unit": "seconds"
+  },
+  "statefulset_cpu_limit_utilization": {
+   "families": [
+    "kube_pod_container_resource_limits",
+    "kube_pod_owner",
+    "kube_replicaset_owner",
+    "pod_cpu_usage_seconds_total"
+   ],
+   "series": [
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "workload": "probe-set",
+      "workload_kind": "StatefulSet"
+     },
+     "value": 20.0
+    }
+   ],
+   "sources": [
+    "kube-state-metrics",
+    "kubelet-resource"
+   ],
+   "unit": "ratio"
+  },
+  "statefulset_cpu_limits": {
+   "families": [
+    "kube_pod_container_resource_limits",
+    "kube_pod_owner",
+    "kube_replicaset_owner"
+   ],
+   "series": [
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "workload": "probe-set",
+      "workload_kind": "StatefulSet"
+     },
+     "value": 500.0
+    }
+   ],
+   "sources": [
+    "kube-state-metrics"
+   ],
+   "unit": "millicores"
+  },
+  "statefulset_cpu_request_utilization": {
+   "families": [
+    "kube_pod_container_resource_requests",
+    "kube_pod_owner",
+    "kube_replicaset_owner",
+    "pod_cpu_usage_seconds_total"
+   ],
+   "series": [
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "workload": "probe-set",
+      "workload_kind": "StatefulSet"
+     },
+     "value": 40.0
+    }
+   ],
+   "sources": [
+    "kube-state-metrics",
+    "kubelet-resource"
+   ],
+   "unit": "ratio"
+  },
+  "statefulset_cpu_requests": {
+   "families": [
+    "kube_pod_container_resource_requests",
+    "kube_pod_owner",
+    "kube_replicaset_owner"
+   ],
+   "series": [
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "workload": "probe-set",
+      "workload_kind": "StatefulSet"
+     },
+     "value": 250.0
+    }
+   ],
+   "sources": [
+    "kube-state-metrics"
+   ],
+   "unit": "millicores"
+  },
+  "statefulset_cpu_usage": {
+   "families": [
+    "kube_pod_owner",
+    "kube_replicaset_owner",
+    "pod_cpu_usage_seconds_total"
+   ],
+   "series": [
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "workload": "probe-set",
+      "workload_kind": "StatefulSet"
+     },
+     "value": 10000.0
+    }
+   ],
+   "sources": [
+    "kube-state-metrics",
+    "kubelet-resource"
+   ],
+   "tolerance": 0.05,
+   "unit": "millicores"
+  },
+  "statefulset_cpu_user": {
+   "families": [
+    "container_cpu_user_seconds_total",
+    "kube_pod_owner",
+    "kube_replicaset_owner"
+   ],
+   "series": [
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "workload": "probe-set",
+      "workload_kind": "StatefulSet"
+     },
+     "value": 100.0
+    }
+   ],
+   "sources": [
+    "kube-state-metrics",
+    "kubelet-cadvisor"
+   ],
+   "unit": "millicores"
+  },
+  "statefulset_filesystem_read": {
+   "families": [
+    "container_fs_reads_bytes_total",
+    "kube_pod_owner",
+    "kube_replicaset_owner"
+   ],
+   "series": [
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "workload": "probe-set",
+      "workload_kind": "StatefulSet"
+     },
+     "value": 1000.0
+    }
+   ],
+   "sources": [
+    "kube-state-metrics",
+    "kubelet-cadvisor"
+   ],
+   "unit": "bytes_per_second"
+  },
+  "statefulset_filesystem_write": {
+   "families": [
+    "container_fs_writes_bytes_total",
+    "kube_pod_owner",
+    "kube_replicaset_owner"
+   ],
+   "series": [
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "workload": "probe-set",
+      "workload_kind": "StatefulSet"
+     },
+     "value": 2000.0
+    }
+   ],
+   "sources": [
+    "kube-state-metrics",
+    "kubelet-cadvisor"
+   ],
+   "unit": "bytes_per_second"
+  },
+  "statefulset_generation": {
+   "families": [
+    "kube_statefulset_metadata_generation"
+   ],
+   "series": [
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "statefulset": "probe-set"
+     },
+     "value": 3.0
+    }
+   ],
+   "sources": [
+    "kube-state-metrics"
+   ],
+   "unit": "count"
+  },
+  "statefulset_memory_limit_utilization": {
+   "families": [
+    "kube_pod_container_resource_limits",
+    "kube_pod_owner",
+    "kube_replicaset_owner",
+    "pod_memory_working_set_bytes"
+   ],
+   "series": [
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "workload": "probe-set",
+      "workload_kind": "StatefulSet"
+     },
+     "value": 0.1875
+    }
+   ],
+   "sources": [
+    "kube-state-metrics",
+    "kubelet-resource"
+   ],
+   "unit": "ratio"
+  },
+  "statefulset_memory_limits": {
+   "families": [
+    "kube_pod_container_resource_limits",
+    "kube_pod_owner",
+    "kube_replicaset_owner"
+   ],
+   "series": [
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "workload": "probe-set",
+      "workload_kind": "StatefulSet"
+     },
+     "value": 536871000.0
+    }
+   ],
+   "sources": [
+    "kube-state-metrics"
+   ],
+   "unit": "bytes"
+  },
+  "statefulset_memory_request_utilization": {
+   "families": [
+    "kube_pod_container_resource_requests",
+    "kube_pod_owner",
+    "kube_replicaset_owner",
+    "pod_memory_working_set_bytes"
+   ],
+   "series": [
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "workload": "probe-set",
+      "workload_kind": "StatefulSet"
+     },
+     "value": 0.375
+    }
+   ],
+   "sources": [
+    "kube-state-metrics",
+    "kubelet-resource"
+   ],
+   "unit": "ratio"
+  },
+  "statefulset_memory_requests": {
+   "families": [
+    "kube_pod_container_resource_requests",
+    "kube_pod_owner",
+    "kube_replicaset_owner"
+   ],
+   "series": [
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "workload": "probe-set",
+      "workload_kind": "StatefulSet"
+     },
+     "value": 268435000.0
+    }
+   ],
+   "sources": [
+    "kube-state-metrics"
+   ],
+   "unit": "bytes"
+  },
+  "statefulset_memory_usage": {
+   "families": [
+    "kube_pod_owner",
+    "kube_replicaset_owner",
+    "pod_memory_working_set_bytes"
+   ],
+   "series": [
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "workload": "probe-set",
+      "workload_kind": "StatefulSet"
+     },
+     "value": 100663000.0
+    }
+   ],
+   "sources": [
+    "kube-state-metrics",
+    "kubelet-resource"
+   ],
+   "tolerance": 0.05,
+   "unit": "bytes"
+  },
+  "statefulset_network_receive": {
+   "families": [
+    "container_network_receive_bytes_total",
+    "kube_pod_owner",
+    "kube_replicaset_owner"
+   ],
+   "series": [
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "workload": "probe-set",
+      "workload_kind": "StatefulSet"
+     },
+     "value": 1000.0
+    }
+   ],
+   "sources": [
+    "kube-state-metrics",
+    "kubelet-cadvisor"
+   ],
+   "unit": "bytes_per_second"
+  },
+  "statefulset_network_receive_drops": {
+   "families": [
+    "container_network_receive_packets_dropped_total",
+    "kube_pod_owner",
+    "kube_replicaset_owner"
+   ],
+   "series": [
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "workload": "probe-set",
+      "workload_kind": "StatefulSet"
+     },
+     "value": 0.0166667
+    }
+   ],
+   "sources": [
+    "kube-state-metrics",
+    "kubelet-cadvisor"
+   ],
+   "unit": "ops_per_second"
+  },
+  "statefulset_network_receive_errors": {
+   "families": [
+    "container_network_receive_errors_total",
+    "kube_pod_owner",
+    "kube_replicaset_owner"
+   ],
+   "series": [
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "workload": "probe-set",
+      "workload_kind": "StatefulSet"
+     },
+     "value": 0.0166667
+    }
+   ],
+   "sources": [
+    "kube-state-metrics",
+    "kubelet-cadvisor"
+   ],
+   "unit": "ops_per_second"
+  },
+  "statefulset_network_receive_packets": {
+   "families": [
+    "container_network_receive_packets_total",
+    "kube_pod_owner",
+    "kube_replicaset_owner"
+   ],
+   "series": [
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "workload": "probe-set",
+      "workload_kind": "StatefulSet"
+     },
+     "value": 10.0
+    }
+   ],
+   "sources": [
+    "kube-state-metrics",
+    "kubelet-cadvisor"
+   ],
+   "unit": "ops_per_second"
+  },
+  "statefulset_network_transmit": {
+   "families": [
+    "container_network_transmit_bytes_total",
+    "kube_pod_owner",
+    "kube_replicaset_owner"
+   ],
+   "series": [
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "workload": "probe-set",
+      "workload_kind": "StatefulSet"
+     },
+     "value": 2000.0
+    }
+   ],
+   "sources": [
+    "kube-state-metrics",
+    "kubelet-cadvisor"
+   ],
+   "unit": "bytes_per_second"
+  },
+  "statefulset_network_transmit_drops": {
+   "families": [
+    "container_network_transmit_packets_dropped_total",
+    "kube_pod_owner",
+    "kube_replicaset_owner"
+   ],
+   "series": [
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "workload": "probe-set",
+      "workload_kind": "StatefulSet"
+     },
+     "value": 0.0166667
+    }
+   ],
+   "sources": [
+    "kube-state-metrics",
+    "kubelet-cadvisor"
+   ],
+   "unit": "ops_per_second"
+  },
+  "statefulset_network_transmit_errors": {
+   "families": [
+    "container_network_transmit_errors_total",
+    "kube_pod_owner",
+    "kube_replicaset_owner"
+   ],
+   "series": [
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "workload": "probe-set",
+      "workload_kind": "StatefulSet"
+     },
+     "value": 0.0166667
+    }
+   ],
+   "sources": [
+    "kube-state-metrics",
+    "kubelet-cadvisor"
+   ],
+   "unit": "ops_per_second"
+  },
+  "statefulset_network_transmit_packets": {
+   "families": [
+    "container_network_transmit_packets_total",
+    "kube_pod_owner",
+    "kube_replicaset_owner"
+   ],
+   "series": [
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "workload": "probe-set",
+      "workload_kind": "StatefulSet"
+     },
+     "value": 8.0
+    }
+   ],
+   "sources": [
+    "kube-state-metrics",
+    "kubelet-cadvisor"
+   ],
+   "unit": "ops_per_second"
+  },
+  "statefulset_replicas_available": {
+   "families": [
+    "kube_statefulset_status_replicas_available"
+   ],
+   "series": [
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "statefulset": "probe-set"
+     },
+     "value": 2.0
+    }
+   ],
+   "sources": [
+    "kube-state-metrics"
+   ],
+   "unit": "count"
+  },
+  "statefulset_replicas_ready": {
+   "families": [
+    "kube_statefulset_status_replicas_ready"
+   ],
+   "series": [
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "statefulset": "probe-set"
+     },
+     "value": 2.0
+    }
+   ],
+   "sources": [
+    "kube-state-metrics"
+   ],
+   "unit": "count"
+  },
+  "statefulset_replicas_requested": {
+   "families": [
+    "kube_statefulset_replicas"
+   ],
+   "series": [
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "statefulset": "probe-set"
+     },
+     "value": 2.0
+    }
+   ],
+   "sources": [
+    "kube-state-metrics"
+   ],
+   "unit": "count"
+  },
+  "statefulset_replicas_updated": {
+   "families": [
+    "kube_statefulset_status_replicas_updated"
+   ],
+   "series": [
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "statefulset": "probe-set"
+     },
+     "value": 2.0
+    }
+   ],
+   "sources": [
+    "kube-state-metrics"
+   ],
+   "unit": "count"
+  },
+  "statefulset_sockets": {
+   "families": [
+    "container_sockets",
+    "kube_pod_owner",
+    "kube_replicaset_owner"
+   ],
+   "series": [
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "workload": "probe-set",
+      "workload_kind": "StatefulSet"
+     },
+     "value": 20.0
+    }
+   ],
+   "sources": [
+    "kube-state-metrics",
+    "kubelet-cadvisor"
+   ],
+   "unit": "count"
+  },
+  "workload_cpu_limit_utilization": {
+   "families": [
+    "kube_pod_container_resource_limits",
+    "kube_pod_owner",
+    "kube_replicaset_owner",
+    "pod_cpu_usage_seconds_total"
+   ],
+   "series": [
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "workload": "probe-agent",
+      "workload_kind": "DaemonSet"
+     },
+     "value": 50.0
+    },
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "workload": "probe-set",
+      "workload_kind": "StatefulSet"
+     },
+     "value": 20.0
+    },
+    {
+     "labels": {
+      "namespace": "probe-other",
+      "workload": "probe-app",
+      "workload_kind": "Deployment"
+     },
+     "value": 10.0
+    },
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "workload": "probe-app",
+      "workload_kind": "Deployment"
+     },
+     "value": 0.0166667
+    }
+   ],
+   "sources": [
+    "kube-state-metrics",
+    "kubelet-resource"
+   ],
+   "unit": "ratio"
+  },
+  "workload_cpu_limits": {
+   "families": [
+    "kube_pod_container_resource_limits",
+    "kube_pod_owner",
+    "kube_replicaset_owner"
+   ],
+   "series": [
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "workload": "probe-app",
+      "workload_kind": "Deployment"
+     },
+     "value": 1000.0
+    },
+    {
+     "labels": {
+      "namespace": "probe-other",
+      "workload": "probe-app",
+      "workload_kind": "Deployment"
+     },
+     "value": 1000.0
+    },
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "workload": "probe-set",
+      "workload_kind": "StatefulSet"
+     },
+     "value": 500.0
+    },
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "workload": "probe-agent",
+      "workload_kind": "DaemonSet"
+     },
+     "value": 200.0
+    }
+   ],
+   "sources": [
+    "kube-state-metrics"
+   ],
+   "unit": "millicores"
+  },
+  "workload_cpu_request_utilization": {
+   "families": [
+    "kube_pod_container_resource_requests",
+    "kube_pod_owner",
+    "kube_replicaset_owner",
+    "pod_cpu_usage_seconds_total"
+   ],
+   "series": [
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "workload": "probe-agent",
+      "workload_kind": "DaemonSet"
+     },
+     "value": 100.0
+    },
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "workload": "probe-set",
+      "workload_kind": "StatefulSet"
+     },
+     "value": 40.0
+    },
+    {
+     "labels": {
+      "namespace": "probe-other",
+      "workload": "probe-app",
+      "workload_kind": "Deployment"
+     },
+     "value": 20.0
+    },
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "workload": "probe-app",
+      "workload_kind": "Deployment"
+     },
+     "value": 0.0333333
+    }
+   ],
+   "sources": [
+    "kube-state-metrics",
+    "kubelet-resource"
+   ],
+   "unit": "ratio"
+  },
+  "workload_cpu_requests": {
+   "families": [
+    "kube_pod_container_resource_requests",
+    "kube_pod_owner",
+    "kube_replicaset_owner"
+   ],
+   "series": [
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "workload": "probe-app",
+      "workload_kind": "Deployment"
+     },
+     "value": 500.0
+    },
+    {
+     "labels": {
+      "namespace": "probe-other",
+      "workload": "probe-app",
+      "workload_kind": "Deployment"
+     },
+     "value": 500.0
+    },
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "workload": "probe-set",
+      "workload_kind": "StatefulSet"
+     },
+     "value": 250.0
+    },
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "workload": "probe-agent",
+      "workload_kind": "DaemonSet"
+     },
+     "value": 100.0
+    }
+   ],
+   "sources": [
+    "kube-state-metrics"
+   ],
+   "unit": "millicores"
+  },
+  "workload_cpu_usage": {
+   "families": [
+    "kube_pod_owner",
+    "kube_replicaset_owner",
+    "pod_cpu_usage_seconds_total"
+   ],
+   "series": [
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "workload": "probe-agent",
+      "workload_kind": "DaemonSet"
+     },
+     "value": 10000.0
+    },
+    {
+     "labels": {
+      "namespace": "probe-other",
+      "workload": "probe-app",
+      "workload_kind": "Deployment"
+     },
+     "value": 10000.0
+    },
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "workload": "probe-set",
+      "workload_kind": "StatefulSet"
+     },
+     "value": 10000.0
+    },
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "workload": "probe-app",
+      "workload_kind": "Deployment"
+     },
+     "value": 16.6667
+    }
+   ],
+   "sources": [
+    "kube-state-metrics",
+    "kubelet-resource"
+   ],
+   "tolerance": 0.05,
+   "unit": "millicores"
+  },
+  "workload_cpu_user": {
+   "families": [
+    "container_cpu_user_seconds_total",
+    "kube_pod_owner",
+    "kube_replicaset_owner"
+   ],
+   "series": [
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "workload": "probe-app",
+      "workload_kind": "Deployment"
+     },
+     "value": 10000.0
+    },
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "workload": "probe-agent",
+      "workload_kind": "DaemonSet"
+     },
+     "value": 100.0
+    },
+    {
+     "labels": {
+      "namespace": "probe-other",
+      "workload": "probe-app",
+      "workload_kind": "Deployment"
+     },
+     "value": 100.0
+    },
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "workload": "probe-set",
+      "workload_kind": "StatefulSet"
+     },
+     "value": 100.0
+    }
+   ],
+   "sources": [
+    "kube-state-metrics",
+    "kubelet-cadvisor"
+   ],
+   "unit": "millicores"
+  },
+  "workload_filesystem_read": {
+   "families": [
+    "container_fs_reads_bytes_total",
+    "kube_pod_owner",
+    "kube_replicaset_owner"
+   ],
+   "series": [
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "workload": "probe-set",
+      "workload_kind": "StatefulSet"
+     },
+     "value": 1000.0
+    },
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "workload": "probe-app",
+      "workload_kind": "Deployment"
+     },
+     "value": 1000.0
+    },
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "workload": "probe-agent",
+      "workload_kind": "DaemonSet"
+     },
+     "value": 1000.0
+    },
+    {
+     "labels": {
+      "namespace": "probe-other",
+      "workload": "probe-app",
+      "workload_kind": "Deployment"
+     },
+     "value": 1000.0
+    }
+   ],
+   "sources": [
+    "kube-state-metrics",
+    "kubelet-cadvisor"
+   ],
+   "unit": "bytes_per_second"
+  },
+  "workload_filesystem_write": {
+   "families": [
+    "container_fs_writes_bytes_total",
+    "kube_pod_owner",
+    "kube_replicaset_owner"
+   ],
+   "series": [
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "workload": "probe-agent",
+      "workload_kind": "DaemonSet"
+     },
+     "value": 2000.0
+    },
+    {
+     "labels": {
+      "namespace": "probe-other",
+      "workload": "probe-app",
+      "workload_kind": "Deployment"
+     },
+     "value": 2000.0
+    },
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "workload": "probe-set",
+      "workload_kind": "StatefulSet"
+     },
+     "value": 2000.0
+    },
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "workload": "probe-app",
+      "workload_kind": "Deployment"
+     },
+     "value": 2000.0
+    }
+   ],
+   "sources": [
+    "kube-state-metrics",
+    "kubelet-cadvisor"
+   ],
+   "unit": "bytes_per_second"
+  },
+  "workload_memory_limit_utilization": {
+   "families": [
+    "kube_pod_container_resource_limits",
+    "kube_pod_owner",
+    "kube_replicaset_owner",
+    "pod_memory_working_set_bytes"
+   ],
+   "series": [
+    {
+     "labels": {
+      "namespace": "probe-other",
+      "workload": "probe-app",
+      "workload_kind": "Deployment"
+     },
+     "value": 0.5
+    },
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "workload": "probe-agent",
+      "workload_kind": "DaemonSet"
+     },
+     "value": 0.375
+    },
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "workload": "probe-app",
+      "workload_kind": "Deployment"
+     },
+     "value": 0.25
+    },
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "workload": "probe-set",
+      "workload_kind": "StatefulSet"
+     },
+     "value": 0.1875
+    }
+   ],
+   "sources": [
+    "kube-state-metrics",
+    "kubelet-resource"
+   ],
+   "unit": "ratio"
+  },
+  "workload_memory_limits": {
+   "families": [
+    "kube_pod_container_resource_limits",
+    "kube_pod_owner",
+    "kube_replicaset_owner"
+   ],
+   "series": [
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "workload": "probe-app",
+      "workload_kind": "Deployment"
+     },
+     "value": 1073740000.0
+    },
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "workload": "probe-set",
+      "workload_kind": "StatefulSet"
+     },
+     "value": 536871000.0
+    },
+    {
+     "labels": {
+      "namespace": "probe-other",
+      "workload": "probe-app",
+      "workload_kind": "Deployment"
+     },
+     "value": 268435000.0
+    },
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "workload": "probe-agent",
+      "workload_kind": "DaemonSet"
+     },
+     "value": 134218000.0
+    }
+   ],
+   "sources": [
+    "kube-state-metrics"
+   ],
+   "unit": "bytes"
+  },
+  "workload_memory_request_utilization": {
+   "families": [
+    "kube_pod_container_resource_requests",
+    "kube_pod_owner",
+    "kube_replicaset_owner",
+    "pod_memory_working_set_bytes"
+   ],
+   "series": [
+    {
+     "labels": {
+      "namespace": "probe-other",
+      "workload": "probe-app",
+      "workload_kind": "Deployment"
+     },
+     "value": 1.0
+    },
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "workload": "probe-agent",
+      "workload_kind": "DaemonSet"
+     },
+     "value": 0.75
+    },
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "workload": "probe-app",
+      "workload_kind": "Deployment"
+     },
+     "value": 0.5
+    },
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "workload": "probe-set",
+      "workload_kind": "StatefulSet"
+     },
+     "value": 0.375
+    }
+   ],
+   "sources": [
+    "kube-state-metrics",
+    "kubelet-resource"
+   ],
+   "unit": "ratio"
+  },
+  "workload_memory_requests": {
+   "families": [
+    "kube_pod_container_resource_requests",
+    "kube_pod_owner",
+    "kube_replicaset_owner"
+   ],
+   "series": [
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "workload": "probe-app",
+      "workload_kind": "Deployment"
+     },
+     "value": 536871000.0
+    },
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "workload": "probe-set",
+      "workload_kind": "StatefulSet"
+     },
+     "value": 268435000.0
+    },
+    {
+     "labels": {
+      "namespace": "probe-other",
+      "workload": "probe-app",
+      "workload_kind": "Deployment"
+     },
+     "value": 134218000.0
+    },
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "workload": "probe-agent",
+      "workload_kind": "DaemonSet"
+     },
+     "value": 67108900.0
+    }
+   ],
+   "sources": [
+    "kube-state-metrics"
+   ],
+   "unit": "bytes"
+  },
+  "workload_memory_usage": {
+   "families": [
+    "kube_pod_owner",
+    "kube_replicaset_owner",
+    "pod_memory_working_set_bytes"
+   ],
+   "series": [
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "workload": "probe-app",
+      "workload_kind": "Deployment"
+     },
+     "value": 268435000.0
+    },
+    {
+     "labels": {
+      "namespace": "probe-other",
+      "workload": "probe-app",
+      "workload_kind": "Deployment"
+     },
+     "value": 134218000.0
+    },
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "workload": "probe-set",
+      "workload_kind": "StatefulSet"
+     },
+     "value": 100663000.0
+    },
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "workload": "probe-agent",
+      "workload_kind": "DaemonSet"
+     },
+     "value": 50331600.0
+    }
+   ],
+   "sources": [
+    "kube-state-metrics",
+    "kubelet-resource"
+   ],
+   "tolerance": 0.05,
+   "unit": "bytes"
+  },
+  "workload_network_receive": {
+   "families": [
+    "container_network_receive_bytes_total",
+    "kube_pod_owner",
+    "kube_replicaset_owner"
+   ],
+   "series": [
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "workload": "probe-set",
+      "workload_kind": "StatefulSet"
+     },
+     "value": 1000.0
+    },
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "workload": "probe-app",
+      "workload_kind": "Deployment"
+     },
+     "value": 1000.0
+    },
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "workload": "probe-agent",
+      "workload_kind": "DaemonSet"
+     },
+     "value": 1000.0
+    },
+    {
+     "labels": {
+      "namespace": "probe-other",
+      "workload": "probe-app",
+      "workload_kind": "Deployment"
+     },
+     "value": 1000.0
+    }
+   ],
+   "sources": [
+    "kube-state-metrics",
+    "kubelet-cadvisor"
+   ],
+   "unit": "bytes_per_second"
+  },
+  "workload_network_receive_drops": {
+   "families": [
+    "container_network_receive_packets_dropped_total",
+    "kube_pod_owner",
+    "kube_replicaset_owner"
+   ],
+   "series": [
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "workload": "probe-app",
+      "workload_kind": "Deployment"
+     },
+     "value": 0.1
+    },
+    {
+     "labels": {
+      "namespace": "probe-other",
+      "workload": "probe-app",
+      "workload_kind": "Deployment"
+     },
+     "value": 0.0166667
+    },
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "workload": "probe-set",
+      "workload_kind": "StatefulSet"
+     },
+     "value": 0.0166667
+    },
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "workload": "probe-agent",
+      "workload_kind": "DaemonSet"
+     },
+     "value": 0.0166667
+    }
+   ],
+   "sources": [
+    "kube-state-metrics",
+    "kubelet-cadvisor"
+   ],
+   "unit": "ops_per_second"
+  },
+  "workload_network_receive_errors": {
+   "families": [
+    "container_network_receive_errors_total",
+    "kube_pod_owner",
+    "kube_replicaset_owner"
+   ],
+   "series": [
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "workload": "probe-app",
+      "workload_kind": "Deployment"
+     },
+     "value": 0.0166667
+    },
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "workload": "probe-agent",
+      "workload_kind": "DaemonSet"
+     },
+     "value": 0.0166667
+    },
+    {
+     "labels": {
+      "namespace": "probe-other",
+      "workload": "probe-app",
+      "workload_kind": "Deployment"
+     },
+     "value": 0.0166667
+    },
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "workload": "probe-set",
+      "workload_kind": "StatefulSet"
+     },
+     "value": 0.0166667
+    }
+   ],
+   "sources": [
+    "kube-state-metrics",
+    "kubelet-cadvisor"
+   ],
+   "unit": "ops_per_second"
+  },
+  "workload_network_receive_packets": {
+   "families": [
+    "container_network_receive_packets_total",
+    "kube_pod_owner",
+    "kube_replicaset_owner"
+   ],
+   "series": [
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "workload": "probe-app",
+      "workload_kind": "Deployment"
+     },
+     "value": 100.0
+    },
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "workload": "probe-set",
+      "workload_kind": "StatefulSet"
+     },
+     "value": 10.0
+    },
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "workload": "probe-agent",
+      "workload_kind": "DaemonSet"
+     },
+     "value": 10.0
+    },
+    {
+     "labels": {
+      "namespace": "probe-other",
+      "workload": "probe-app",
+      "workload_kind": "Deployment"
+     },
+     "value": 10.0
+    }
+   ],
+   "sources": [
+    "kube-state-metrics",
+    "kubelet-cadvisor"
+   ],
+   "unit": "ops_per_second"
+  },
+  "workload_network_transmit": {
+   "families": [
+    "container_network_transmit_bytes_total",
+    "kube_pod_owner",
+    "kube_replicaset_owner"
+   ],
+   "series": [
+    {
+     "labels": {
+      "namespace": "probe-other",
+      "workload": "probe-app",
+      "workload_kind": "Deployment"
+     },
+     "value": 2000.0
+    },
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "workload": "probe-set",
+      "workload_kind": "StatefulSet"
+     },
+     "value": 2000.0
+    },
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "workload": "probe-app",
+      "workload_kind": "Deployment"
+     },
+     "value": 2000.0
+    },
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "workload": "probe-agent",
+      "workload_kind": "DaemonSet"
+     },
+     "value": 2000.0
+    }
+   ],
+   "sources": [
+    "kube-state-metrics",
+    "kubelet-cadvisor"
+   ],
+   "unit": "bytes_per_second"
+  },
+  "workload_network_transmit_drops": {
+   "families": [
+    "container_network_transmit_packets_dropped_total",
+    "kube_pod_owner",
+    "kube_replicaset_owner"
+   ],
+   "series": [
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "workload": "probe-app",
+      "workload_kind": "Deployment"
+     },
+     "value": 0.1
+    },
+    {
+     "labels": {
+      "namespace": "probe-other",
+      "workload": "probe-app",
+      "workload_kind": "Deployment"
+     },
+     "value": 0.0166667
+    },
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "workload": "probe-set",
+      "workload_kind": "StatefulSet"
+     },
+     "value": 0.0166667
+    },
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "workload": "probe-agent",
+      "workload_kind": "DaemonSet"
+     },
+     "value": 0.0166667
+    }
+   ],
+   "sources": [
+    "kube-state-metrics",
+    "kubelet-cadvisor"
+   ],
+   "unit": "ops_per_second"
+  },
+  "workload_network_transmit_errors": {
+   "families": [
+    "container_network_transmit_errors_total",
+    "kube_pod_owner",
+    "kube_replicaset_owner"
+   ],
+   "series": [
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "workload": "probe-app",
+      "workload_kind": "Deployment"
+     },
+     "value": 0.0166667
+    },
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "workload": "probe-agent",
+      "workload_kind": "DaemonSet"
+     },
+     "value": 0.0166667
+    },
+    {
+     "labels": {
+      "namespace": "probe-other",
+      "workload": "probe-app",
+      "workload_kind": "Deployment"
+     },
+     "value": 0.0166667
+    },
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "workload": "probe-set",
+      "workload_kind": "StatefulSet"
+     },
+     "value": 0.0166667
+    }
+   ],
+   "sources": [
+    "kube-state-metrics",
+    "kubelet-cadvisor"
+   ],
+   "unit": "ops_per_second"
+  },
+  "workload_network_transmit_packets": {
+   "families": [
+    "container_network_transmit_packets_total",
+    "kube_pod_owner",
+    "kube_replicaset_owner"
+   ],
+   "series": [
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "workload": "probe-app",
+      "workload_kind": "Deployment"
+     },
+     "value": 80.0
+    },
+    {
+     "labels": {
+      "namespace": "probe-other",
+      "workload": "probe-app",
+      "workload_kind": "Deployment"
+     },
+     "value": 8.0
+    },
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "workload": "probe-set",
+      "workload_kind": "StatefulSet"
+     },
+     "value": 8.0
+    },
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "workload": "probe-agent",
+      "workload_kind": "DaemonSet"
+     },
+     "value": 8.0
+    }
+   ],
+   "sources": [
+    "kube-state-metrics",
+    "kubelet-cadvisor"
+   ],
+   "unit": "ops_per_second"
+  },
+  "workload_replicas_desired": {
+   "families": [
+    "kube_daemonset_status_desired_number_scheduled",
+    "kube_deployment_status_replicas",
+    "kube_statefulset_status_replicas"
+   ],
+   "series": [
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "workload": "probe-app",
+      "workload_kind": "Deployment"
+     },
+     "value": 3.0
+    },
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "workload": "probe-set",
+      "workload_kind": "StatefulSet"
+     },
+     "value": 2.0
+    },
+    {
+     "labels": {
+      "namespace": "probe-other",
+      "workload": "probe-app",
+      "workload_kind": "Deployment"
+     },
+     "value": 1.0
+    },
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "workload": "probe-agent",
+      "workload_kind": "DaemonSet"
+     },
+     "value": 1.0
+    }
+   ],
+   "sources": [
+    "kube-state-metrics"
+   ],
+   "unit": "count"
+  },
+  "workload_replicas_ready": {
+   "families": [
+    "kube_daemonset_status_number_ready",
+    "kube_deployment_status_replicas_available",
+    "kube_statefulset_status_replicas_ready"
+   ],
+   "series": [
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "workload": "probe-set",
+      "workload_kind": "StatefulSet"
+     },
+     "value": 2.0
+    },
+    {
+     "labels": {
+      "namespace": "probe-other",
+      "workload": "probe-app",
+      "workload_kind": "Deployment"
+     },
+     "value": 1.0
+    },
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "workload": "probe-app",
+      "workload_kind": "Deployment"
+     },
+     "value": 1.0
+    },
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "workload": "probe-agent",
+      "workload_kind": "DaemonSet"
+     },
+     "value": 1.0
+    }
+   ],
+   "sources": [
+    "kube-state-metrics"
+   ],
+   "unit": "count"
+  },
+  "workload_replicas_unavailable": {
+   "families": [
+    "kube_daemonset_status_desired_number_scheduled",
+    "kube_daemonset_status_number_ready",
+    "kube_deployment_status_replicas",
+    "kube_deployment_status_replicas_available",
+    "kube_statefulset_status_replicas",
+    "kube_statefulset_status_replicas_ready"
+   ],
+   "series": [
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "workload": "probe-app",
+      "workload_kind": "Deployment"
+     },
+     "value": 2.0
+    },
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "workload": "probe-agent",
+      "workload_kind": "DaemonSet"
+     },
+     "value": 0.0
+    },
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "workload": "probe-set",
+      "workload_kind": "StatefulSet"
+     },
+     "value": 0.0
+    },
+    {
+     "labels": {
+      "namespace": "probe-other",
+      "workload": "probe-app",
+      "workload_kind": "Deployment"
+     },
+     "value": 0.0
+    }
+   ],
+   "sources": [
+    "kube-state-metrics"
+   ],
+   "unit": "count"
+  },
+  "workload_sockets": {
+   "families": [
+    "container_sockets",
+    "kube_pod_owner",
+    "kube_replicaset_owner"
+   ],
+   "series": [
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "workload": "probe-app",
+      "workload_kind": "Deployment"
+     },
+     "value": 40.0
+    },
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "workload": "probe-set",
+      "workload_kind": "StatefulSet"
+     },
+     "value": 20.0
+    },
+    {
+     "labels": {
+      "namespace": "kube-system",
+      "workload": "probe-agent",
+      "workload_kind": "DaemonSet"
+     },
+     "value": 20.0
+    },
+    {
+     "labels": {
+      "namespace": "probe-other",
+      "workload": "probe-app",
+      "workload_kind": "Deployment"
+     },
+     "value": 20.0
+    }
+   ],
+   "sources": [
+    "kube-state-metrics",
+    "kubelet-cadvisor"
+   ],
+   "unit": "count"
+  }
+ },
+ "version": 1
+}

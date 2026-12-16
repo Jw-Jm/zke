@@ -3,7 +3,9 @@ import type { ColumnDef } from "@tanstack/react-table";
 import {
   Check,
   ChevronDown,
+  ClipboardCheck,
   ClipboardList,
+  Download,
   KeyRound,
   MoreHorizontal,
   Search,
@@ -14,14 +16,25 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 
-import { useAuditActions, useAuditEvents, type AuditFilters } from "@/api/queries/audit";
+import {
+  downloadAuditExport,
+  useAuditActions,
+  useAuditArchiveStatus,
+  useAuditEvents,
+  useVerifyAuditArchive,
+  type AuditFilters,
+} from "@/api/queries/audit";
 import { useProjects, useTenants } from "@/api/queries/resources";
 import {
   useCreateRoleBinding,
   useCreateUser,
+  useApproveRoleBindingApproval,
   useDeleteRoleBinding,
   useDeleteUser,
+  useRejectRoleBindingApproval,
+  useRequestRoleBindingApproval,
   useResetUserPassword,
+  useRoleBindingApprovals,
   useRoleBindings,
   useSetUserStatus,
   useUnlockUser,
@@ -42,6 +55,7 @@ import {
   type PermissionDescriptor,
   type Role,
   type RoleBinding,
+  type RoleBindingApproval,
   type RoleName,
   type ScopeType,
   type UserStatus,
@@ -52,7 +66,7 @@ import { BUILTIN_ADMIN_ROLE, roleLabel } from "@/auth/capabilities";
 import { useSessionContext } from "@/auth/session-context";
 import { DataTable } from "@/components/common/data-table";
 import { DetailKeyValues, DetailRow } from "@/components/common/detail";
-import { errorMessage } from "@/api/errors";
+import { errorMessage, isApiError } from "@/api/errors";
 import { ErrorAlert } from "@/components/common/error-alert";
 import { SensitiveActionDialog } from "@/components/common/sensitive-action-dialog";
 import {
@@ -100,6 +114,7 @@ const NAV: AppNavItem[] = [
   // permission set is, then decides who holds it.
   { id: "roles", label: "角色", icon: ShieldHalf },
   { id: "role-bindings", label: "权限绑定", icon: ShieldCheck },
+  { id: "approvals", label: "权限审批", icon: ClipboardCheck },
   { id: "audit", label: "审计事件", icon: ClipboardList },
 ];
 
@@ -148,9 +163,9 @@ const ACTION_GROUP_LABELS: Record<string, string> = {
  *
  * The three families that carry their own Cluster permissions — resource, rbac
  * and secret — are labelled "Kubernetes X", so a role editor shows at a glance
- * which entries are about objects in the target cluster rather than about ZKE's
+ * which entries are about objects in the target cluster rather than about YCE's
  * own tenants, projects, users and roles. Pod logs and the Pod terminal are left
- * unqualified: nothing on the ZKE side is called a Pod, so there is nothing to
+ * unqualified: nothing on the YCE side is called a Pod, so there is nothing to
  * tell them apart from.
  */
 const PERMISSION_LABELS: Record<string, string> = {
@@ -179,7 +194,7 @@ const PERMISSION_LABELS: Record<string, string> = {
   "cluster.manage": "管理集群",
   "cluster.namespace.manage": "创建和删除 Kubernetes 命名空间",
   "cluster.system_namespace.manage": "管理 Kubernetes 系统命名空间",
-  "cluster.agent_namespace.manage": "管理 ZKE Agent 命名空间",
+  "cluster.agent_namespace.manage": "管理 YCE Agent 命名空间",
   "cluster.resource.create": "创建 Kubernetes 资源",
   "cluster.resource.update": "修改 Kubernetes 资源",
   "cluster.resource.delete": "删除 Kubernetes 资源",
@@ -234,7 +249,7 @@ const PERMISSION_WARNINGS: Record<string, string> = {
     "一次安装或升级会按 Chart 的内容成批创建和替换对象，并改写 Helm 的修订历史",
   // The catalogue decides where this Server makes outbound requests. Nothing
   // else in the permission list has that reach, and the name does not say so.
-  "helm.repository.manage": "可决定 ZKE Server 会向哪些地址拉取 Chart，并为其配置凭证",
+  "helm.repository.manage": "可决定 YCE Server 会向哪些地址拉取 Chart，并为其配置凭证",
   // AIOps reads a Cluster on the operator's behalf and sends what it read to
   // the configured model endpoint. It grants nothing by itself — every read is
   // rechecked against the operator's own permissions — but who reads a Pod log
@@ -303,6 +318,7 @@ export function AccessAuditApp(_props: AppComponentProps) {
       (item.id === "users" && !permissions.can("user.read", GLOBAL)) ||
       (item.id === "roles" && !permissions.can("rbac.read", GLOBAL)) ||
       (item.id === "role-bindings" && !permissions.can("rbac.read", GLOBAL)) ||
+      (item.id === "approvals" && !permissions.can("rbac.read", GLOBAL)) ||
       (item.id === "audit" && !permissions.canAnywhere("audit.read")),
   }));
 
@@ -324,6 +340,7 @@ export function AccessAuditApp(_props: AppComponentProps) {
       {active === "users" ? <UserSection /> : null}
       {active === "roles" ? <RoleSection /> : null}
       {active === "role-bindings" ? <RoleBindingSection /> : null}
+      {active === "approvals" ? <ApprovalSection /> : null}
       {active === "audit" ? <AuditSection /> : null}
     </AppShell>
   );
@@ -428,7 +445,7 @@ function UserSection() {
                 did not offer it. On the username's line, so the row stays two
                 lines deep. */}
             <span className="flex items-center gap-2">
-              <span className="zke-mono text-muted-foreground text-xs">
+              <span className="yce-mono text-muted-foreground text-xs">
                 {row.original.username}
               </span>
               <IdentifierLabel value={row.original.id} />
@@ -1042,7 +1059,7 @@ function RoleSection() {
               <span className="text-foreground font-medium">{row.original.display_name}</span>
               {row.original.builtin ? <Badge tone="neutral">内置</Badge> : null}
             </span>
-            <span className="zke-mono text-muted-foreground text-xs">{row.original.name}</span>
+            <span className="yce-mono text-muted-foreground text-xs">{row.original.name}</span>
           </div>
         ),
       },
@@ -1497,7 +1514,7 @@ function PermissionRow({
           ) : null}
           {!permission.held ? <Badge tone="neutral">当前账号未持有</Badge> : null}
         </span>
-        <span className="zke-mono text-muted-foreground text-xs">{permission.name}</span>
+        <span className="yce-mono text-muted-foreground text-xs">{permission.name}</span>
       </span>
     </label>
   );
@@ -1530,13 +1547,15 @@ function RoleBindingSection() {
   const roles = useRoles({ limit: 100 });
   const roleOptions = useMemo(() => roles.data?.roles ?? [], [roles.data]);
   const createRoleBinding = useCreateRoleBinding();
+  const requestApproval = useRequestRoleBindingApproval();
   const deleteRoleBinding = useDeleteRoleBinding();
 
   // See the note in the user section.
   const clearActionErrors = useCallback(() => {
     createRoleBinding.reset();
+    requestApproval.reset();
     deleteRoleBinding.reset();
-  }, [createRoleBinding, deleteRoleBinding]);
+  }, [createRoleBinding, requestApproval, deleteRoleBinding]);
 
   const deleteSubject = deleteTarget?.subject;
 
@@ -1564,7 +1583,7 @@ function RoleBindingSection() {
               ) : null}
               <span className="flex items-center gap-2">
                 {subject ? (
-                  <span className="zke-mono text-muted-foreground text-xs">{subject.username}</span>
+                  <span className="yce-mono text-muted-foreground text-xs">{subject.username}</span>
                 ) : null}
                 <IdentifierLabel value={row.original.subject_id} />
               </span>
@@ -1599,6 +1618,16 @@ function RoleBindingSection() {
             {row.original.project_id ? <IdentifierLabel value={row.original.project_id} /> : null}
           </div>
         ),
+      },
+      {
+        header: "有效期",
+        size: 130,
+        cell: ({ row }) =>
+          row.original.expires_at ? (
+            <AbsoluteTime value={row.original.expires_at} />
+          ) : (
+            <span className="text-subtle-foreground text-xs">不过期</span>
+          ),
       },
       {
         header: "创建时间",
@@ -1723,6 +1752,12 @@ function RoleBindingSection() {
           toast.success("角色绑定已创建");
           setCreateOpen(false);
         }}
+        onRequestApproval={async (input) => {
+          await requestApproval.mutateAsync(input);
+          toast.success("已提交权限审批，等待另一名全局管理员处理");
+          setCreateOpen(false);
+        }}
+        approvalPending={requestApproval.isPending}
       />
 
       <SensitiveActionDialog
@@ -1771,12 +1806,249 @@ function RoleBindingSection() {
   );
 }
 
+const APPROVAL_STATUS: Record<
+  RoleBindingApproval["status"],
+  { label: string; tone: "neutral" | "success" | "warning" | "danger" }
+> = {
+  pending: { label: "待审批", tone: "warning" },
+  approved: { label: "已批准", tone: "success" },
+  rejected: { label: "已拒绝", tone: "neutral" },
+  expired: { label: "已过期", tone: "danger" },
+};
+
+function ApprovalSection() {
+  const { permissions, session } = useSessionContext();
+  const canManage = permissions.can("rbac.manage", GLOBAL);
+  const selfId = session?.user.id ?? "";
+  const [status, setStatus] = useState("pending");
+  const [offset, setOffset] = useState(0);
+  const [decision, setDecision] = useState<{
+    approval: RoleBindingApproval;
+    action: "approve" | "reject";
+  } | null>(null);
+
+  const query = useRoleBindingApprovals({
+    limit: DEFAULT_PAGE_SIZE,
+    offset,
+    ...(status === "all" ? {} : { status: status as RoleBindingApproval["status"] }),
+  });
+  const roles = useRoles({ limit: 100 });
+  const approve = useApproveRoleBindingApproval();
+  const reject = useRejectRoleBindingApproval();
+  const roleOptions = useMemo(() => roles.data?.roles ?? [], [roles.data]);
+
+  const columns = useMemo<ColumnDef<RoleBindingApproval, unknown>[]>(
+    () => [
+      {
+        header: "对象",
+        cell: ({ row }) => (
+          <div className="flex flex-col gap-0.5">
+            <span className="text-foreground text-[13px]">用户</span>
+            <IdentifierLabel value={row.original.subject_id} />
+          </div>
+        ),
+      },
+      {
+        header: "拟授予",
+        cell: ({ row }) => {
+          const definition = roleOptions.find((item) => item.name === row.original.role);
+          return (
+            <div className="flex flex-col gap-0.5">
+              <Badge tone={row.original.role === "admin" ? "primary" : "neutral"}>
+                {definition?.display_name ?? roleLabel(row.original.role)}
+              </Badge>
+              <span className="text-muted-foreground text-xs">
+                {SCOPE_LABELS[row.original.scope_type] ?? row.original.scope_type}
+              </span>
+            </div>
+          );
+        },
+      },
+      {
+        header: "有效期",
+        cell: ({ row }) => (
+          <div className="flex flex-col gap-0.5">
+            <span className="text-[13px]">
+              {row.original.grant_expires_at ? (
+                <AbsoluteTime value={row.original.grant_expires_at} />
+              ) : (
+                <span className="text-subtle-foreground">不过期</span>
+              )}
+            </span>
+            <span className="text-muted-foreground text-xs">
+              请求 {row.original.status === "pending" ? "截止 " : ""}
+              <RelativeTime value={row.original.request_expires_at} />
+            </span>
+          </div>
+        ),
+      },
+      {
+        header: "状态",
+        size: 110,
+        cell: ({ row }) => {
+          const descriptor = APPROVAL_STATUS[row.original.status];
+          return <Badge tone={descriptor.tone}>{descriptor.label}</Badge>;
+        },
+      },
+      {
+        header: "申请与管理",
+        cell: ({ row }) => (
+          <div className="flex flex-col gap-0.5">
+            <span className="text-[13px]">
+              {row.original.requested_by_name || row.original.requested_by}
+            </span>
+            {row.original.reason ? (
+              <span className="text-muted-foreground text-xs">{row.original.reason}</span>
+            ) : null}
+          </div>
+        ),
+      },
+      {
+        id: "actions",
+        header: "",
+        size: 150,
+        cell: ({ row }) => {
+          if (
+            !canManage ||
+            row.original.status !== "pending" ||
+            row.original.requested_by === selfId ||
+            row.original.subject_id === selfId
+          ) {
+            return null;
+          }
+          return (
+            <div className="flex justify-end gap-1">
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={() => {
+                  approve.reset();
+                  reject.reset();
+                  setDecision({ approval: row.original, action: "reject" });
+                }}
+              >
+                拒绝
+              </Button>
+              <Button
+                size="sm"
+                variant="primary"
+                onClick={() => {
+                  approve.reset();
+                  reject.reset();
+                  setDecision({ approval: row.original, action: "approve" });
+                }}
+              >
+                批准
+              </Button>
+            </div>
+          );
+        },
+      },
+    ],
+    [approve, canManage, reject, roleOptions, selfId],
+  );
+
+  const deciding = decision?.action === "approve" ? approve : reject;
+
+  return (
+    <>
+      <div className="flex h-full min-h-0 flex-col">
+        <SectionTitle
+          title="权限审批"
+          description="授予全局管理员或访问管理权限时，需要另一名全局管理员批准；批准前会重新核对申请人与角色权限"
+        />
+        <DataTable
+          columns={columns}
+          data={query.data?.approvals}
+          isLoading={query.isLoading}
+          isFetching={query.isFetching}
+          error={query.error}
+          onRetry={() => void query.refetch()}
+          rowKey={(row) => row.id}
+          emptyTitle="没有匹配的权限审批请求"
+          toolbar={
+            <Select
+              value={status}
+              onValueChange={(value) => {
+                setStatus(value);
+                setOffset(0);
+              }}
+            >
+              <SelectTrigger className="w-36">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="pending">待审批</SelectItem>
+                <SelectItem value="approved">已批准</SelectItem>
+                <SelectItem value="rejected">已拒绝</SelectItem>
+                <SelectItem value="expired">已过期</SelectItem>
+                <SelectItem value="all">全部</SelectItem>
+              </SelectContent>
+            </Select>
+          }
+          pagination={{ value: query.data?.pagination, onOffsetChange: setOffset }}
+        />
+      </div>
+
+      <SensitiveActionDialog
+        open={Boolean(decision)}
+        onOpenChange={(open) => !open && setDecision(null)}
+        title={decision?.action === "approve" ? "批准权限授予" : "拒绝权限授予"}
+        destructive={decision?.action === "approve"}
+        scopeLines={[
+          {
+            label: "对象",
+            name: decision?.approval.subject_id ?? "",
+            id: decision?.approval.subject_id ?? null,
+          },
+          {
+            label: "拟授予",
+            name: decision
+              ? `${roleLabel(decision.approval.role)} · ${
+                  SCOPE_LABELS[decision.approval.scope_type] ?? decision.approval.scope_type
+                }`
+              : "",
+            id: decision?.approval.grant_expires_at ?? null,
+          },
+        ]}
+        impacts={
+          decision?.action === "approve"
+            ? ["批准后立即写入该授权，不需要再次提交", "授权到期或删除后，服务端的下一次判权即拒绝"]
+            : ["拒绝不会授予任何权限", "已拒绝的请求不能再次决定"]
+        }
+        confirmLabel={decision?.action === "approve" ? "确认批准" : "确认拒绝"}
+        pending={deciding.isPending}
+        error={deciding.error}
+        onConfirm={async () => {
+          if (!decision) {
+            return;
+          }
+          try {
+            if (decision.action === "approve") {
+              await approve.mutateAsync({ approvalId: decision.approval.id });
+              toast.success("授权已批准并写入");
+            } else {
+              await reject.mutateAsync({ approvalId: decision.approval.id });
+              toast.success("权限请求已拒绝");
+            }
+            setDecision(null);
+          } catch {
+            // Error is rendered inside the dialog.
+          }
+        }}
+      />
+    </>
+  );
+}
+
 function CreateRoleBindingDialog({
   open,
   pending,
   error,
   onClose,
   onSubmit,
+  onRequestApproval,
+  approvalPending,
 }: {
   open: boolean;
   pending: boolean;
@@ -1788,13 +2060,24 @@ function CreateRoleBindingDialog({
     scopeType: ScopeType;
     tenantId?: string;
     projectId?: string;
+    expiresAt?: string;
   }) => Promise<void>;
+  onRequestApproval: (input: {
+    subjectId: string;
+    role: RoleName;
+    scopeType: ScopeType;
+    tenantId?: string;
+    projectId?: string;
+    expiresAt?: string;
+  }) => Promise<void>;
+  approvalPending: boolean;
 }) {
   const [subject, setSubject] = useState<PickedRecord | null>(null);
   const [role, setRole] = useState<RoleName>("viewer");
   const [scopeType, setScopeType] = useState<ScopeType>("project");
   const [tenant, setTenant] = useState<PickedRecord | null>(null);
   const [project, setProject] = useState<PickedRecord | null>(null);
+  const [expiresAt, setExpiresAt] = useState("");
   const [userSearch, setUserSearch] = useState("");
   const debouncedUserSearch = useDebouncedValue(userSearch);
   const [wasOpen, setWasOpen] = useState(open);
@@ -1809,6 +2092,7 @@ function CreateRoleBindingDialog({
       setScopeType("project");
       setTenant(null);
       setProject(null);
+      setExpiresAt("");
       setUserSearch("");
     }
   }
@@ -1858,8 +2142,13 @@ function CreateRoleBindingDialog({
     setRole(selectableRole);
   }
 
+  const expiresAtISO = expiresAt ? new Date(expiresAt).toISOString() : undefined;
   const valid =
-    Boolean(subject) && role !== "" && (!needsTenant || tenant) && (!needsProject || project);
+    Boolean(subject) &&
+    role !== "" &&
+    (!needsTenant || tenant) &&
+    (!needsProject || project) &&
+    (!expiresAt || !Number.isNaN(Date.parse(expiresAt)));
 
   // Which of the selected role's permissions this scope will not exercise.
   //
@@ -1998,6 +2287,17 @@ function CreateRoleBindingDialog({
             </div>
           ) : null}
 
+          <div className="grid gap-1.5">
+            <Label htmlFor="binding-expires-at">有效期（可选）</Label>
+            <Input
+              id="binding-expires-at"
+              type="datetime-local"
+              value={expiresAt}
+              onChange={(event) => setExpiresAt(event.target.value)}
+            />
+            <FieldHint>留空表示不自动失效。到期后服务端的下一次判权立即拒绝；最长五年。</FieldHint>
+          </div>
+
           {scopeType === "global" && role === "admin" ? (
             <Alert tone="warning">全局管理员可以管理所有租户、项目、用户与权限，请谨慎授予。</Alert>
           ) : null}
@@ -2017,7 +2317,30 @@ function CreateRoleBindingDialog({
            * nothing at this scope, a permission the caller does not hold — and
            * "确认目标与当前账号的权限" answers none of them.
            */}
-          {error ? <Alert tone="danger">{errorMessage(error)}</Alert> : null}
+          {error ? (
+            <div className="grid gap-2">
+              <Alert tone="danger">{errorMessage(error)}</Alert>
+              {isApiError(error) && error.code === "approval_required" && subject ? (
+                <Button
+                  size="sm"
+                  variant="primary"
+                  disabled={approvalPending}
+                  onClick={() => {
+                    void onRequestApproval({
+                      subjectId: subject.id,
+                      role,
+                      scopeType,
+                      ...(needsTenant && tenant ? { tenantId: tenant.id } : {}),
+                      ...(needsProject && project ? { projectId: project.id } : {}),
+                      ...(expiresAtISO ? { expiresAt: expiresAtISO } : {}),
+                    }).catch(() => undefined);
+                  }}
+                >
+                  {approvalPending ? "提交中…" : "改为提交权限审批"}
+                </Button>
+              ) : null}
+            </div>
+          ) : null}
         </div>
         <DialogFooter>
           <Button variant="ghost" onClick={onClose} disabled={pending}>
@@ -2036,6 +2359,7 @@ function CreateRoleBindingDialog({
                 scopeType,
                 ...(needsTenant && tenant ? { tenantId: tenant.id } : {}),
                 ...(needsProject && project ? { projectId: project.id } : {}),
+                ...(expiresAtISO ? { expiresAt: expiresAtISO } : {}),
               }).catch(() => undefined);
             }}
           >
@@ -2057,6 +2381,25 @@ function AuditSection() {
 
   const query = useAuditEvents({ limit: DEFAULT_PAGE_SIZE, offset, ...filters });
   const actions = useAuditActions();
+  // Archive health is global. A scoped auditor's 403 leaves the strip absent
+  // rather than showing an error where the trail itself loaded fine.
+  const archive = useAuditArchiveStatus();
+  const verifyArchive = useVerifyAuditArchive();
+  const [exporting, setExporting] = useState(false);
+
+  const exportWindow = async () => {
+    const to = new Date();
+    const from = new Date(to.getTime() - 7 * 24 * 60 * 60 * 1000);
+    setExporting(true);
+    try {
+      await downloadAuditExport(filters, from.toISOString(), to.toISOString());
+      toast.success("审计导出已开始下载（最近 7 天，单次最多 10000 条）");
+    } catch (error) {
+      toast.error(errorMessage(error));
+    } finally {
+      setExporting(false);
+    }
+  };
 
   // Any filter change invalidates the current page position, so paging always
   // restarts at the first page of the new result set.
@@ -2125,7 +2468,7 @@ function AuditSection() {
         header: "操作",
         cell: ({ row }) => (
           <div className="flex flex-col gap-0.5">
-            <span className="zke-mono text-foreground text-[13px]">{row.original.action}</span>
+            <span className="yce-mono text-foreground text-[13px]">{row.original.action}</span>
             <span className="text-subtle-foreground text-xs">
               {row.original.target_type}
               {row.original.target_name
@@ -2180,7 +2523,64 @@ function AuditSection() {
       <SectionTitle
         title="审计事件"
         description="仅返回当前账号 audit.read 权限可见范围内的事件；按时间倒序分页"
+        actions={
+          <Button
+            size="sm"
+            variant="ghost"
+            disabled={exporting || events.length === 0}
+            title="最近 7 天，单次最多 10000 条；超过时请先缩小时间范围或增加筛选"
+            onClick={() => void exportWindow()}
+          >
+            <Download />
+            {exporting ? "正在导出" : "导出最近 7 天（≤10000 条）"}
+          </Button>
+        }
       />
+
+      {archive.data?.archive ? (
+        <div className="text-muted-foreground mb-2 flex flex-wrap items-center gap-2 text-xs">
+          <Badge tone={archive.data.archive.enabled ? "success" : "neutral"}>
+            {archive.data.archive.enabled ? "归档已启用" : "归档未配置"}
+          </Badge>
+          {archive.data.archive.state.last_archived_at ? (
+            <span>
+              最近归档 <AbsoluteTime value={archive.data.archive.state.last_archived_at} />， 累计{" "}
+              {archive.data.archive.state.last_archived_count} 条
+            </span>
+          ) : (
+            <span>尚未产生归档段</span>
+          )}
+          {archive.data.archive.state.consecutive_failures > 0 ? (
+            <Badge tone="danger">
+              连续失败 {archive.data.archive.state.consecutive_failures} 次
+            </Badge>
+          ) : null}
+          {archive.data.archive.state.integrity_status === "failed" ? (
+            <Badge tone="danger">
+              完整性校验失败：{archive.data.archive.state.integrity_error ?? "归档段缺失或损坏"}
+            </Badge>
+          ) : archive.data.archive.state.integrity_status === "ok" ? (
+            <Badge tone="success">完整性一致</Badge>
+          ) : (
+            <Badge tone="neutral">完整性待校验</Badge>
+          )}
+          {archive.data.archive.verification ? (
+            <span>
+              校验 {archive.data.archive.verification.verified}/
+              {archive.data.archive.verification.segments} 段
+            </span>
+          ) : null}
+          <Button
+            size="sm"
+            variant="ghost"
+            disabled={!archive.data.archive.enabled || verifyArchive.isPending}
+            onClick={() => verifyArchive.mutate()}
+          >
+            <ShieldCheck />
+            校验归档
+          </Button>
+        </div>
+      ) : null}
 
       <DataTable
         columns={columns}
@@ -2275,7 +2675,7 @@ function AuditSection() {
                   <SelectGroup key={group}>
                     <SelectLabel>{ACTION_GROUP_LABELS[group] ?? group}</SelectLabel>
                     {inGroup.map((action) => (
-                      <SelectItem key={action.name} value={action.name} className="zke-mono">
+                      <SelectItem key={action.name} value={action.name} className="yce-mono">
                         {action.name}
                       </SelectItem>
                     ))}
@@ -2335,7 +2735,7 @@ function AuditEventDialog({ event, onClose }: { event: AuditEvent | null; onClos
         {event ? (
           <>
             <DialogHeader>
-              <DialogTitle className="zke-mono break-all">{event.action}</DialogTitle>
+              <DialogTitle className="yce-mono break-all">{event.action}</DialogTitle>
               <DialogDescription>
                 {event.target_type}
                 {event.target_name ? ` · ${event.target_name}` : ""}
@@ -2369,7 +2769,7 @@ function AuditEventDialog({ event, onClose }: { event: AuditEvent | null; onClos
                 label="来源地址"
                 value={
                   event.actor_ip ? (
-                    <span className="zke-mono">{event.actor_ip}</span>
+                    <span className="yce-mono">{event.actor_ip}</span>
                   ) : (
                     <span className="text-subtle-foreground">—</span>
                   )
@@ -2474,7 +2874,7 @@ function RecordPicker({
           type="button"
           disabled={disabled}
           className={cn(
-            "zke-focus border-border bg-surface rounded-control shadow-e1 flex h-9 w-full items-center gap-2 border px-2.5 text-left text-sm transition-colors",
+            "yce-focus border-border bg-surface rounded-control shadow-e1 flex h-9 w-full items-center gap-2 border px-2.5 text-left text-sm transition-colors",
             "hover:border-border-strong disabled:cursor-not-allowed disabled:opacity-60",
           )}
         >
@@ -2482,7 +2882,7 @@ function RecordPicker({
             <span className="flex min-w-0 items-baseline gap-2">
               <span className="text-foreground truncate">{selected.label}</span>
               {selected.hint ? (
-                <span className="zke-mono text-subtle-foreground shrink-0 text-xs">
+                <span className="yce-mono text-subtle-foreground shrink-0 text-xs">
                   {selected.hint}
                 </span>
               ) : null}
@@ -2543,13 +2943,13 @@ function RecordPicker({
                     onSelect(option);
                     setOpen(false);
                   }}
-                  className="zke-focus hover:bg-surface-muted rounded-control flex w-full items-center gap-2 px-2 py-1.5 text-left transition-colors"
+                  className="yce-focus hover:bg-surface-muted rounded-control flex w-full items-center gap-2 px-2 py-1.5 text-left transition-colors"
                 >
                   <span className="text-foreground min-w-0 flex-1 truncate text-[13px]">
                     {option.label}
                   </span>
                   {option.hint ? (
-                    <span className="zke-mono text-subtle-foreground shrink-0 text-xs">
+                    <span className="yce-mono text-subtle-foreground shrink-0 text-xs">
                       {option.hint}
                     </span>
                   ) : null}

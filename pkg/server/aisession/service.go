@@ -6,11 +6,14 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"sync"
 	"time"
+	"unicode"
+	"unicode/utf8"
 
-	"github.com/togettoyou/zke/pkg/server/store"
-	"github.com/togettoyou/zke/pkg/shared/identifier"
-	"github.com/togettoyou/zke/pkg/shared/validation"
+	"yce/pkg/server/store"
+	"yce/pkg/shared/identifier"
+	"yce/pkg/shared/validation"
 )
 
 var (
@@ -40,6 +43,15 @@ const defaultRetention = 30 * 24 * time.Hour
 const (
 	defaultPageSize = 50
 	maxPageSize     = 500
+
+	// Attachments are uploaded as request bodies, so the per-file bound alone
+	// would still let one session accumulate an unbounded amount of text. Both
+	// limits are checked together under the service lock, because two uploads
+	// arriving at once would otherwise each see the room the other is about to
+	// take.
+	maxSessionAttachments         = 32
+	maxSessionAttachmentTotalSize = 1 << 20
+	maxAttachmentNameBytes        = 200
 )
 
 type Store interface {
@@ -90,6 +102,11 @@ type Config struct {
 type Service struct {
 	store  Store
 	config Config
+	// Serializes the check against existing attachments with the insert that
+	// follows it. It does not make the limit global across Server replicas —
+	// that would need a store-side constraint — but it keeps one process from
+	// passing the same check twice concurrently.
+	attachmentMutex sync.Mutex
 }
 
 func NewService(sessionStore Store, config Config) *Service {
@@ -541,8 +558,9 @@ func (service *Service) Delete(
 func (service *Service) AddAttachment(ctx context.Context, input AttachmentInput) (Attachment, error) {
 	name := strings.TrimSpace(input.Name)
 	if !validation.IsUUID(input.SessionID) || !validation.IsUUID(input.InitiatorUserID) ||
-		input.Now.IsZero() || name == "" || len(name) > 200 || len(input.Content) == 0 ||
-		len(input.Content) > 256*1024 || !validAttachmentMediaType(input.MediaType) {
+		input.Now.IsZero() || !validAttachmentName(name) || len(input.Content) == 0 ||
+		len(input.Content) > 256*1024 || !validAttachmentMediaType(input.MediaType) ||
+		!utf8.ValidString(input.Content) {
 		return Attachment{}, ErrInvalidInput
 	}
 	id, err := identifier.NewUUID()
@@ -552,6 +570,22 @@ func (service *Service) AddAttachment(ctx context.Context, input AttachmentInput
 	appStore, ok := service.store.(AppStore)
 	if !ok {
 		return Attachment{}, errors.New("AIOps app store is unavailable")
+	}
+	service.attachmentMutex.Lock()
+	defer service.attachmentMutex.Unlock()
+	existing, err := appStore.ListAISessionAttachmentsForInitiator(
+		ctx, input.SessionID, input.InitiatorUserID, service.cutoff(input.Now),
+	)
+	if err != nil {
+		return Attachment{}, err
+	}
+	totalSize := len(input.Content)
+	for _, item := range existing {
+		totalSize += len(item.Content)
+	}
+	if len(existing) >= maxSessionAttachments ||
+		totalSize > maxSessionAttachmentTotalSize {
+		return Attachment{}, ErrInvalidInput
 	}
 	created, err := appStore.CreateAISessionAttachment(ctx, store.CreateAISessionAttachmentParams{
 		ID: id, SessionID: input.SessionID, InitiatorUserID: input.InitiatorUserID,
@@ -869,6 +903,15 @@ func sessionFromStore(item store.AISession) Session {
 		LastActivityAt:  item.LastActivityAt,
 		ArchivedAt:      item.ArchivedAt,
 	}
+}
+
+// validAttachmentName keeps a name to text a person typed. The name is shown
+// in the Console and quoted into the model prompt, so a newline or a control
+// character would let an upload rewrite the line structure of either.
+func validAttachmentName(value string) bool {
+	return value != "" && len(value) <= maxAttachmentNameBytes &&
+		utf8.ValidString(value) &&
+		!strings.ContainsFunc(value, unicode.IsControl)
 }
 
 func validAttachmentMediaType(value string) bool {

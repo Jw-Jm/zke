@@ -72,7 +72,7 @@ func (TerminalSessionAction) EnumDescriptor() ([]byte, []int) {
 
 type TerminalSessionRequest struct {
 	state           protoimpl.MessageState `protogen:"open.v1"`
-	Action          TerminalSessionAction  `protobuf:"varint,1,opt,name=action,proto3,enum=zke.agent.v1.TerminalSessionAction" json:"action,omitempty"`
+	Action          TerminalSessionAction  `protobuf:"varint,1,opt,name=action,proto3,enum=yce.agent.v1.TerminalSessionAction" json:"action,omitempty"`
 	SessionId       string                 `protobuf:"bytes,2,opt,name=session_id,json=sessionId,proto3" json:"session_id,omitempty"`
 	UserId          string                 `protobuf:"bytes,3,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
 	Namespace       string                 `protobuf:"bytes,4,opt,name=namespace,proto3" json:"namespace,omitempty"`
@@ -222,7 +222,7 @@ func (x *TerminalSessionRequest) GetCredentialProxy() bool {
 
 type TerminalSessionResponse struct {
 	state                protoimpl.MessageState `protogen:"open.v1"`
-	Result               ResultCode             `protobuf:"varint,1,opt,name=result,proto3,enum=zke.agent.v1.ResultCode" json:"result,omitempty"`
+	Result               ResultCode             `protobuf:"varint,1,opt,name=result,proto3,enum=yce.agent.v1.ResultCode" json:"result,omitempty"`
 	KubernetesStatusCode uint32                 `protobuf:"varint,2,opt,name=kubernetes_status_code,json=kubernetesStatusCode,proto3" json:"kubernetes_status_code,omitempty"`
 	Reason               string                 `protobuf:"bytes,3,opt,name=reason,proto3" json:"reason,omitempty"`
 	Message              string                 `protobuf:"bytes,4,opt,name=message,proto3" json:"message,omitempty"`
@@ -340,9 +340,9 @@ var File_api_agent_v1_terminal_proto protoreflect.FileDescriptor
 
 const file_api_agent_v1_terminal_proto_rawDesc = "" +
 	"\n" +
-	"\x1bapi/agent/v1/terminal.proto\x12\fzke.agent.v1\x1a\x19api/agent/v1/stream.proto\"\xe3\x03\n" +
+	"\x1bapi/agent/v1/terminal.proto\x12\fyce.agent.v1\x1a\x19api/agent/v1/stream.proto\"\xe3\x03\n" +
 	"\x16TerminalSessionRequest\x12;\n" +
-	"\x06action\x18\x01 \x01(\x0e2#.zke.agent.v1.TerminalSessionActionR\x06action\x12\x1d\n" +
+	"\x06action\x18\x01 \x01(\x0e2#.yce.agent.v1.TerminalSessionActionR\x06action\x12\x1d\n" +
 	"\n" +
 	"session_id\x18\x02 \x01(\tR\tsessionId\x12\x17\n" +
 	"\auser_id\x18\x03 \x01(\tR\x06userId\x12\x1c\n" +
@@ -360,7 +360,7 @@ const file_api_agent_v1_terminal_proto_rawDesc = "" +
 	"\fmemory_limit\x18\f \x01(\tR\vmemoryLimit\x12)\n" +
 	"\x10credential_proxy\x18\r \x01(\bR\x0fcredentialProxy\"\xea\x02\n" +
 	"\x17TerminalSessionResponse\x120\n" +
-	"\x06result\x18\x01 \x01(\x0e2\x18.zke.agent.v1.ResultCodeR\x06result\x124\n" +
+	"\x06result\x18\x01 \x01(\x0e2\x18.yce.agent.v1.ResultCodeR\x06result\x124\n" +
 	"\x16kubernetes_status_code\x18\x02 \x01(\rR\x14kubernetesStatusCode\x12\x16\n" +
 	"\x06reason\x18\x03 \x01(\tR\x06reason\x12\x18\n" +
 	"\amessage\x18\x04 \x01(\tR\amessage\x12\x1d\n" +
@@ -375,7 +375,7 @@ const file_api_agent_v1_terminal_proto_rawDesc = "" +
 	"\x15TerminalSessionAction\x12'\n" +
 	"#TERMINAL_SESSION_ACTION_UNSPECIFIED\x10\x00\x12\"\n" +
 	"\x1eTERMINAL_SESSION_ACTION_CREATE\x10\x01\x12\"\n" +
-	"\x1eTERMINAL_SESSION_ACTION_DELETE\x10\x02B0Z.github.com/togettoyou/zke/api/agent/v1;agentv1b\x06proto3"
+	"\x1eTERMINAL_SESSION_ACTION_DELETE\x10\x02B\x1aZ\x18yce/api/agent/v1;agentv1b\x06proto3"
 
 var (
 	file_api_agent_v1_terminal_proto_rawDescOnce sync.Once
@@ -392,14 +392,14 @@ func file_api_agent_v1_terminal_proto_rawDescGZIP() []byte {
 var file_api_agent_v1_terminal_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
 var file_api_agent_v1_terminal_proto_msgTypes = make([]protoimpl.MessageInfo, 2)
 var file_api_agent_v1_terminal_proto_goTypes = []any{
-	(TerminalSessionAction)(0),      // 0: zke.agent.v1.TerminalSessionAction
-	(*TerminalSessionRequest)(nil),  // 1: zke.agent.v1.TerminalSessionRequest
-	(*TerminalSessionResponse)(nil), // 2: zke.agent.v1.TerminalSessionResponse
-	(ResultCode)(0),                 // 3: zke.agent.v1.ResultCode
+	(TerminalSessionAction)(0),      // 0: yce.agent.v1.TerminalSessionAction
+	(*TerminalSessionRequest)(nil),  // 1: yce.agent.v1.TerminalSessionRequest
+	(*TerminalSessionResponse)(nil), // 2: yce.agent.v1.TerminalSessionResponse
+	(ResultCode)(0),                 // 3: yce.agent.v1.ResultCode
 }
 var file_api_agent_v1_terminal_proto_depIdxs = []int32{
-	0, // 0: zke.agent.v1.TerminalSessionRequest.action:type_name -> zke.agent.v1.TerminalSessionAction
-	3, // 1: zke.agent.v1.TerminalSessionResponse.result:type_name -> zke.agent.v1.ResultCode
+	0, // 0: yce.agent.v1.TerminalSessionRequest.action:type_name -> yce.agent.v1.TerminalSessionAction
+	3, // 1: yce.agent.v1.TerminalSessionResponse.result:type_name -> yce.agent.v1.ResultCode
 	2, // [2:2] is the sub-list for method output_type
 	2, // [2:2] is the sub-list for method input_type
 	2, // [2:2] is the sub-list for extension type_name

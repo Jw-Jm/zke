@@ -12,7 +12,7 @@ import "time"
 // stay in the platform settings an administrator edits in the Console, because
 // they change when the endpoint changes and not when the deployment does.
 //
-// The numbers follow the reference agent harness ZKE's runtime is modelled on:
+// The numbers follow the reference agent harness YCE's runtime is modelled on:
 // a compaction threshold expressed as a fraction of whatever context window the
 // endpoint actually has rather than an absolute token count that is wrong for
 // every other model, a verbatim recent tail kept below it, bounded parallel

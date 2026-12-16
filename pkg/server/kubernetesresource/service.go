@@ -13,14 +13,14 @@ import (
 	"sync"
 	"time"
 
-	agentv1 "github.com/togettoyou/zke/api/agent/v1"
-	"github.com/togettoyou/zke/pkg/server/agentconn"
-	"github.com/togettoyou/zke/pkg/shared/validation"
 	"golang.org/x/sync/semaphore"
 	corev1 "k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/fields"
 	"k8s.io/apimachinery/pkg/labels"
 	k8svalidation "k8s.io/apimachinery/pkg/util/validation"
+	agentv1 "yce/api/agent/v1"
+	"yce/pkg/server/agentconn"
+	"yce/pkg/shared/validation"
 )
 
 const (
@@ -47,7 +47,7 @@ var (
 	ErrClusterUnauthenticated = errors.New("Kubernetes API authentication failed")
 	ErrClusterAccessDenied    = errors.New("Kubernetes API access denied")
 	// The Agent's own refusals, which are not the Kubernetes API Server's. They
-	// are permanent boundaries of ZKE rather than gaps in what the Agent's
+	// are permanent boundaries of YCE rather than gaps in what the Agent's
 	// ServiceAccount was granted, so they are neither retried nor answered by
 	// widening a ClusterRole.
 	ErrResourceNotEnabled  = errors.New("Kubernetes resource is not enabled for the Agent")
@@ -59,7 +59,7 @@ var (
 	ErrUpstreamConflict    = errors.New("Kubernetes API resource conflict")
 	ErrUpstreamRejected    = errors.New("Kubernetes rejected the submitted resource")
 	ErrConfigMapImmutable  = errors.New("Kubernetes ConfigMap is immutable")
-	ErrManagedResource     = errors.New("cluster-scoped Kubernetes resource is managed by ZKE")
+	ErrManagedResource     = errors.New("cluster-scoped Kubernetes resource is managed by YCE")
 	ErrUpstreamFailure     = errors.New("Kubernetes API request failed")
 	ErrInvalidResponse     = errors.New("invalid Agent resource response")
 )
@@ -462,7 +462,7 @@ func responseErrorWithNotFound(
 	case agentv1.ResultCode_RESULT_CODE_FORBIDDEN:
 		// The Agent names its own refusals, and only its own: a 403 relayed from
 		// the Kubernetes API Server carries that API's reasons, none of which
-		// are these. Matching on the name keeps "ZKE will never do this" apart
+		// are these. Matching on the name keeps "YCE will never do this" apart
 		// from "this Agent has not been granted that yet", which are different
 		// answers to whoever is looking at the failure.
 		switch response.GetReason() {

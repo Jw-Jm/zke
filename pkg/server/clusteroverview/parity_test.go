@@ -9,9 +9,6 @@ import (
 	"testing"
 	"time"
 
-	agentv1 "github.com/togettoyou/zke/api/agent/v1"
-	"github.com/togettoyou/zke/pkg/agent/resourcecache"
-	"github.com/togettoyou/zke/pkg/server/kubernetesresource"
 	appsv1 "k8s.io/api/apps/v1"
 	batchv1 "k8s.io/api/batch/v1"
 	corev1 "k8s.io/api/core/v1"
@@ -22,6 +19,9 @@ import (
 	"k8s.io/apimachinery/pkg/runtime/schema"
 	"k8s.io/apimachinery/pkg/types"
 	dynamicfake "k8s.io/client-go/dynamic/fake"
+	agentv1 "yce/api/agent/v1"
+	"yce/pkg/agent/resourcecache"
+	"yce/pkg/server/kubernetesresource"
 )
 
 // listingRequester answers the Server's Resource Stream from a fixed set of

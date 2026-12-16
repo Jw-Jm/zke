@@ -7,10 +7,10 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
-	"github.com/togettoyou/zke/pkg/server/aimodel"
-	"github.com/togettoyou/zke/pkg/server/audit"
-	"github.com/togettoyou/zke/pkg/server/auditaction"
-	httpmiddleware "github.com/togettoyou/zke/pkg/server/httpapi/middleware"
+	"yce/pkg/server/aimodel"
+	"yce/pkg/server/audit"
+	"yce/pkg/server/auditaction"
+	httpmiddleware "yce/pkg/server/httpapi/middleware"
 )
 
 const maxAIModelSettingsRequestBytes = 16 * 1024
@@ -27,7 +27,7 @@ type aiModelSettingsHandler struct {
 // aiModelProbeMargin is what the request budget adds on top of the longest
 // model call an operator can configure, so the probe's own deadline is always
 // the one that fires. Without it the outer timeout would preempt the
-// classification and report ZKE's budget as the endpoint's failure.
+// classification and report YCE's budget as the endpoint's failure.
 const aiModelProbeMargin = 15 * time.Second
 
 // aiModelSettingsRequest is a whole-section save, with one exception.
@@ -103,7 +103,11 @@ func (handler *aiModelSettingsHandler) update(c *gin.Context) {
 		handler.auditAIModel(c, identity.User.ID, auditaction.AIModelSettingsUpdate, "failed")
 		return
 	}
-	handler.auditAIModel(c, identity.User.ID, auditaction.AIModelSettingsUpdate, "succeeded")
+	if !handler.auditAIModelRequired(c, identity.User.ID, auditaction.AIModelSettingsUpdate) {
+		writeError(c, http.StatusInternalServerError, "audit_unavailable",
+			"settings were saved but the audit trail is unavailable")
+		return
+	}
 	writeSuccess(c, http.StatusOK, aiModelSettingsResponse(settings))
 }
 
@@ -128,7 +132,11 @@ func (handler *aiModelSettingsHandler) setEnabled(c *gin.Context) {
 		handler.auditAIModel(c, identity.User.ID, auditaction.AIModelEnabledUpdate, "failed")
 		return
 	}
-	handler.auditAIModel(c, identity.User.ID, auditaction.AIModelEnabledUpdate, "succeeded")
+	if !handler.auditAIModelRequired(c, identity.User.ID, auditaction.AIModelEnabledUpdate) {
+		writeError(c, http.StatusInternalServerError, "audit_unavailable",
+			"settings were saved but the audit trail is unavailable")
+		return
+	}
 	writeSuccess(c, http.StatusOK, aiModelSettingsResponse(settings))
 }
 
@@ -195,6 +203,24 @@ func (handler *aiModelSettingsHandler) auditAIModel(c *gin.Context, userID, acti
 	})
 }
 
+// auditAIModelRequired is the failure-safe half of the platform audit policy:
+// the change has already been committed, but the response says so only after
+// the record of it exists. A retry then meets the revision guard rather than
+// applying the change twice.
+func (handler *aiModelSettingsHandler) auditAIModelRequired(
+	c *gin.Context,
+	userID string,
+	action string,
+) bool {
+	return handler.recordRequiredOperation(c, auditedOperation{
+		Scope:       auditScopeGlobal,
+		ActorUserID: userID,
+		Action:      action,
+		TargetType:  auditaction.TargetPlatformSettings,
+		Result:      "succeeded",
+	})
+}
+
 func aiModelSettingsResponse(settings aimodel.Settings) gin.H {
 	return gin.H{
 		"enabled":                 settings.Enabled,
@@ -202,6 +228,7 @@ func aiModelSettingsResponse(settings aimodel.Settings) gin.H {
 		"model":                   settings.Model,
 		"api_protocol":            settings.APIProtocol,
 		"api_key_configured":      settings.APIKeyConfigured,
+		"api_key_key_version":     settings.APIKeyKeyVersion,
 		"context_window_tokens":   settings.ContextWindowTokens,
 		"max_output_tokens":       settings.MaxOutputTokens,
 		"request_timeout_seconds": int64(settings.RequestTimeout / time.Second),

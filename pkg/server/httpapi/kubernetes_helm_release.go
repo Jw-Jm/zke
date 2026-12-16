@@ -9,10 +9,10 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
-	"github.com/togettoyou/zke/pkg/server/audit"
-	"github.com/togettoyou/zke/pkg/server/auditaction"
-	httpmiddleware "github.com/togettoyou/zke/pkg/server/httpapi/middleware"
-	"github.com/togettoyou/zke/pkg/server/kubernetesresource"
+	"yce/pkg/server/audit"
+	"yce/pkg/server/auditaction"
+	httpmiddleware "yce/pkg/server/httpapi/middleware"
+	"yce/pkg/server/kubernetesresource"
 )
 
 // Helm releases, read-only.
@@ -230,7 +230,7 @@ func (handler *kubernetesHelmReleaseHandler) respondHelmReleaseError(
 				kubernetesresource.ErrHelmReleaseUnreadable,
 				http.StatusBadGateway,
 				"helm_release_unreadable",
-				"Helm release payload is not in a format ZKE can decode",
+				"Helm release payload is not in a format YCE can decode",
 			},
 			{
 				kubernetesresource.ErrHelmReleaseInventoryTruncated,

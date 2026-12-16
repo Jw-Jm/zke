@@ -9,12 +9,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/togettoyou/zke/pkg/server/agentinstall"
-	"github.com/togettoyou/zke/pkg/server/audit"
-	"github.com/togettoyou/zke/pkg/server/auth"
-	"github.com/togettoyou/zke/pkg/server/enrollment"
-	"github.com/togettoyou/zke/pkg/server/rbac"
-	"github.com/togettoyou/zke/pkg/server/store"
+	"yce/pkg/server/agentinstall"
+	"yce/pkg/server/audit"
+	"yce/pkg/server/auth"
+	"yce/pkg/server/enrollment"
+	"yce/pkg/server/rbac"
+	"yce/pkg/server/store"
 )
 
 type staticEnrollmentConfigurationResolver struct{}
@@ -22,9 +22,9 @@ type staticEnrollmentConfigurationResolver struct{}
 func (staticEnrollmentConfigurationResolver) ResolveEnrollmentSnapshot(_ context.Context, _ string, agentNamespace string) (store.EnrollmentConfigurationSnapshot, error) {
 	return store.EnrollmentConfigurationSnapshot{
 		EndpointProfileID: "00000000-0000-0000-0000-000000000010", EndpointProfileRevision: 1,
-		RegistrationURL: "https://zke.example.com", QUICAddress: "zke.example.com:8443",
+		RegistrationURL: "https://yce.example.com", QUICAddress: "yce.example.com:8443",
 		AgentWorkload: store.WorkloadSettings{
-			Image: "registry.example.com/zke-agent:test", ImagePullPolicy: "IfNotPresent",
+			Image: "registry.example.com/yce-agent:test", ImagePullPolicy: "IfNotPresent",
 		},
 		AgentNamespace: agentNamespace,
 	}, nil
@@ -367,8 +367,8 @@ WHERE action = 'cluster.enrollment.create'
 	}
 	for _, required := range []string{
 		"kind: Deployment",
-		"name: zke-agent-enrollment",
-		"server_address: zke.example.com:8443",
+		"name: yce-agent-enrollment",
+		"server_address: yce.example.com:8443",
 	} {
 		if !strings.Contains(manifestResponse.Body.String(), required) {
 			t.Errorf("manifest is missing %q", required)

@@ -109,9 +109,9 @@ function resourceQuery(target: ResourceIdentity) {
 function readIdentity(response: Response, yaml: string): ResourceYaml {
   return {
     yaml,
-    uid: response.headers.get("X-ZKE-Resource-UID") ?? "",
-    resourceVersion: response.headers.get("X-ZKE-Resource-Version") ?? "",
-    dryRun: response.headers.get("X-ZKE-Dry-Run") === "true",
+    uid: response.headers.get("X-YCE-Resource-UID") ?? "",
+    resourceVersion: response.headers.get("X-YCE-Resource-Version") ?? "",
+    dryRun: response.headers.get("X-YCE-Dry-Run") === "true",
   };
 }
 

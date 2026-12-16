@@ -4,7 +4,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/togettoyou/zke/pkg/server/kubernetesresource"
+	"yce/pkg/server/kubernetesresource"
 )
 
 func TestDescribeResourceQuotaReportsQuantityAwareExhaustion(t *testing.T) {

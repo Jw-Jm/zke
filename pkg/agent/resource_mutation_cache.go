@@ -7,8 +7,8 @@ import (
 	"sync"
 	"time"
 
-	agentv1 "github.com/togettoyou/zke/api/agent/v1"
 	"google.golang.org/protobuf/proto"
+	agentv1 "yce/api/agent/v1"
 )
 
 const (

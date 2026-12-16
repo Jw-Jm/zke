@@ -5,10 +5,10 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/togettoyou/zke/pkg/server/kubernetesresource"
 	discoveryv1 "k8s.io/api/discovery/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/runtime"
+	"yce/pkg/server/kubernetesresource"
 )
 
 func testServiceDetail() kubernetesresource.NetworkingResourceDetail {

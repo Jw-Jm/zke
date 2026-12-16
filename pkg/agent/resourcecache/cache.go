@@ -311,7 +311,7 @@ func (instance *Cache) follow(ctx context.Context, target *store, slots chan str
 		&unstructured.Unstructured{},
 		target,
 		cache.ReflectorOptions{
-			Name: "zke-resource-cache/" + target.kind.gvr.String(),
+			Name: "yce-resource-cache/" + target.kind.gvr.String(),
 			// No periodic resync. A full relist on a timer is precisely the
 			// repeated Cluster-wide read this cache exists to remove; the watch
 			// keeps the contents current between the necessary relists.

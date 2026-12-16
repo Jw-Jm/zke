@@ -18,7 +18,7 @@ import (
 	"time"
 
 	"github.com/quic-go/quic-go"
-	agentv1 "github.com/togettoyou/zke/api/agent/v1"
+	agentv1 "yce/api/agent/v1"
 )
 
 func TestRealQUICStreamFailuresAreIsolated(t *testing.T) {
@@ -183,7 +183,7 @@ func TestRealQUICStreamFailuresAreIsolated(t *testing.T) {
 		t.Fatalf("unexpected valid response: %+v", response)
 	}
 
-	requestBody := bytes.Repeat([]byte("zke-resource-body"), 32)
+	requestBody := bytes.Repeat([]byte("yce-resource-body"), 32)
 	var responseBody bytes.Buffer
 	response, err = DoResource(
 		context.Background(),
@@ -357,7 +357,7 @@ func (reserver *refusingBodyReserver) ReserveResourceBody(size uint64) error {
 func TestRealQUICResourceBodyReservationRefusalIsolatesOneStream(t *testing.T) {
 	client, server, stop := openStreamTestConnection(t)
 	defer stop()
-	body := []byte("zke-resource-response-body")
+	body := []byte("yce-resource-response-body")
 	streamServer, err := NewStreamServer(StreamServerConfig{
 		HeaderTimeout: 200 * time.Millisecond,
 		MaxTimeout:    2 * time.Second,
@@ -459,7 +459,7 @@ func openStreamTestConnection(
 		&tls.Config{
 			MinVersion:   tls.VersionTLS13,
 			Certificates: []tls.Certificate{certificate},
-			NextProtos:   []string{"zke-stream-test"},
+			NextProtos:   []string{"yce-stream-test"},
 		},
 		&quic.Config{
 			MaxIncomingStreams:    16,
@@ -490,7 +490,7 @@ func openStreamTestConnection(
 			MinVersion: tls.VersionTLS13,
 			ServerName: "127.0.0.1",
 			RootCAs:    roots,
-			NextProtos: []string{"zke-stream-test"},
+			NextProtos: []string{"yce-stream-test"},
 		},
 		&quic.Config{
 			MaxIncomingStreams:    16,

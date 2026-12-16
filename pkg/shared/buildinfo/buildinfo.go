@@ -1,5 +1,5 @@
-// Package buildinfo reports the version stamped into a ZKE binary at link
-// time. Both zke-server and zke-agent read their version from here so that the
+// Package buildinfo reports the version stamped into a YCE binary at link
+// time. Both yce-server and yce-agent read their version from here so that the
 // two never disagree about what a version string is allowed to look like.
 package buildinfo
 
@@ -9,7 +9,7 @@ import (
 )
 
 // DevelopmentVersion is reported when no version was stamped in and the module
-// build information carries none either — a plain `go run ./cmd/zke-agent`.
+// build information carries none either — a plain `go run ./cmd/yce-agent`.
 // It is a value, not an empty string, so that logs and the Console always have
 // something to show.
 const DevelopmentVersion = "development"
@@ -22,7 +22,7 @@ const MaxVersionLength = 128
 
 // version is set at link time and must stay a variable rather than a constant:
 //
-//	go build -ldflags "-X github.com/togettoyou/zke/pkg/shared/buildinfo.version=$(git describe --tags --always --dirty)" ./cmd/zke-server
+//	go build -ldflags "-X yce/pkg/shared/buildinfo.version=$(git describe --tags --always --dirty)" ./cmd/yce-server
 //
 // `git describe` prints the tag when the build sits exactly on one and falls
 // back to the abbreviated commit otherwise, which is why a tagged release and
@@ -38,7 +38,7 @@ func Version() string {
 	if stamped := normalize(version); stamped != "" {
 		return stamped
 	}
-	// `go install github.com/togettoyou/zke/cmd/zke-agent@v0.1.0` stamps no
+	// `go install yce/cmd/yce-agent@v0.1.0` stamps no
 	// ldflags but does record the module version, so prefer that over calling
 	// such a build "development".
 	if buildInfo, ok := debug.ReadBuildInfo(); ok {

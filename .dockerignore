@@ -7,3 +7,7 @@ coverage.*
 web/console/node_modules
 web/console/dist
 *.log
+
+# Development TLS material: private keys and the CA signing key must never
+# enter a build context. The stack mounts the public/service directories only.
+deploy/docker/tls

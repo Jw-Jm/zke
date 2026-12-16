@@ -7,7 +7,7 @@ import (
 	"testing"
 
 	"github.com/quic-go/quic-go"
-	"github.com/togettoyou/zke/pkg/shared/agentprotocol"
+	"yce/pkg/shared/agentprotocol"
 )
 
 func TestPermanentAgentConnectionError(t *testing.T) {

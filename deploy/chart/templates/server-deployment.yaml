@@ -1,30 +1,41 @@
+{{- $modelEgress := include "yce.modelEgressConfig" . | fromJson -}}
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: {{ include "zke.server.fullname" . }}
+  name: {{ include "yce.server.fullname" . }}
   labels:
-    {{- include "zke.labels" . | nindent 4 }}
-    {{- include "zke.server.selectorLabels" . | nindent 4 }}
+    {{- include "yce.labels" . | nindent 4 }}
+    {{- include "yce.server.selectorLabels" . | nindent 4 }}
 spec:
   replicas: {{ .Values.server.replicaCount }}
   strategy:
     type: Recreate
   selector:
     matchLabels:
-      {{- include "zke.server.selectorLabels" . | nindent 6 }}
+      {{- include "yce.server.selectorLabels" . | nindent 6 }}
   template:
     metadata:
       annotations:
         checksum/config: {{ include (print $.Template.BasePath "/server-configmap.yaml") . | sha256sum }}
+        {{- if $modelEgress.enabled }}
+        checksum/model-egress: {{ include "yce.modelEgressConfig" . | sha256sum }}
+        {{- end }}
         {{- with .Values.server.podAnnotations }}
         {{- toYaml . | nindent 8 }}
         {{- end }}
       labels:
-        {{- include "zke.server.selectorLabels" . | nindent 8 }}
+        {{- include "yce.server.selectorLabels" . | nindent 8 }}
         {{- with .Values.server.podLabels }}
         {{- toYaml . | nindent 8 }}
         {{- end }}
     spec:
+      {{- $tlsSecret := required "server.tls.existingSecret is required; the Server does not serve plaintext HTTP" .Values.server.tls.existingSecret }}
+      {{- if and .Values.database.url (not (contains "sslmode=verify-full" .Values.database.url)) }}
+      {{- fail "database.url must include sslmode=verify-full; plaintext and unverified database connections are not supported" }}
+      {{- end }}
+      {{- if and .Values.server.podAccessExternalURL (not (hasPrefix "https://" .Values.server.podAccessExternalURL)) }}
+      {{- fail "server.podAccessExternalURL must use https://" }}
+      {{- end }}
       {{- with .Values.imagePullSecrets }}
       imagePullSecrets:
         {{- toYaml . | nindent 8 }}
@@ -32,9 +43,15 @@ spec:
       securityContext:
         seccompProfile:
           type: RuntimeDefault
+      {{- if $modelEgress.enabled }}
+      serviceAccountName: {{ include "yce.modelEgress.serviceAccountName" . }}
+      {{- end }}
+      # The business container never receives a Kubernetes token. Only the
+      # dedicated model egress synchronizer mounts a projected token below.
+      automountServiceAccountToken: false
       containers:
-        - name: zke-server
-          image: "{{ required "server.image.repository is required; set it to the Server image your deployment publishes" .Values.server.image.repository }}:{{ include "zke.server.imageTag" . }}"
+        - name: yce-server
+          image: "{{ required "server.image.repository is required; set it to the Server image your deployment publishes" .Values.server.image.repository }}:{{ include "yce.server.imageTag" . }}"
           imagePullPolicy: {{ .Values.server.image.pullPolicy }}
           workingDir: /
           ports:
@@ -48,33 +65,46 @@ spec:
               containerPort: 8443
               protocol: UDP
           env:
-            - name: ZKE_DATABASE_PASSWORD
+            {{- if .Values.database.existingSecret }}
+            - name: YCE_DATABASE_URL
               valueFrom:
                 secretKeyRef:
-                  name: {{ include "zke.postgresql.fullname" . }}
-                  key: password
-            - name: ZKE_DATABASE_URL
-              value: "postgres://{{ .Values.postgresql.auth.username }}:$(ZKE_DATABASE_PASSWORD)@{{ include "zke.postgresql.fullname" . }}:5432/{{ .Values.postgresql.auth.database }}?sslmode=disable"
+                  name: {{ .Values.database.existingSecret }}
+                  key: {{ .Values.database.existingSecretKey }}
+            {{- else }}
+            - name: YCE_DATABASE_URL
+              value: {{ required "database.url or database.existingSecret is required; point it at IvorySQL (development/test) or HighGo Database V9.0 (pre-production/production)" .Values.database.url | quote }}
+            {{- end }}
             {{- with .Values.server.podAccessExternalURL }}
-            - name: ZKE_POD_ACCESS_EXTERNAL_URL
+            - name: YCE_POD_ACCESS_EXTERNAL_URL
               value: {{ . | quote }}
             {{- end }}
-            - name: ZKE_WORKLOAD_IMAGES_AGENT
+            - name: YCE_WORKLOAD_IMAGES_AGENT
               value: {{ required "server.workloadImages.agent is required; set it to the Agent and Cluster Terminal image your deployment publishes" .Values.server.workloadImages.agent | quote }}
-            - name: ZKE_OBSERVABILITY_METRICS_ENABLED
+            - name: YCE_OBSERVABILITY_METRICS_ENABLED
               value: {{ .Values.server.metrics.enabled | quote }}
             {{- if .Values.server.metrics.enabled }}
             # Always written: with metrics on the Server must be pointed
             # somewhere real, not at the image's loopback default.
-            - name: ZKE_OBSERVABILITY_METRICS_STORAGE_WRITE_URL
-              value: {{ include "zke.metrics.writeURL" . | quote }}
-            - name: ZKE_OBSERVABILITY_METRICS_STORAGE_QUERY_URL
-              value: {{ include "zke.metrics.queryURL" . | quote }}
+            - name: YCE_OBSERVABILITY_METRICS_STORAGE_WRITE_URL
+              value: {{ include "yce.metrics.writeURL" . | quote }}
+            - name: YCE_OBSERVABILITY_METRICS_STORAGE_QUERY_URL
+              value: {{ include "yce.metrics.queryURL" . | quote }}
             {{- end }}
+          startupProbe:
+            httpGet:
+              path: /healthz
+              port: http
+              scheme: HTTPS
+            initialDelaySeconds: 5
+            periodSeconds: 5
+            timeoutSeconds: 3
+            failureThreshold: 60
           readinessProbe:
             httpGet:
               path: /readyz
               port: http
+              scheme: HTTPS
             initialDelaySeconds: 5
             periodSeconds: 5
             timeoutSeconds: 3
@@ -83,6 +113,7 @@ spec:
             httpGet:
               path: /healthz
               port: http
+              scheme: HTTPS
             initialDelaySeconds: 30
             periodSeconds: 10
             timeoutSeconds: 5
@@ -98,24 +129,100 @@ spec:
             - name: data
               mountPath: /data
             - name: config
-              mountPath: /etc/zke/zke-server.yaml
-              subPath: zke-server.yaml
+              mountPath: /etc/yce/yce-server.yaml
+              subPath: yce-server.yaml
+              readOnly: true
+            - name: tls
+              mountPath: /data/tls
               readOnly: true
             - name: tmp
               mountPath: /tmp
+            {{- if $modelEgress.enabled }}
+            - name: model-egress-target
+              mountPath: /var/run/yce/model-egress
+            {{- end }}
+        {{- if $modelEgress.enabled }}
+        - name: yce-model-egress-sync
+          image: "{{ required "server.image.repository is required; set it to the Server image your deployment publishes" .Values.server.image.repository }}:{{ include "yce.server.imageTag" . }}"
+          imagePullPolicy: {{ .Values.server.image.pullPolicy }}
+          workingDir: /
+          command:
+            - /usr/local/bin/yce-egress-sync
+          env:
+            - name: YCE_EGRESS_POLICY_NAME
+              value: {{ include "yce.modelEgress.policyName" . | quote }}
+            - name: YCE_EGRESS_POLICY_NAMESPACE
+              value: {{ .Release.Namespace | quote }}
+            - name: YCE_EGRESS_POLICY_RELEASE
+              value: {{ .Release.Name | quote }}
+            - name: YCE_EGRESS_APPROVED_HOSTS
+              value: {{ $modelEgress.allowedHostsCSV | quote }}
+            - name: YCE_EGRESS_ALLOWED_PORTS
+              value: {{ $modelEgress.allowedPortsCSV | quote }}
+            - name: YCE_EGRESS_ALLOWED_PRIVATE_CIDRS
+              value: {{ $modelEgress.allowedPrivateCIDRsCSV | quote }}
+            - name: YCE_EGRESS_TARGET_FILE
+              value: {{ include "yce.modelEgress.targetFile" . | quote }}
+            - name: YCE_EGRESS_RESOLVE_INTERVAL
+              value: {{ $modelEgress.resolveInterval | quote }}
+            - name: YCE_EGRESS_RESOLVE_TIMEOUT
+              value: {{ $modelEgress.resolveTimeout | quote }}
+            - name: YCE_EGRESS_MAX_STALE
+              value: {{ $modelEgress.maxStale | quote }}
+            - name: YCE_EGRESS_MAX_ADDRESSES
+              value: {{ printf "%v" (int $modelEgress.maxAddresses) | quote }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              cpu: 100m
+              memory: 128Mi
+          volumeMounts:
+            - name: model-egress-target
+              mountPath: /var/run/yce/model-egress
+            - name: model-egress-token
+              mountPath: /var/run/secrets/kubernetes.io/serviceaccount
+              readOnly: true
+        {{- end }}
       volumes:
         - name: data
           {{- if .Values.server.persistence.enabled }}
           persistentVolumeClaim:
-            claimName: {{ include "zke.server.fullname" . }}-data
+            claimName: {{ include "yce.server.fullname" . }}-data
           {{- else }}
           emptyDir: {}
           {{- end }}
         - name: config
           configMap:
-            name: {{ include "zke.server.configName" . }}
+            name: {{ include "yce.server.configName" . }}
+        - name: tls
+          secret:
+            secretName: {{ $tlsSecret }}
+            defaultMode: 0400
         - name: tmp
           emptyDir: {}
+        {{- if $modelEgress.enabled }}
+        - name: model-egress-target
+          emptyDir: {}
+        - name: model-egress-token
+          projected:
+            defaultMode: 0400
+            sources:
+              - serviceAccountToken:
+                  path: token
+                  expirationSeconds: 3600
+              - configMap:
+                  name: kube-root-ca.crt
+                  items:
+                    - key: ca.crt
+                      path: ca.crt
+        {{- end }}
       {{- with .Values.server.nodeSelector }}
       nodeSelector:
         {{- toYaml . | nindent 8 }}

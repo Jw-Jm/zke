@@ -8,9 +8,9 @@ import (
 
 	k8svalidation "k8s.io/apimachinery/pkg/util/validation"
 
-	"github.com/togettoyou/zke/pkg/server/store"
-	"github.com/togettoyou/zke/pkg/shared/pagination"
-	"github.com/togettoyou/zke/pkg/shared/validation"
+	"yce/pkg/server/store"
+	"yce/pkg/shared/pagination"
+	"yce/pkg/shared/validation"
 )
 
 const maxClusterNameBytes = 253

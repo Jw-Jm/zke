@@ -11,12 +11,13 @@ import (
 	"net/url"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/golang/snappy"
-	agentv1 "github.com/togettoyou/zke/api/agent/v1"
-	"github.com/togettoyou/zke/pkg/server/agentconn"
-	"github.com/togettoyou/zke/pkg/shared/agentprotocol"
+	agentv1 "yce/api/agent/v1"
+	"yce/pkg/server/agentconn"
+	"yce/pkg/shared/agentprotocol"
 )
 
 const (
@@ -51,9 +52,15 @@ type Config struct {
 	ClusterLimits ClusterLimits
 	HTTPClient    *http.Client
 	Now           func() time.Time
+	// StaleMarkerGrace bounds how long a Prometheus staleness marker is held
+	// while waiting for a replacement sample after a scrape-config reload.
+	StaleMarkerGrace       time.Duration
+	MaxDeferredStaleSeries int
+	MaxDeferredStaleBytes  int
+	MaxRecentSeries        int
 }
 
-// Gateway is the only place a Cluster's samples enter ZKE storage. It owns the
+// Gateway is the only place a Cluster's samples enter YCE storage. It owns the
 // scope rewrite, so every path into storage goes through the same enforcement.
 type Gateway struct {
 	writeURL             string
@@ -64,6 +71,8 @@ type Gateway struct {
 	client               *http.Client
 	logger               *slog.Logger
 	now                  func() time.Time
+	locks                [64]sync.Mutex
+	stale                *staleTracker
 }
 
 func New(config Config, logger *slog.Logger) (*Gateway, error) {
@@ -113,7 +122,7 @@ func New(config Config, logger *slog.Logger) (*Gateway, error) {
 	if now == nil {
 		now = func() time.Time { return time.Now().UTC() }
 	}
-	return &Gateway{
+	gateway := &Gateway{
 		writeURL:             parsed.String(),
 		writeTimeout:         config.WriteTimeout,
 		maxDecompressedBytes: config.MaxDecompressedBytes,
@@ -122,7 +131,33 @@ func New(config Config, logger *slog.Logger) (*Gateway, error) {
 		client:               client,
 		logger:               logger,
 		now:                  now,
-	}, nil
+		stale: newStaleTracker(
+			config.StaleMarkerGrace,
+			config.MaxDeferredStaleSeries,
+			config.MaxDeferredStaleBytes,
+			config.MaxRecentSeries,
+		),
+	}
+	go gateway.stale.run(gateway)
+	return gateway, nil
+}
+
+// Close flushes buffered staleness markers best-effort and stops the
+// background flusher. It is safe to call more than once.
+func (gateway *Gateway) Close() {
+	if gateway == nil || gateway.stale == nil {
+		return
+	}
+	gateway.stale.close(gateway)
+}
+
+func (gateway *Gateway) clusterLock(clusterID string) *sync.Mutex {
+	var hash uint32 = 2166136261
+	for index := range len(clusterID) {
+		hash ^= uint32(clusterID[index])
+		hash *= 16777619
+	}
+	return &gateway.locks[int(hash%uint32(len(gateway.locks)))]
 }
 
 // ClusterState reports what the ingest budget knows about one Cluster. The
@@ -158,6 +193,9 @@ func (gateway *Gateway) IngestMetrics(
 		gateway.limits,
 		gateway.now(),
 	)
+	if err == nil {
+		err = gateway.validateStaleMarkers(stats.staleSeries)
+	}
 	if err != nil {
 		// The reason is safe to return; the message is written by this package
 		// and never quotes label values or sample data.
@@ -196,38 +234,68 @@ func (gateway *Gateway) IngestMetrics(
 			uint64(retry.Milliseconds()),
 		)
 	}
-	if err := gateway.forward(ctx, snappy.Encode(nil, rewritten)); err != nil {
-		var rejection *backendRejection
-		if errors.As(err, &rejection) {
-			return rejection.result()
+	lock := gateway.clusterLock(scope.ClusterID)
+	lock.Lock()
+	defer lock.Unlock()
+
+	if len(rewritten) > 0 {
+		if err := gateway.forward(ctx, snappy.Encode(nil, rewritten)); err != nil {
+			var rejection *backendRejection
+			if !errors.As(err, &rejection) &&
+				!errors.Is(err, context.Canceled) &&
+				!errors.Is(err, context.DeadlineExceeded) {
+				gateway.logger.Warn(
+					"metrics storage write failed",
+					slog.String("cluster_id", scope.ClusterID),
+					slog.String("error", err.Error()),
+				)
+			}
+			return forwardFailureResult(err)
 		}
-		if errors.Is(err, context.Canceled) {
-			return result(
-				agentv1.ResultCode_RESULT_CODE_CANCELED,
-				"Canceled",
-				"metrics write was canceled",
-				0,
-			)
+	}
+	gateway.stale.observeSamples(stats.normalSeries)
+
+	if len(stats.staleSeries) > 0 {
+		normalByKey := make(map[[32]byte][]int64, len(stats.normalSeries))
+		for _, normal := range stats.normalSeries {
+			normalByKey[normal.key] = append(normalByKey[normal.key], normal.timestampsMS...)
 		}
-		if errors.Is(err, context.DeadlineExceeded) {
-			return result(
-				agentv1.ResultCode_RESULT_CODE_TIMEOUT,
-				"Timeout",
-				"metrics storage did not answer in time",
-				0,
-			)
+		windowMS := gateway.stale.replacementWindowMS()
+		coverageByKey := make(map[[32]byte][]timestampInterval, len(normalByKey))
+		for key, timestampsMS := range normalByKey {
+			coverageByKey[key] = coverageIntervals(timestampsMS, windowMS)
 		}
-		gateway.logger.Warn(
-			"metrics storage write failed",
-			slog.String("cluster_id", scope.ClusterID),
-			slog.String("error", err.Error()),
-		)
-		return result(
-			agentv1.ResultCode_RESULT_CODE_UNAVAILABLE,
-			"StorageUnavailable",
-			"metrics storage is unavailable",
-			uint64(DefaultRetryAfter.Milliseconds()),
-		)
+		var overflow []*pendingStale
+		for _, deferred := range stats.staleSeries {
+			if intervalContains(coverageByKey[deferred.key], deferred.timestampMS) {
+				continue
+			}
+			entry := &pendingStale{
+				eventKey: staleEventKey{
+					seriesKey:   deferred.key,
+					timestampMS: deferred.timestampMS,
+				},
+				stale:     deferred,
+				clusterID: scope.ClusterID,
+			}
+			if gateway.stale.enqueue(entry) == staleOverflow {
+				overflow = append(overflow, entry)
+			}
+		}
+		if len(overflow) > 0 {
+			stored, err := gateway.flushStaleEntriesLocked(ctx, overflow)
+			if err != nil {
+				gateway.logger.Warn(
+					"overflow deferred stale markers were not stored",
+					slog.String("tenant_id", scope.TenantID),
+					slog.String("project_id", scope.ProjectID),
+					slog.String("cluster_id", scope.ClusterID),
+					slog.Int("series", len(overflow)-stored),
+					slog.String("error", err.Error()),
+				)
+				return forwardFailureResult(err)
+			}
+		}
 	}
 	gateway.logger.Debug(
 		"metrics batch accepted",
@@ -240,6 +308,28 @@ func (gateway *Gateway) IngestMetrics(
 	return agentprotocol.MetricsIngestResult{
 		Result: agentv1.ResultCode_RESULT_CODE_OK,
 	}
+}
+
+// validateStaleMarkers rejects the whole batch before any quota, forward or
+// staging side effect when one rewritten marker cannot fit a flush batch.
+func (gateway *Gateway) validateStaleMarkers(staleSeries []deferredStale) error {
+	if len(staleSeries) == 0 {
+		return nil
+	}
+	maxBytes := gateway.maxDecompressedBytes
+	if maxBytes <= 0 {
+		maxBytes = DefaultMaxDecompressedBytes
+	}
+	for _, stale := range staleSeries {
+		if staleMarkerWireSize(stale.encoding.bodySize(stale.sample)) > maxBytes {
+			return fmt.Errorf(
+				"%w: deferred stale marker exceeds %d bytes",
+				ErrPayloadTooLarge,
+				maxBytes,
+			)
+		}
+	}
+	return nil
 }
 
 func (gateway *Gateway) decompress(compressed []byte) ([]byte, error) {
@@ -359,6 +449,38 @@ func throttleResultReason(reason string) string {
 		return "ClusterCardinalityExceeded"
 	}
 	return "ClusterSampleRateExceeded"
+}
+
+func forwardFailureResult(err error) agentprotocol.MetricsIngestResult {
+	var rejection *backendRejection
+	if errors.As(err, &rejection) {
+		return rejection.result()
+	}
+	if errors.Is(err, ErrPayloadTooLarge) {
+		return failure(err)
+	}
+	if errors.Is(err, context.Canceled) {
+		return result(
+			agentv1.ResultCode_RESULT_CODE_CANCELED,
+			"Canceled",
+			"metrics write was canceled",
+			0,
+		)
+	}
+	if errors.Is(err, context.DeadlineExceeded) {
+		return result(
+			agentv1.ResultCode_RESULT_CODE_TIMEOUT,
+			"Timeout",
+			"metrics storage did not answer in time",
+			0,
+		)
+	}
+	return result(
+		agentv1.ResultCode_RESULT_CODE_UNAVAILABLE,
+		"StorageUnavailable",
+		"metrics storage is unavailable",
+		uint64(DefaultRetryAfter.Milliseconds()),
+	)
 }
 
 func failure(err error) agentprotocol.MetricsIngestResult {

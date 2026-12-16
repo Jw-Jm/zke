@@ -10,9 +10,9 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
-	apiresponse "github.com/togettoyou/zke/pkg/server/httpapi/response"
-	"github.com/togettoyou/zke/pkg/shared/identifier"
-	"github.com/togettoyou/zke/pkg/shared/requestctx"
+	apiresponse "yce/pkg/server/httpapi/response"
+	"yce/pkg/shared/identifier"
+	"yce/pkg/shared/requestctx"
 )
 
 const requestIDKey = "request_id"

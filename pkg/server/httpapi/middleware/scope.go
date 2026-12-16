@@ -2,7 +2,7 @@ package middleware
 
 import (
 	"github.com/gin-gonic/gin"
-	"github.com/togettoyou/zke/pkg/server/rbac"
+	"yce/pkg/server/rbac"
 )
 
 const resolvedScopeKey = "authorized_resource_scope"

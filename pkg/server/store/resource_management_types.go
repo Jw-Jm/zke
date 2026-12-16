@@ -5,7 +5,7 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
-	"github.com/togettoyou/zke/pkg/shared/pagination"
+	"yce/pkg/shared/pagination"
 )
 
 var (

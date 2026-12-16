@@ -1,75 +1,116 @@
-name: zke
+name: yce
 
 services:
-  postgres:
-    image: postgres:17-alpine
+  # Development and test database. Production and pre-production use HighGo
+  # Database V9.0 outside this file.
+  database:
+    image: ivorysql/ivorysql:5.6-bookworm
     restart: unless-stopped
+    command:
+      - postgres
+      - -c
+      - listen_addresses=*
+      - -c
+      - ssl=on
+      - -c
+      - ssl_cert_file=/run/yce-tls/database.crt
+      - -c
+      - ssl_key_file=/run/yce-tls/database.key
+      - -c
+      - ssl_ca_file=/run/yce-tls/database-ca.crt
+      - -c
+      - hba_file=/run/yce-tls/pg_hba.conf
     environment:
-      POSTGRES_DB: zke
-      POSTGRES_USER: zke
-      POSTGRES_PASSWORD: ${ZKE_POSTGRES_PASSWORD:?Set ZKE_POSTGRES_PASSWORD in deploy/docker/.env}
+      IVORYSQL_DB: yce
+      IVORYSQL_USER: yce
+      IVORYSQL_PASSWORD: ${YCE_DATABASE_PASSWORD:?Set YCE_DATABASE_PASSWORD in deploy/docker/.env}
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U zke -d zke"]
+      test:
+        ["CMD-SHELL", "PGSSLMODE=verify-full PGSSLROOTCERT=/run/yce-tls/database-ca.crt pg_isready -U yce -d yce"]
       interval: 5s
       timeout: 3s
       retries: 20
       start_period: 10s
     ports:
-      - "127.0.0.1:${ZKE_POSTGRES_PORT:-5432}:5432"
+      - "127.0.0.1:${YCE_DATABASE_PORT:-5432}:5432"
     volumes:
-      - zke-postgresql-data:/var/lib/postgresql/data
+      - yce-database-data:/var/local/ivorysql/ivorysql-5/data
+      # Only the database listener material. The CA signing key lives outside
+      # this directory and is never mounted into any container.
+      - ./tls/database:/run/yce-tls:ro
     networks:
-      - backend
+      - data
 
   # Metrics storage, part of the stack so that `docker compose up` produces a
   # deployment where 监控 works rather than one whose every write fails.
   # Not published to the host: it has no authentication of its own.
   victoriametrics:
-    image: ${ZKE_METRICS_IMAGE:-victoriametrics/victoria-metrics:v1.149.0}
+    image: ${YCE_METRICS_IMAGE:-victoriametrics/victoria-metrics:v1.149.0}
     restart: unless-stopped
     command:
       - -storageDataPath=/victoria-metrics-data
-      - -retentionPeriod=${ZKE_METRICS_RETENTION_PERIOD:-1}
+      - -retentionPeriod=${YCE_METRICS_RETENTION_PERIOD:-1}
+      - -tls
+      - -tlsCertFile=/run/yce-tls/metrics.crt
+      - -tlsKeyFile=/run/yce-tls/metrics.key
     healthcheck:
-      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8428/health >/dev/null || exit 1"]
+      test:
+        ["CMD-SHELL", "wget --no-check-certificate -qO- https://127.0.0.1:8428/health >/dev/null || exit 1"]
       interval: 5s
       timeout: 3s
       retries: 20
       start_period: 10s
     volumes:
-      - zke-metrics-data:/victoria-metrics-data
+      - yce-metrics-data:/victoria-metrics-data
+      - ./tls/metrics:/run/yce-tls:ro
     networks:
-      - backend
+      - data
 
   server:
-    image: ${ZKE_SERVER_IMAGE:?Set ZKE_SERVER_IMAGE in deploy/docker/.env to the Server image your deployment publishes}
+    image: ${YCE_SERVER_IMAGE:?Set YCE_SERVER_IMAGE in deploy/docker/.env to the Server image your deployment publishes}
     restart: unless-stopped
     depends_on:
-      postgres:
+      database:
         condition: service_healthy
       victoriametrics:
         condition: service_healthy
     environment:
-      ZKE_DATABASE_URL: postgres://zke:${ZKE_POSTGRES_PASSWORD:?Set ZKE_POSTGRES_PASSWORD in deploy/docker/.env}@postgres:5432/zke?sslmode=disable
-      ZKE_POD_ACCESS_EXTERNAL_URL: ${ZKE_POD_ACCESS_EXTERNAL_URL:-http://127.0.0.1:8081}
-      ZKE_AGENT_INSTALL_PUBLIC_HTTP_URL: ${ZKE_AGENT_INSTALL_PUBLIC_HTTP_URL:-}
-      ZKE_AGENT_INSTALL_PUBLIC_QUIC_ADDRESS: ${ZKE_AGENT_INSTALL_PUBLIC_QUIC_ADDRESS:-}
+      YCE_DATABASE_URL: postgres://yce:${YCE_DATABASE_PASSWORD:?Set YCE_DATABASE_PASSWORD in deploy/docker/.env}@database:5432/yce?sslmode=verify-full&sslrootcert=/data/tls/database-ca.crt
+      # The master key that seals model credentials and CA private keys. It is
+      # created 0600 inside the data volume on first start; point this at a
+      # separately backed-up path when the deployment manages keys itself.
+      YCE_DATA_MASTER_KEY_FILE: ${YCE_DATA_MASTER_KEY_FILE:-/data/secrets/master.key}
+      YCE_POD_ACCESS_EXTERNAL_URL: ${YCE_POD_ACCESS_EXTERNAL_URL:-https://127.0.0.1:8081}
+      YCE_AGENT_INSTALL_PUBLIC_HTTP_URL: ${YCE_AGENT_INSTALL_PUBLIC_HTTP_URL:-}
+      YCE_AGENT_INSTALL_PUBLIC_QUIC_ADDRESS: ${YCE_AGENT_INSTALL_PUBLIC_QUIC_ADDRESS:-}
+      # The Agent must verify the HTTPS enrollment endpoint before it has an
+      # identity of its own, so the development CA is preloaded instead of
+      # trusting whatever the first download presented.
+      YCE_AGENT_INSTALL_REGISTRATION_CA_CERTIFICATE_FILE: /data/tls/http-ca.crt
       # The image the Server installs as the Agent and the Cluster Terminal.
       # Required: the product has no public registry default.
-      ZKE_WORKLOAD_IMAGES_AGENT: ${ZKE_WORKLOAD_IMAGES_AGENT:?Set ZKE_WORKLOAD_IMAGES_AGENT in deploy/docker/.env to the Agent and Cluster Terminal image your deployment publishes}
+      YCE_WORKLOAD_IMAGES_AGENT: ${YCE_WORKLOAD_IMAGES_AGENT:?Set YCE_WORKLOAD_IMAGES_AGENT in deploy/docker/.env to the Agent and Cluster Terminal image your deployment publishes}
       # On, and pointed at the storage above. Setting this to false leaves that
       # container running but unused; remove the service too.
-      ZKE_OBSERVABILITY_METRICS_ENABLED: ${ZKE_OBSERVABILITY_METRICS_ENABLED:-true}
-      ZKE_OBSERVABILITY_METRICS_STORAGE_WRITE_URL: ${ZKE_OBSERVABILITY_METRICS_STORAGE_WRITE_URL:-http://victoriametrics:8428/api/v1/write}
-      ZKE_OBSERVABILITY_METRICS_STORAGE_QUERY_URL: ${ZKE_OBSERVABILITY_METRICS_STORAGE_QUERY_URL:-http://victoriametrics:8428/prometheus}
+      YCE_OBSERVABILITY_METRICS_ENABLED: ${YCE_OBSERVABILITY_METRICS_ENABLED:-true}
+      YCE_OBSERVABILITY_METRICS_STORAGE_WRITE_URL: ${YCE_OBSERVABILITY_METRICS_STORAGE_WRITE_URL:-https://victoriametrics:8428/api/v1/write}
+      YCE_OBSERVABILITY_METRICS_STORAGE_QUERY_URL: ${YCE_OBSERVABILITY_METRICS_STORAGE_QUERY_URL:-https://victoriametrics:8428/prometheus}
+      # Optional model-client trust bundle and stable HTTPS CONNECT proxy.
+      # Place model-ca.crt under deploy/docker/tls/server/ (mounted at /data/tls)
+      # or point the path at another read-only file.
+      YCE_AIOPS_MODEL_CA_CERTIFICATE_FILE: ${YCE_AIOPS_MODEL_CA_CERTIFICATE_FILE:-}
+      YCE_AIOPS_MODEL_PROXY_URL: ${YCE_AIOPS_MODEL_PROXY_URL:-}
     ports:
-      - "${ZKE_HTTP_PORT:-8080}:8080"
-      - "${ZKE_POD_ACCESS_PORT:-8081}:8081"
-      - "${ZKE_AGENT_QUIC_PORT:-8443}:8443/udp"
+      - "${YCE_HTTP_PORT:-8080}:8080"
+      - "${YCE_POD_ACCESS_PORT:-8081}:8081"
+      - "${YCE_AGENT_QUIC_PORT:-8443}:8443/udp"
     volumes:
-      - zke-data:/data
+      - yce-data:/data
+      # The Server gets its two listener pairs and the public CAs only.
+      - ./tls/server:/data/tls:ro
     networks:
-      - backend
+      - data
+      - user
     read_only: true
     tmpfs:
       - /tmp
@@ -80,9 +121,14 @@ services:
     stop_grace_period: 30s
 
 networks:
-  backend:
+  # The user-facing listener is the only network with a route outside this
+  # project. Database and storage sit on an internal network that cannot reach
+  # the internet and is not reachable from it.
+  user: {}
+  data:
+    internal: true
 
 volumes:
-  zke-data:
-  zke-postgresql-data:
-  zke-metrics-data:
+  yce-data:
+  yce-database-data:
+  yce-metrics-data:

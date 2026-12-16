@@ -3,7 +3,7 @@ import { useScopeStore } from "@/scope/scope-store";
 import { useWorkspaceStore } from "@/workspace/workspace-store";
 
 /**
- * Opening the ZKE view that backs one piece of AIOps evidence.
+ * Opening the YCE view that backs one piece of AIOps evidence.
  *
  * A conclusion is only checkable if the operator can get to the object it rests
  * on, and the application that shows that object is already in the workspace.
@@ -29,10 +29,10 @@ export type EvidenceTarget = {
   expression?: string | null;
 };
 
-export const CONTAINER_EVIDENCE_KEY = "zke.ai-evidence.container-target";
-export const METRICS_EVIDENCE_CLUSTER_KEY = "zke.ai-evidence.metrics-cluster";
-export const METRICS_EVIDENCE_QUERY_KEY = "zke.ai-evidence.metrics-query";
-export const METRICS_EVIDENCE_EXPRESSION_KEY = "zke.ai-evidence.metrics-expression";
+export const CONTAINER_EVIDENCE_KEY = "yce.ai-evidence.container-target";
+export const METRICS_EVIDENCE_CLUSTER_KEY = "yce.ai-evidence.metrics-cluster";
+export const METRICS_EVIDENCE_QUERY_KEY = "yce.ai-evidence.metrics-query";
+export const METRICS_EVIDENCE_EXPRESSION_KEY = "yce.ai-evidence.metrics-expression";
 /**
  * Whether the monitoring application should run the expression it was handed.
  *
@@ -42,7 +42,7 @@ export const METRICS_EVIDENCE_EXPRESSION_KEY = "zke.ai-evidence.metrics-expressi
  * screen for, and the two have to stay distinguishable at the receiving end —
  * the deep link from outside the Console still only prefills.
  */
-export const METRICS_EVIDENCE_RUN_KEY = "zke.ai-evidence.metrics-run";
+export const METRICS_EVIDENCE_RUN_KEY = "yce.ai-evidence.metrics-run";
 
 /*
  * Which application shows one kind of evidence.

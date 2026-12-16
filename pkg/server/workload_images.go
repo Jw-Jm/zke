@@ -6,8 +6,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/togettoyou/zke/pkg/server/platformsettings"
-	"github.com/togettoyou/zke/pkg/server/store"
+	"yce/pkg/server/platformsettings"
+	"yce/pkg/server/store"
 )
 
 // workloadImageStore is the two operations startup needs: replace the known
@@ -48,7 +48,7 @@ func reconcilePlatformWorkloadImages(
 		}
 		if remaining > 0 {
 			return 0, fmt.Errorf(
-				"workload_images.agent is required: %d built-in workload setting(s) still use the historical public default image %q; set workload_images.agent or ZKE_WORKLOAD_IMAGES_AGENT to the Agent and Cluster Terminal image this deployment provides",
+				"workload_images.agent is required: %d built-in workload setting(s) still use the historical public default image %q; set workload_images.agent or YCE_WORKLOAD_IMAGES_AGENT to the Agent and Cluster Terminal image this deployment provides",
 				remaining,
 				platformsettings.HistoricalDefaultAgentImage,
 			)

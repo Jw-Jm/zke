@@ -14,12 +14,12 @@ import (
 	"strings"
 	"time"
 
-	"github.com/togettoyou/zke/pkg/server/metricsingest"
-	"github.com/togettoyou/zke/pkg/server/metricsqlguard"
-	"github.com/togettoyou/zke/pkg/server/rbac"
-	"github.com/togettoyou/zke/pkg/server/store"
-	"github.com/togettoyou/zke/pkg/shared/validation"
 	k8svalidation "k8s.io/apimachinery/pkg/util/validation"
+	"yce/pkg/server/metricsingest"
+	"yce/pkg/server/metricsqlguard"
+	"yce/pkg/server/rbac"
+	"yce/pkg/server/store"
+	"yce/pkg/shared/validation"
 )
 
 var (

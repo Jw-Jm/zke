@@ -64,7 +64,7 @@ export function AbsoluteTime({
     return <span className={cn("text-subtle-foreground", className)}>—</span>;
   }
   return (
-    <time dateTime={value} className={cn("zke-mono text-xs", className)}>
+    <time dateTime={value} className={cn("yce-mono text-xs", className)}>
       {formatAbsolute(value)}
     </time>
   );
@@ -128,10 +128,10 @@ export function CopyableValue({
         // against the card it usually sits on is a couple of steps of grey, too
         // little to be read as "this responds to a click" on a page that is
         // otherwise full of plain text.
-        // `zke-touch-pad`, not a taller control: this is an identifier sitting
+        // `yce-touch-pad`, not a taller control: this is an identifier sitting
         // inside a line of text, and growing it to 40px would push every row it
         // appears in apart. Under a finger the pad it hangs behind it is 44px.
-        "zke-focus zke-touch-pad group/copy hover:bg-surface-muted hover:border-border -mx-1 inline-flex w-fit cursor-pointer items-center rounded border border-transparent px-1 whitespace-nowrap transition-colors",
+        "yce-focus yce-touch-pad group/copy hover:bg-surface-muted hover:border-border -mx-1 inline-flex w-fit cursor-pointer items-center rounded border border-transparent px-1 whitespace-nowrap transition-colors",
         className,
       )}
     >
@@ -195,10 +195,10 @@ export function AddressValues({
 }) {
   const shown = values.filter(Boolean);
   if (shown.length === 0) {
-    return <span className={cn("zke-mono text-xs", className)}>{empty}</span>;
+    return <span className={cn("yce-mono text-xs", className)}>{empty}</span>;
   }
   return (
-    <span className={cn("zke-mono inline-flex flex-wrap items-center gap-x-1 text-xs", className)}>
+    <span className={cn("yce-mono inline-flex flex-wrap items-center gap-x-1 text-xs", className)}>
       {shown.map((value, index) =>
         value === "None" ? (
           <span key={`${value}/${index}`}>None</span>
@@ -206,7 +206,7 @@ export function AddressValues({
           <CopyableValue
             key={`${value}/${index}`}
             value={value}
-            className={cn("zke-mono text-xs break-all whitespace-normal", className)}
+            className={cn("yce-mono text-xs break-all whitespace-normal", className)}
           >
             {value}
           </CopyableValue>
@@ -228,7 +228,7 @@ export function IdentifierLabel({ value, className }: { value: string; className
     <CopyableValue
       value={value}
       label={`复制标识 ${value}`}
-      className={cn("zke-mono text-muted-foreground hover:text-foreground text-xs", className)}
+      className={cn("yce-mono text-muted-foreground hover:text-foreground text-xs", className)}
     >
       {value.length > 12 ? `${value.slice(0, 8)}…${value.slice(-4)}` : value}
     </CopyableValue>

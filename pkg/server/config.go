@@ -10,13 +10,14 @@ import (
 	"strings"
 	"time"
 
-	"github.com/togettoyou/zke/pkg/server/airuntime"
-	"github.com/togettoyou/zke/pkg/server/aitools"
-	"github.com/togettoyou/zke/pkg/server/metricscollector"
-	"github.com/togettoyou/zke/pkg/server/metricsingest"
-	"github.com/togettoyou/zke/pkg/server/metricsquery"
-	"github.com/togettoyou/zke/pkg/shared/agentprotocol"
 	"gopkg.in/yaml.v3"
+	"yce/pkg/server/aimodel"
+	"yce/pkg/server/airuntime"
+	"yce/pkg/server/aitools"
+	"yce/pkg/server/metricscollector"
+	"yce/pkg/server/metricsingest"
+	"yce/pkg/server/metricsquery"
+	"yce/pkg/shared/agentprotocol"
 )
 
 // Config models the YAML configuration file. Decoding happens directly into a
@@ -34,6 +35,7 @@ type Config struct {
 	Helm            HelmConfig            `yaml:"helm"`
 	Observability   ObservabilityConfig   `yaml:"observability"`
 	AIOps           AIOpsConfig           `yaml:"aiops"`
+	DataSecurity    DataSecurityConfig    `yaml:"data_security"`
 	Retention       RetentionConfig       `yaml:"retention"`
 	ShutdownTimeout time.Duration         `yaml:"shutdown_timeout"`
 	LogLevel        string                `yaml:"log_level"`
@@ -41,6 +43,18 @@ type Config struct {
 	// AgentIdentity is derived after the Server PKI material is prepared and is
 	// never read from the configuration file.
 	AgentIdentity AgentIdentityConfig `yaml:"-"`
+}
+
+// DataSecurityConfig names the master key that seals server-side secrets.
+// Keys are separate from the database on purpose: a database backup on its own
+// cannot decrypt a model credential or a CA private key, and the key file is
+// part of the same protected backup set as the data volume.
+//
+// PreviousMasterKeyFile is only set while rotating. Values sealed with it can
+// still be read, and the Server re-seals them with the current key at startup.
+type DataSecurityConfig struct {
+	MasterKeyFile         string `yaml:"master_key_file"`
+	PreviousMasterKeyFile string `yaml:"previous_master_key_file"`
 }
 
 // RetentionConfig bounds the tables that would otherwise only ever grow:
@@ -59,6 +73,19 @@ type RetentionConfig struct {
 	Sessions      time.Duration `yaml:"sessions"`
 	Enrollments   time.Duration `yaml:"enrollments"`
 	Credentials   time.Duration `yaml:"credentials"`
+
+	// AuditMonths is how long audit events are kept. Six calendar months is the
+	// floor the configuration accepts: network security logs are retained for
+	// at least that long, and a shorter value is refused rather than accepted
+	// as a deployment's own risk decision.
+	AuditMonths int `yaml:"audit_months"`
+	// AuditArchiveDirectory holds the append-only NDJSON segments the archive
+	// worker writes. An empty value disables archiving; retention then has
+	// nothing it may delete.
+	AuditArchiveDirectory string `yaml:"audit_archive_directory"`
+	// AuditArchiveInterval is the delivery cadence. Failures back off up to six
+	// intervals so a full disk does not produce a line per tick.
+	AuditArchiveInterval time.Duration `yaml:"audit_archive_interval"`
 }
 
 // ObservabilityConfig is the deployment-level side of the metrics pipeline:
@@ -71,6 +98,9 @@ type ObservabilityConfig struct {
 
 type MetricsConfig struct {
 	Enabled bool `yaml:"enabled"`
+	// StorageCACertificateFile is the private CA that signed the storage
+	// endpoint's certificate. A public certificate needs no entry here.
+	StorageCACertificateFile string `yaml:"storage_ca_certificate_file"`
 	// StorageWriteURL is the backend's Prometheus remote write endpoint. Only
 	// the Server talks to it; it is never proxied to a browser.
 	StorageWriteURL string `yaml:"storage_write_url"`
@@ -127,6 +157,23 @@ type MetricsConfig struct {
 // deployment at a wider model widens the conversation instead of leaving a
 // stored number quietly wrong.
 type AIOpsConfig struct {
+	// ModelCACertificateFile is the private CA the configured model endpoint
+	// presents. The endpoint itself is a platform setting; trust belongs to the
+	// deployment, beside the other certificate paths, because it is the same
+	// for every operator and cannot be edited from the Console. When a
+	// deployment-approved proxy is configured, the same CA bundle verifies the
+	// proxy and the target.
+	ModelCACertificateFile string `yaml:"model_ca_certificate_file"`
+	// ModelProxyURL optionally names a deployment-provided stable HTTPS CONNECT
+	// egress proxy used only by the model client. Empty keeps direct or
+	// existing environment-proxy behavior; a configured proxy never falls back
+	// to a direct connection.
+	ModelProxyURL string `yaml:"model_proxy_url"`
+	// DynamicModelEgress enables the shared target file consumed by the
+	// same-Pod least-privilege NetworkPolicy synchronizer. It is mutually
+	// exclusive with ModelProxyURL and disables ambient environment proxies so
+	// the network authorization and the actual destination cannot diverge.
+	DynamicModelEgress DynamicModelEgressConfig `yaml:"dynamic_model_egress"`
 	// TurnTimeout bounds one whole turn, model calls and tool reads together.
 	TurnTimeout time.Duration `yaml:"turn_timeout"`
 	// MaxSteps and MaxToolCalls are the two budgets that guarantee the loop
@@ -151,6 +198,23 @@ type AIOpsConfig struct {
 	ToolResult      AIOpsToolResultConfig `yaml:"tool_result"`
 	Subtask         AIOpsSubtaskConfig    `yaml:"subtask"`
 	Quota           AIOpsQuotaConfig      `yaml:"quota"`
+}
+
+// DynamicModelEgressConfig is the Server half of dynamic domain egress. The
+// synchronizer owns the approved host list and Kubernetes access; the Server
+// only publishes the current stored host/port and expiry to the shared file.
+type DynamicModelEgressConfig struct {
+	Enabled    bool   `yaml:"enabled"`
+	TargetFile string `yaml:"target_file"`
+	// Deployment-approved exact model FQDNs and TCP ports. They mirror the
+	// Helm values held by the synchronizer and are re-checked by the model
+	// client before every Probe or Complete.
+	ApprovedHosts       []string      `yaml:"approved_hosts"`
+	AllowedPorts        []int         `yaml:"allowed_ports"`
+	AllowedPrivateCIDRs []string      `yaml:"allowed_private_cidrs"`
+	MaxAddresses        int           `yaml:"max_addresses"`
+	ResolveTimeout      time.Duration `yaml:"resolve_timeout"`
+	SyncTimeout         time.Duration `yaml:"sync_timeout"`
 }
 
 // AIOpsQuotaConfig caps model consumption for one user in one Project. The
@@ -252,11 +316,16 @@ type HelmCacheConfig struct {
 type AgentInstallConfig struct {
 	PublicHTTPURL     string `yaml:"public_http_url"`
 	PublicQUICAddress string `yaml:"public_quic_address"`
+	// RegistrationCACertificateFile is the CA that signs the HTTPS
+	// registration endpoint. It is embedded into the deployment default
+	// endpoint profile so a new Agent can verify the first bootstrap request
+	// without a second, unauthenticated download.
+	RegistrationCACertificateFile string `yaml:"registration_ca_certificate_file"`
 }
 
 func (config AgentInstallConfig) EffectiveEndpoint() (string, string) {
 	if strings.TrimSpace(config.PublicHTTPURL) == "" && strings.TrimSpace(config.PublicQUICAddress) == "" {
-		return "http://127.0.0.1:8080", "127.0.0.1:8443"
+		return "https://127.0.0.1:8080", "127.0.0.1:8443"
 	}
 	return config.PublicHTTPURL, config.PublicQUICAddress
 }
@@ -434,16 +503,24 @@ type AgentListenerConfig struct {
 func DefaultConfig() Config {
 	return Config{
 		HTTP: HTTPConfig{
-			Address:           "0.0.0.0:8080",
+			Address: "0.0.0.0:8080",
+			TLS: TLSIdentityConfig{
+				CertificateFile: "/data/tls/http.crt",
+				PrivateKeyFile:  "/data/tls/http.key",
+			},
 			ReadHeaderTimeout: 5 * time.Second,
 			ReadTimeout:       15 * time.Second,
 			WriteTimeout:      15 * time.Second,
 			IdleTimeout:       60 * time.Second,
 		},
 		PodAccess: PodAccessConfig{
-			Enabled:                  true,
-			Address:                  "0.0.0.0:8081",
-			ExternalURL:              "http://127.0.0.1:8081",
+			Enabled:     true,
+			Address:     "0.0.0.0:8081",
+			ExternalURL: "https://127.0.0.1:8081",
+			TLS: TLSIdentityConfig{
+				CertificateFile: "/data/tls/pod-access.crt",
+				PrivateKeyFile:  "/data/tls/pod-access.key",
+			},
 			ReadHeaderTimeout:        5 * time.Second,
 			IdleTimeout:              60 * time.Second,
 			ActivationTTL:            30 * time.Second,
@@ -458,7 +535,7 @@ func DefaultConfig() Config {
 			MaxPodBytes:              1024 * 1024 * 1024,
 		},
 		Database: DatabaseConfig{
-			URL:              "postgres://zke_dev:zke_local_development_only@127.0.0.1:5432/zke?sslmode=disable",
+			URL:              "postgres://yce_dev:yce_local_development_only@127.0.0.1:5432/yce?sslmode=verify-full&sslrootcert=/data/tls/database-ca.crt",
 			ConnectTimeout:   5 * time.Second,
 			MigrationTimeout: 2 * time.Minute,
 			MaxConnections:   16,
@@ -500,11 +577,17 @@ func DefaultConfig() Config {
 				MaxBytes:  2 << 30,
 			},
 		},
+		DataSecurity: DataSecurityConfig{
+			MasterKeyFile: "data/secrets/master.key",
+		},
 		Retention: RetentionConfig{
-			SweepInterval: time.Hour,
-			Sessions:      24 * time.Hour,
-			Enrollments:   30 * 24 * time.Hour,
-			Credentials:   30 * 24 * time.Hour,
+			SweepInterval:         time.Hour,
+			Sessions:              24 * time.Hour,
+			Enrollments:           30 * 24 * time.Hour,
+			Credentials:           30 * 24 * time.Hour,
+			AuditMonths:           6,
+			AuditArchiveDirectory: "data/audit-archive",
+			AuditArchiveInterval:  5 * time.Minute,
 		},
 		AgentEnrollment: AgentEnrollmentConfig{
 			OperationTimeout: 10 * time.Second,
@@ -553,29 +636,30 @@ func DefaultConfig() Config {
 		},
 		Observability: ObservabilityConfig{
 			Metrics: MetricsConfig{
-				Enabled:              true,
-				StorageWriteURL:      "http://127.0.0.1:8428/api/v1/write",
-				StorageQueryURL:      "http://127.0.0.1:8428/prometheus",
-				CollectorBufferSize:  metricscollector.DefaultBufferSize,
-				ScrapeInterval:       metricscollector.DefaultScrapeInterval,
-				KubeletMetricsPort:   metricscollector.DefaultKubeletMetricsPort,
-				StorageWriteTimeout:  metricsingest.DefaultWriteTimeout,
-				StorageQueryTimeout:  metricsquery.DefaultQueryTimeout,
-				MaxQueryPoints:       metricsquery.DefaultMaxPoints,
-				MaxQuerySeries:       metricsquery.DefaultMaxSeries,
-				MaxQueryRange:        metricsquery.DefaultMaxRange,
-				MinQueryStep:         metricsquery.DefaultMinStep,
-				IngestSessionTimeout: agentprotocol.DefaultMetricsIngestTimeout,
-				MaxBatchBytes:        agentprotocol.DefaultMaxMetricsBatchBytes,
-				MaxIngestStreams:     512,
-				MaxDecompressedBytes: metricsingest.DefaultMaxDecompressedBytes,
-				MaxSeriesPerBatch:    metricsingest.DefaultMaxSeriesPerBatch,
-				MaxSamplesPerBatch:   metricsingest.DefaultMaxSamplesPerBatch,
-				MaxLabelsPerSeries:   metricsingest.DefaultMaxLabelsPerSeries,
-				MaxLabelNameBytes:    metricsingest.DefaultMaxLabelNameBytes,
-				MaxLabelValueBytes:   metricsingest.DefaultMaxLabelValueBytes,
-				MaxSampleAge:         metricsingest.DefaultMaxSampleAge,
-				MaxSampleFuture:      metricsingest.DefaultMaxSampleFuture,
+				Enabled:                  true,
+				StorageCACertificateFile: "/data/tls/metrics-ca.crt",
+				StorageWriteURL:          "https://127.0.0.1:8428/api/v1/write",
+				StorageQueryURL:          "https://127.0.0.1:8428/prometheus",
+				CollectorBufferSize:      metricscollector.DefaultBufferSize,
+				ScrapeInterval:           metricscollector.DefaultScrapeInterval,
+				KubeletMetricsPort:       metricscollector.DefaultKubeletMetricsPort,
+				StorageWriteTimeout:      metricsingest.DefaultWriteTimeout,
+				StorageQueryTimeout:      metricsquery.DefaultQueryTimeout,
+				MaxQueryPoints:           metricsquery.DefaultMaxPoints,
+				MaxQuerySeries:           metricsquery.DefaultMaxSeries,
+				MaxQueryRange:            metricsquery.DefaultMaxRange,
+				MinQueryStep:             metricsquery.DefaultMinStep,
+				IngestSessionTimeout:     agentprotocol.DefaultMetricsIngestTimeout,
+				MaxBatchBytes:            agentprotocol.DefaultMaxMetricsBatchBytes,
+				MaxIngestStreams:         512,
+				MaxDecompressedBytes:     metricsingest.DefaultMaxDecompressedBytes,
+				MaxSeriesPerBatch:        metricsingest.DefaultMaxSeriesPerBatch,
+				MaxSamplesPerBatch:       metricsingest.DefaultMaxSamplesPerBatch,
+				MaxLabelsPerSeries:       metricsingest.DefaultMaxLabelsPerSeries,
+				MaxLabelNameBytes:        metricsingest.DefaultMaxLabelNameBytes,
+				MaxLabelValueBytes:       metricsingest.DefaultMaxLabelValueBytes,
+				MaxSampleAge:             metricsingest.DefaultMaxSampleAge,
+				MaxSampleFuture:          metricsingest.DefaultMaxSampleFuture,
 
 				MaxSamplesPerSecondPerCluster: metricsingest.DefaultMaxSamplesPerSecond,
 				SampleBurstWindow:             metricsingest.DefaultSampleBurstWindow,
@@ -584,6 +668,12 @@ func DefaultConfig() Config {
 			},
 		},
 		AIOps: AIOpsConfig{
+			DynamicModelEgress: DynamicModelEgressConfig{
+				AllowedPorts:   []int{443},
+				MaxAddresses:   32,
+				ResolveTimeout: 5 * time.Second,
+				SyncTimeout:    15 * time.Second,
+			},
 			TurnTimeout:          airuntime.DefaultTurnTimeout,
 			MaxSteps:             airuntime.DefaultMaxSteps,
 			MaxToolCalls:         airuntime.DefaultMaxToolCalls,
@@ -641,6 +731,9 @@ func LoadConfig(args []string) (Config, error) {
 	if err := cfg.Validate(); err != nil {
 		return Config{}, err
 	}
+	if err := aimodel.ValidateProxyURL(cfg.AIOps.ModelProxyURL); err != nil {
+		return Config{}, err
+	}
 
 	return cfg, nil
 }
@@ -654,24 +747,44 @@ func applyEnvironmentOverrides(cfg *Config) error {
 		name   string
 		target *string
 	}{
-		{"ZKE_DATABASE_URL", &cfg.Database.URL},
-		{"ZKE_CONSOLE_DIRECTORY", &cfg.HTTP.ConsoleDirectory},
-		{"ZKE_POD_ACCESS_EXTERNAL_URL", &cfg.PodAccess.ExternalURL},
-		{"ZKE_AGENT_INSTALL_PUBLIC_HTTP_URL", &cfg.AgentInstall.PublicHTTPURL},
-		{"ZKE_AGENT_INSTALL_PUBLIC_QUIC_ADDRESS", &cfg.AgentInstall.PublicQUICAddress},
-		{"ZKE_WORKLOAD_IMAGES_AGENT", &cfg.WorkloadImages.Agent},
-		// The metrics storage lives outside ZKE and differs per deployment, so
+		{"YCE_DATABASE_URL", &cfg.Database.URL},
+		{"YCE_CONSOLE_DIRECTORY", &cfg.HTTP.ConsoleDirectory},
+		{"YCE_HTTP_TLS_CERTIFICATE_FILE", &cfg.HTTP.TLS.CertificateFile},
+		{"YCE_HTTP_TLS_PRIVATE_KEY_FILE", &cfg.HTTP.TLS.PrivateKeyFile},
+		{"YCE_POD_ACCESS_EXTERNAL_URL", &cfg.PodAccess.ExternalURL},
+		{"YCE_POD_ACCESS_TLS_CERTIFICATE_FILE", &cfg.PodAccess.TLS.CertificateFile},
+		{"YCE_POD_ACCESS_TLS_PRIVATE_KEY_FILE", &cfg.PodAccess.TLS.PrivateKeyFile},
+		{"YCE_AGENT_PKI_DIRECTORY", &cfg.AgentPKI.Directory},
+		{"YCE_DATA_MASTER_KEY_FILE", &cfg.DataSecurity.MasterKeyFile},
+		{"YCE_AUDIT_ARCHIVE_DIRECTORY", &cfg.Retention.AuditArchiveDirectory},
+		{"YCE_DATA_MASTER_KEY_PREVIOUS_FILE", &cfg.DataSecurity.PreviousMasterKeyFile},
+		{"YCE_HELM_CACHE_DIRECTORY", &cfg.Helm.Cache.Directory},
+		{"YCE_AGENT_INSTALL_PUBLIC_HTTP_URL", &cfg.AgentInstall.PublicHTTPURL},
+		{"YCE_AGENT_INSTALL_PUBLIC_QUIC_ADDRESS", &cfg.AgentInstall.PublicQUICAddress},
+		{
+			"YCE_AGENT_INSTALL_REGISTRATION_CA_CERTIFICATE_FILE",
+			&cfg.AgentInstall.RegistrationCACertificateFile,
+		},
+		{"YCE_WORKLOAD_IMAGES_AGENT", &cfg.WorkloadImages.Agent},
+		// The metrics storage lives outside YCE and differs per deployment, so
 		// it belongs with the other addresses here. Without these three, the
 		// only way to point a container at real storage — or to turn metrics
 		// off — is to replace the whole configuration file it ships with.
 		{
-			"ZKE_OBSERVABILITY_METRICS_STORAGE_WRITE_URL",
+			"YCE_OBSERVABILITY_METRICS_STORAGE_WRITE_URL",
 			&cfg.Observability.Metrics.StorageWriteURL,
 		},
 		{
-			"ZKE_OBSERVABILITY_METRICS_STORAGE_QUERY_URL",
+			"YCE_OBSERVABILITY_METRICS_STORAGE_QUERY_URL",
 			&cfg.Observability.Metrics.StorageQueryURL,
 		},
+		{
+			"YCE_OBSERVABILITY_METRICS_STORAGE_CA_CERTIFICATE_FILE",
+			&cfg.Observability.Metrics.StorageCACertificateFile,
+		},
+		{"YCE_AIOPS_MODEL_CA_CERTIFICATE_FILE", &cfg.AIOps.ModelCACertificateFile},
+		{"YCE_AIOPS_MODEL_PROXY_URL", &cfg.AIOps.ModelProxyURL},
+		{"YCE_AIOPS_DYNAMIC_MODEL_EGRESS_TARGET_FILE", &cfg.AIOps.DynamicModelEgress.TargetFile},
 	}
 	// An empty value counts as unset. Deployment tooling defines these
 	// variables whether or not the operator filled them in — Compose does it
@@ -688,16 +801,28 @@ func applyEnvironmentOverrides(cfg *Config) error {
 	// disable metrics and wrote "yes" must be told, not quietly left running
 	// with them on.
 	if value := strings.TrimSpace(
-		os.Getenv("ZKE_OBSERVABILITY_METRICS_ENABLED"),
+		os.Getenv("YCE_OBSERVABILITY_METRICS_ENABLED"),
 	); value != "" {
 		enabled, err := strconv.ParseBool(value)
 		if err != nil {
 			return fmt.Errorf(
-				"ZKE_OBSERVABILITY_METRICS_ENABLED must be a boolean: %w",
+				"YCE_OBSERVABILITY_METRICS_ENABLED must be a boolean: %w",
 				err,
 			)
 		}
 		cfg.Observability.Metrics.Enabled = enabled
+	}
+	if value := strings.TrimSpace(
+		os.Getenv("YCE_AIOPS_DYNAMIC_MODEL_EGRESS_ENABLED"),
+	); value != "" {
+		enabled, err := strconv.ParseBool(value)
+		if err != nil {
+			return fmt.Errorf(
+				"YCE_AIOPS_DYNAMIC_MODEL_EGRESS_ENABLED must be a boolean: %w",
+				err,
+			)
+		}
+		cfg.AIOps.DynamicModelEgress.Enabled = enabled
 	}
 	return nil
 }
@@ -729,7 +854,7 @@ func (cfg *Config) resolveDerivedIdentity() {
 }
 
 func findConfigPath(args []string) (string, error) {
-	fs := flag.NewFlagSet("zke-server", flag.ContinueOnError)
+	fs := flag.NewFlagSet("yce-server", flag.ContinueOnError)
 	fs.SetOutput(io.Discard)
 
 	configPath := ""

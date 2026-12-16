@@ -2,8 +2,8 @@ package httpapi
 
 import (
 	"github.com/gin-gonic/gin"
-	httpmiddleware "github.com/togettoyou/zke/pkg/server/httpapi/middleware"
-	apiresponse "github.com/togettoyou/zke/pkg/server/httpapi/response"
+	httpmiddleware "yce/pkg/server/httpapi/middleware"
+	apiresponse "yce/pkg/server/httpapi/response"
 )
 
 func writeSuccess(c *gin.Context, status int, data any) {

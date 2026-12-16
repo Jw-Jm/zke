@@ -5,7 +5,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/togettoyou/zke/pkg/server/store"
+	"yce/pkg/server/store"
 )
 
 // countingStore reports how often a binding lookup reached persistence.

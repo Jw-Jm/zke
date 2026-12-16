@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/togettoyou/zke/pkg/server/kubernetesresource"
+	"yce/pkg/server/kubernetesresource"
 )
 
 const testClusterID = "01234567-89ab-cdef-0123-456789abcdef"
@@ -50,7 +50,7 @@ func TestServiceUpdateValidatesIdentityAndForwardsOptions(t *testing.T) {
 		},
 		update: func(_ context.Context, input kubernetesresource.UpdateResourceInput) (map[string]any, error) {
 			if input.Object["kind"] != "Deployment" || !input.Options.DryRun ||
-				input.Options.FieldManager != "zke-yaml" || input.Confirm ||
+				input.Options.FieldManager != "yce-yaml" || input.Confirm ||
 				input.IdempotencyKey != "0123456789abcdef" {
 				t.Fatalf("unexpected update input: %+v", input)
 			}
@@ -75,7 +75,7 @@ spec:
   replicas: 2
 `),
 		DryRun:         true,
-		FieldManager:   "zke-yaml",
+		FieldManager:   "yce-yaml",
 		IdempotencyKey: "0123456789abcdef",
 	})
 	if err != nil {

@@ -20,9 +20,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/togettoyou/zke/pkg/server/store"
-	"github.com/togettoyou/zke/pkg/shared/identifier"
-	"github.com/togettoyou/zke/pkg/shared/validation"
+	"yce/pkg/server/store"
+	"yce/pkg/shared/identifier"
+	"yce/pkg/shared/validation"
 )
 
 var (
@@ -298,7 +298,10 @@ func publicRepository(row store.HelmRepository) Repository {
 		HasCredentials:        row.HasCredentials,
 		CACertificateProvided: row.CACertificatePEM != "",
 		CACertificatePEM:      row.CACertificatePEM,
-		InsecureSkipTLSVerify: row.InsecureSkipTLSVerify,
+		// Verification is no longer optional. A row written before that rule
+		// existed reports false so the Console does not claim a protection
+		// this Server does not offer.
+		InsecureSkipTLSVerify: false,
 		Enabled:               row.Enabled,
 		SignaturePolicy:       storedSignaturePolicy(row.SignaturePolicy),
 		SigningKeys:           describeKeyring(row.PublicKeyring),
@@ -344,11 +347,15 @@ func normalizeRepositoryInput(input RepositoryInput) (normalizedRepository, erro
 	if certificate != "" && !strings.Contains(certificate, "-----BEGIN CERTIFICATE-----") {
 		return normalizedRepository{}, invalid("CA certificate must be PEM encoded")
 	}
-	parsed, err := url.Parse(rawURL)
-	if err != nil || parsed.Host == "" ||
-		(parsed.Scheme != "http" && parsed.Scheme != "https") {
+	if input.InsecureSkipTLSVerify {
 		return normalizedRepository{}, invalid(
-			"repository URL must be an absolute http or https URL",
+			"repository TLS verification cannot be disabled",
+		)
+	}
+	parsed, err := url.Parse(rawURL)
+	if err != nil || parsed.Host == "" || parsed.Scheme != "https" {
+		return normalizedRepository{}, invalid(
+			"repository URL must be an absolute https URL",
 		)
 	}
 	// A credential in the URL would be stored in a column nothing redacts and

@@ -11,7 +11,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 
-	"github.com/togettoyou/zke/pkg/server/auditaction"
+	"yce/pkg/server/auditaction"
 )
 
 // userFilterSQL matches the Console's case-insensitive substring search over
@@ -514,6 +514,7 @@ const roleBindingColumnsSQL = `
     COALESCE(role_bindings.tenant_id::text, ''),
     COALESCE(role_bindings.project_id::text, ''),
     role_bindings.created_at,
+    role_bindings.expires_at,
     COALESCE(subjects.username_normalized, ''),
     COALESCE(subjects.display_name, '')
 `
@@ -589,11 +590,39 @@ func (store *AccessManagementStore) CreateRoleBinding(
 	if err := lockAuthorizationMutation(ctx, transaction); err != nil {
 		return ManagedRoleBinding{}, false, err
 	}
+	if err := ensureAuthorizationManager(ctx, transaction, input.ActorUserID); err != nil {
+		return ManagedRoleBinding{}, false, err
+	}
+	item, replayed, err := createRoleBindingLocked(ctx, transaction, input, false)
+	if err != nil {
+		return ManagedRoleBinding{}, false, err
+	}
+	if err := transaction.Commit(ctx); err != nil {
+		return ManagedRoleBinding{}, false, fmt.Errorf("commit role binding creation: %w", err)
+	}
+	return item, replayed, nil
+}
+
+// createRoleBindingLocked makes the grant inside a transaction that already
+// holds the authorization mutation lock. The direct path and the approval path
+// share it so that both apply exactly the same ceiling, administrator and
+// expiry rules; two copies of this would be one copy too many.
+func createRoleBindingLocked(
+	ctx context.Context,
+	transaction pgx.Tx,
+	input CreateManagedRoleBindingParams,
+	approved bool,
+) (ManagedRoleBinding, bool, error) {
 	// Membership of the group that guards the account of last resort is granted
 	// from inside it. Checked before the insert, in the same transaction, so a
 	// concurrent removal of the actor's own binding cannot slip between them.
 	if err := ensureGlobalAdminGrantAllowed(
 		ctx, transaction, input.ActorUserID, input.Role, input.ScopeType,
+	); err != nil {
+		return ManagedRoleBinding{}, false, err
+	}
+	if err := ensureGlobalAdminGrantPermanent(
+		ctx, transaction, input.SubjectID, input.Role, input.ScopeType, input.ExpiresAt,
 	); err != nil {
 		return ManagedRoleBinding{}, false, err
 	}
@@ -614,6 +643,29 @@ func (store *AccessManagementStore) CreateRoleBinding(
 	if err := ensureActorMayGrant(rolePermissions, actorPermissions); err != nil {
 		return ManagedRoleBinding{}, false, err
 	}
+	if !approved && requiresSecondApproval(input.Role, input.ScopeType, rolePermissions) {
+		// Count accounts, not available approvers. The sole-administrator
+		// exemption exists for a fresh install that has nobody else to ask, not
+		// as a bypass that opens whenever the other administrator is locked,
+		// disabled or holding an expired binding. Those states are recoverable
+		// (unlock, re-enable, delete the stale binding), so the second person
+		// still exists as an account and must approve.
+		var administratorAccounts int
+		if err := transaction.QueryRow(ctx,
+			"SELECT count(DISTINCT users.id) "+
+				"FROM users JOIN role_bindings ON role_bindings.subject_id = users.id "+
+				"WHERE role_bindings.scope_type = 'global' "+
+				"AND role_bindings.role = $1",
+			globalAdminRoleName,
+		).Scan(&administratorAccounts); err != nil {
+			return ManagedRoleBinding{}, false, fmt.Errorf(
+				"count administrator accounts for privileged grant: %w", err,
+			)
+		}
+		if administratorAccounts > 1 {
+			return ManagedRoleBinding{}, false, ErrApprovalRequired
+		}
+	}
 	// Wrapped in a CTE because RETURNING can only see the inserted row, and the
 	// created binding has to come back in the same shape as a listed one. The CTE
 	// is named `created` rather than `role_bindings` so that it cannot be read as
@@ -621,17 +673,18 @@ func (store *AccessManagementStore) CreateRoleBinding(
 	item, err := scanManagedRoleBinding(transaction.QueryRow(ctx, `
 WITH created AS (
     INSERT INTO role_bindings (
-        id, subject_id, role, scope_type, tenant_id, project_id, created_at
+        id, subject_id, role, scope_type, tenant_id, project_id,
+        expires_at, created_at
     )
     SELECT
         $1, users.id, $3, $4, NULLIF($5, '')::uuid,
-        NULLIF($6, '')::uuid, $7
+        NULLIF($6, '')::uuid, $7, $8
     FROM users
     WHERE users.id = $2
-    ON CONFLICT (subject_id, role, scope_type, tenant_id, project_id)
-        DO NOTHING
+    ON CONFLICT DO NOTHING
     RETURNING
-        id, subject_id, role, scope_type, tenant_id, project_id, created_at
+        id, subject_id, role, scope_type, tenant_id, project_id,
+        expires_at, created_at
 )
 SELECT
     created.id::text, created.subject_id::text,
@@ -639,6 +692,7 @@ SELECT
     COALESCE(created.tenant_id::text, ''),
     COALESCE(created.project_id::text, ''),
     created.created_at,
+    created.expires_at,
     COALESCE(subjects.username_normalized, ''),
     COALESCE(subjects.display_name, '')
 FROM created
@@ -650,6 +704,7 @@ LEFT JOIN users AS subjects ON subjects.id = created.subject_id
 		input.ScopeType,
 		input.TenantID,
 		input.ProjectID,
+		input.ExpiresAt,
 		input.Now,
 	))
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -664,6 +719,11 @@ LEFT JOIN users AS subjects ON subjects.id = created.subject_id
 		if !exists {
 			return ManagedRoleBinding{}, false, ErrAccessUserNotFound
 		}
+		// The unique indexes do not include `expires_at`, so an insert can
+		// conflict with a binding that grants the same thing for a different
+		// period — or with one that already expired. Returning that row as a
+		// replay would tell the caller their grant is in force when it is not.
+		// Only the complete semantics replay; anything else is a conflict.
 		item, err = scanManagedRoleBinding(transaction.QueryRow(ctx,
 			"SELECT"+roleBindingColumnsSQL+roleBindingSourceSQL+`
 WHERE role_bindings.subject_id = $1
@@ -671,7 +731,9 @@ WHERE role_bindings.subject_id = $1
   AND role_bindings.scope_type = $3
   AND role_bindings.tenant_id IS NOT DISTINCT FROM NULLIF($4, '')::uuid
   AND role_bindings.project_id IS NOT DISTINCT FROM NULLIF($5, '')::uuid
-`, input.SubjectID, input.Role, input.ScopeType, input.TenantID, input.ProjectID))
+  AND role_bindings.expires_at IS NOT DISTINCT FROM $6
+`, input.SubjectID, input.Role, input.ScopeType, input.TenantID, input.ProjectID,
+			input.ExpiresAt))
 		if err != nil {
 			return ManagedRoleBinding{}, false, ErrRoleBindingConflict
 		}
@@ -691,10 +753,25 @@ WHERE role_bindings.subject_id = $1
 	); err != nil {
 		return ManagedRoleBinding{}, false, err
 	}
-	if err := transaction.Commit(ctx); err != nil {
-		return ManagedRoleBinding{}, false, fmt.Errorf("commit role binding creation: %w", err)
-	}
 	return item, false, nil
+}
+
+// CountActiveGlobalAdmins reports how many active accounts hold the builtin
+// administrator role at global scope. Access management uses it to decide
+// whether a privileged grant has a second administrator available to approve
+// it; with only one, requiring approval would lock the install out of growing
+// its own administrator group.
+func (store *AccessManagementStore) CountActiveGlobalAdmins(
+	ctx context.Context,
+) (int, error) {
+	var count int
+	if err := store.pool.QueryRow(ctx,
+		"WITH administrators AS ("+globalAdministratorsSQL+") SELECT count(*) FROM administrators",
+		globalAdminRoleName,
+	).Scan(&count); err != nil {
+		return 0, fmt.Errorf("count active global administrators: %w", err)
+	}
+	return count, nil
 }
 
 func (store *AccessManagementStore) DeleteRoleBinding(
@@ -709,8 +786,11 @@ func (store *AccessManagementStore) DeleteRoleBinding(
 	if err := lockAuthorizationMutation(ctx, transaction); err != nil {
 		return ManagedRoleBinding{}, err
 	}
+	if err := ensureAuthorizationManager(ctx, transaction, input.ActorUserID); err != nil {
+		return ManagedRoleBinding{}, err
+	}
 	// `FOR UPDATE OF role_bindings`, not a bare `FOR UPDATE`: only the binding
-	// row is being changed, and PostgreSQL refuses to lock the nullable side of
+	// row is being changed, and the database refuses to lock the nullable side of
 	// an outer join at all.
 	item, err := scanManagedRoleBinding(transaction.QueryRow(ctx,
 		"SELECT"+roleBindingColumnsSQL+roleBindingSourceSQL+`
@@ -783,6 +863,671 @@ FOR UPDATE OF role_bindings
 	return item, nil
 }
 
+const roleBindingApprovalColumnsSQL = `
+    approval.id::text, approval.subject_id::text, approval.role,
+    approval.scope_type,
+    COALESCE(approval.tenant_id::text, ''),
+    COALESCE(approval.project_id::text, ''),
+    approval.role_permissions,
+    approval.grant_expires_at, approval.request_expires_at, approval.status,
+    approval.requested_by::text,
+    COALESCE(requesters.display_name, ''),
+    approval.reason,
+    COALESCE(approval.decided_by::text, ''),
+    COALESCE(deciders.display_name, ''),
+    approval.decided_at,
+    COALESCE(approval.role_binding_id::text, ''),
+    approval.created_at
+`
+
+const roleBindingApprovalSourceSQL = `
+FROM role_binding_approvals AS approval
+LEFT JOIN users AS requesters ON requesters.id = approval.requested_by
+LEFT JOIN users AS deciders ON deciders.id = approval.decided_by
+`
+
+func scanManagedRoleBindingApproval(row rowScannerAccess) (RoleBindingApproval, error) {
+	var item RoleBindingApproval
+	err := row.Scan(
+		&item.ID,
+		&item.SubjectID,
+		&item.Role,
+		&item.ScopeType,
+		&item.TenantID,
+		&item.ProjectID,
+		&item.RolePermissions,
+		&item.GrantExpiresAt,
+		&item.RequestExpiresAt,
+		&item.Status,
+		&item.RequestedBy,
+		&item.RequestedByName,
+		&item.Reason,
+		&item.DecidedBy,
+		&item.DecidedByName,
+		&item.DecidedAt,
+		&item.RoleBindingID,
+		&item.CreatedAt,
+	)
+	return item, err
+}
+
+func (store *AccessManagementStore) RequestRoleBindingApproval(
+	ctx context.Context,
+	input RequestRoleBindingApprovalParams,
+) (RoleBindingApproval, bool, error) {
+	if strings.TrimSpace(input.RequestID) == "" || input.Now.IsZero() {
+		return RoleBindingApproval{}, false, ErrAccessStateConflict
+	}
+	transaction, err := store.pool.BeginTx(ctx, pgx.TxOptions{})
+	if err != nil {
+		return RoleBindingApproval{}, false, fmt.Errorf("begin role binding approval request: %w", err)
+	}
+	defer rollbackTransaction(transaction)
+	if err := lockAuthorizationMutation(ctx, transaction); err != nil {
+		return RoleBindingApproval{}, false, err
+	}
+
+	// A replay is answered from the existing row before anything is validated
+	// again. The request is what was proposed; the role or the requester may
+	// have changed since, and that is a decision-time question, not a reason to
+	// turn an idempotent retry into a different error. The row is only returned
+	// when it describes the same request — a reused key with different content
+	// is a conflict, never somebody else's approval.
+	existing, err := scanManagedRoleBindingApproval(transaction.QueryRow(ctx,
+		"SELECT"+roleBindingApprovalColumnsSQL+roleBindingApprovalSourceSQL+`
+WHERE approval.request_id = $1
+`, input.RequestID))
+	switch {
+	case err == nil:
+		if !approvalRequestMatches(existing, input) {
+			return RoleBindingApproval{}, false, ErrRoleBindingApprovalConflict
+		}
+		return existing, true, nil
+	case !errors.Is(err, pgx.ErrNoRows):
+		return RoleBindingApproval{}, false, fmt.Errorf("read role binding approval replay: %w", err)
+	}
+
+	if err := ensureActiveApprovalUser(ctx, transaction, input.RequestedBy); err != nil {
+		return RoleBindingApproval{}, false, err
+	}
+	var subjectExists bool
+	if err := transaction.QueryRow(ctx,
+		"SELECT EXISTS (SELECT 1 FROM users WHERE id = $1)",
+		input.SubjectID,
+	).Scan(&subjectExists); err != nil {
+		return RoleBindingApproval{}, false, fmt.Errorf("check approval subject: %w", err)
+	}
+	if !subjectExists {
+		return RoleBindingApproval{}, false, ErrAccessUserNotFound
+	}
+	var rolePermissions []string
+	if err := transaction.QueryRow(
+		ctx,
+		"SELECT permissions FROM roles WHERE name = $1 FOR SHARE",
+		input.Role,
+	).Scan(&rolePermissions); errors.Is(err, pgx.ErrNoRows) {
+		return RoleBindingApproval{}, false, ErrRoleNotFound
+	} else if err != nil {
+		return RoleBindingApproval{}, false, fmt.Errorf("lock approval role: %w", err)
+	}
+	actorPermissions, err := readActorGlobalPermissions(ctx, transaction, input.RequestedBy)
+	if err != nil {
+		return RoleBindingApproval{}, false, err
+	}
+	// The router admits this endpoint on `rbac.manage`, but a role edit can take
+	// it away between that check and this transaction. The request is a
+	// management action and has to come from somebody who still holds it.
+	if !hasRBACManagePermission(actorPermissions) {
+		return RoleBindingApproval{}, false, ErrApprovalManagerRequired
+	}
+	if err := ensureActorMayGrant(rolePermissions, actorPermissions); err != nil {
+		return RoleBindingApproval{}, false, err
+	}
+	if err := ensureGlobalAdminGrantAllowed(
+		ctx, transaction, input.RequestedBy, input.Role, input.ScopeType,
+	); err != nil {
+		return RoleBindingApproval{}, false, err
+	}
+	if err := ensureGlobalAdminGrantPermanent(
+		ctx, transaction, input.SubjectID, input.Role, input.ScopeType,
+		input.GrantExpiresAt,
+	); err != nil {
+		return RoleBindingApproval{}, false, err
+	}
+	if err := ensureApprovalScopeExists(
+		ctx, transaction, input.ScopeType, input.TenantID, input.ProjectID,
+	); err != nil {
+		return RoleBindingApproval{}, false, err
+	}
+
+	var inserted bool
+	// The request may not outlive the grant it proposes, or a request could be
+	// approved after its own grant expired and the binding insert would fail a
+	// CHECK instead of reporting an expired approval.
+	if err := transaction.QueryRow(ctx, `
+INSERT INTO role_binding_approvals (
+    id, subject_id, role, scope_type, tenant_id, project_id,
+    role_permissions, grant_expires_at, request_expires_at, requested_by,
+    reason, request_id, created_at
+)
+VALUES (
+    $1, $2, $3, $4, NULLIF($5, '')::uuid, NULLIF($6, '')::uuid,
+    $7, $8,
+    CASE WHEN $8::timestamptz IS NULL THEN $9
+         ELSE LEAST($9, $8::timestamptz) END,
+    $10, $11, $12, $13
+)
+ON CONFLICT (request_id) DO NOTHING
+RETURNING true
+`,
+		input.ID,
+		input.SubjectID,
+		input.Role,
+		input.ScopeType,
+		input.TenantID,
+		input.ProjectID,
+		rolePermissions,
+		input.GrantExpiresAt,
+		input.RequestExpiresAt,
+		input.RequestedBy,
+		input.Reason,
+		input.RequestID,
+		input.Now,
+	).Scan(&inserted); err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		var databaseError *pgconn.PgError
+		if errors.As(err, &databaseError) &&
+			(databaseError.Code == "23503" || databaseError.Code == "23514" ||
+				databaseError.Code == "22P02") {
+			return RoleBindingApproval{}, false, ErrAccessStateConflict
+		}
+		return RoleBindingApproval{}, false, fmt.Errorf("insert role binding approval request: %w", err)
+	}
+
+	item, err := scanManagedRoleBindingApproval(transaction.QueryRow(ctx,
+		"SELECT"+roleBindingApprovalColumnsSQL+roleBindingApprovalSourceSQL+`
+WHERE approval.request_id = $1
+`, input.RequestID))
+	if errors.Is(err, pgx.ErrNoRows) {
+		return RoleBindingApproval{}, false, ErrRoleBindingApprovalNotFound
+	}
+	if err != nil {
+		return RoleBindingApproval{}, false, fmt.Errorf("read role binding approval request: %w", err)
+	}
+	if !inserted {
+		if !approvalRequestMatches(item, input) {
+			return RoleBindingApproval{}, false, ErrRoleBindingApprovalConflict
+		}
+		return item, true, nil
+	}
+	if err := insertRoleBindingApprovalAudit(
+		ctx, transaction, input.RequestedBy, auditaction.RoleBindingApprovalRequest,
+		item, input.RequestID, input.Now,
+	); err != nil {
+		return RoleBindingApproval{}, false, err
+	}
+	if err := transaction.Commit(ctx); err != nil {
+		return RoleBindingApproval{}, false, fmt.Errorf("commit role binding approval request: %w", err)
+	}
+	return item, false, nil
+}
+
+// approvalRequestMatches states what makes an idempotent replay the same
+// request. Request expiry is deliberately absent: it is derived from the clock
+// at request time, so a retry a minute later would otherwise conflict with
+// itself. Grant expiry, by contrast, is part of what will be written.
+func approvalRequestMatches(
+	stored RoleBindingApproval,
+	input RequestRoleBindingApprovalParams,
+) bool {
+	return stored.RequestedBy == input.RequestedBy &&
+		stored.SubjectID == input.SubjectID &&
+		stored.Role == input.Role &&
+		stored.ScopeType == input.ScopeType &&
+		stored.TenantID == input.TenantID &&
+		stored.ProjectID == input.ProjectID &&
+		equalOptionalTime(stored.GrantExpiresAt, input.GrantExpiresAt) &&
+		stored.Reason == input.Reason
+}
+
+func equalOptionalTime(left *time.Time, right *time.Time) bool {
+	if left == nil || right == nil {
+		return left == nil && right == nil
+	}
+	return left.Equal(*right)
+}
+
+func ensureActiveApprovalUser(
+	ctx context.Context,
+	transaction pgx.Tx,
+	userID string,
+) error {
+	var status string
+	err := transaction.QueryRow(ctx,
+		"SELECT status FROM users WHERE id = $1 FOR SHARE",
+		userID,
+	).Scan(&status)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return ErrAccessUserNotFound
+	}
+	if err != nil {
+		return fmt.Errorf("check approval user status: %w", err)
+	}
+	if status != "active" {
+		return ErrAccessStateConflict
+	}
+	return nil
+}
+
+func ensureApprovalScopeExists(
+	ctx context.Context,
+	transaction pgx.Tx,
+	scopeType string,
+	tenantID string,
+	projectID string,
+) error {
+	var exists bool
+	switch scopeType {
+	case "global":
+		return nil
+	case "tenant":
+		if tenantID == "" {
+			return ErrAccessStateConflict
+		}
+		if err := transaction.QueryRow(ctx,
+			"SELECT EXISTS (SELECT 1 FROM tenants WHERE id = $1::uuid)",
+			tenantID,
+		).Scan(&exists); err != nil {
+			return ErrAccessStateConflict
+		}
+	case "project":
+		if tenantID == "" || projectID == "" {
+			return ErrAccessStateConflict
+		}
+		if err := transaction.QueryRow(ctx, `
+SELECT EXISTS (
+    SELECT 1 FROM projects WHERE tenant_id = $1::uuid AND id = $2::uuid
+)
+`, tenantID, projectID).Scan(&exists); err != nil {
+			return ErrAccessStateConflict
+		}
+	default:
+		return ErrAccessStateConflict
+	}
+	if !exists {
+		return ErrAccessStateConflict
+	}
+	return nil
+}
+
+// roleBindingApprovalFilterSQL classifies pending rows that are past their
+// deadline as expired at read time. Reads do not mutate the row, so every read
+// — count, page and detail — must apply the same clock, or the list total and
+// the filters describe different sets.
+const roleBindingApprovalFilterSQL = `
+WHERE (
+    $1 = ''
+    OR ($1 = 'pending'
+        AND approval.status = 'pending'
+        AND approval.request_expires_at > $2
+        AND (approval.grant_expires_at IS NULL OR approval.grant_expires_at > $2))
+    OR ($1 = 'expired'
+        AND (approval.status = 'expired'
+            OR (approval.status = 'pending'
+                AND (approval.request_expires_at <= $2
+                    OR (approval.grant_expires_at IS NOT NULL
+                        AND approval.grant_expires_at <= $2)))))
+    OR ($1 IN ('approved', 'rejected') AND approval.status = $1)
+)
+`
+
+func (store *AccessManagementStore) ListRoleBindingApprovals(
+	ctx context.Context,
+	params ListRoleBindingApprovalsParams,
+) ([]RoleBindingApproval, int, error) {
+	if params.Now.IsZero() {
+		return nil, 0, ErrAccessStateConflict
+	}
+	return queryPage(
+		ctx,
+		store.pool,
+		"SELECT count(*) FROM role_binding_approvals AS approval"+
+			roleBindingApprovalFilterSQL,
+		"SELECT"+roleBindingApprovalColumnsSQL+roleBindingApprovalSourceSQL+
+			roleBindingApprovalFilterSQL+`
+ORDER BY approval.created_at DESC, approval.id DESC
+LIMIT $3 OFFSET $4
+`,
+		[]any{params.Status, params.Now},
+		params.Page,
+		func(rows pgx.Rows) (RoleBindingApproval, error) {
+			return scanManagedRoleBindingApproval(rows)
+		},
+		"role binding approvals",
+	)
+}
+
+func (store *AccessManagementStore) GetRoleBindingApproval(
+	ctx context.Context,
+	approvalID string,
+) (RoleBindingApproval, error) {
+	item, err := scanManagedRoleBindingApproval(store.pool.QueryRow(ctx,
+		"SELECT"+roleBindingApprovalColumnsSQL+roleBindingApprovalSourceSQL+`
+WHERE approval.id = $1
+`, approvalID))
+	if errors.Is(err, pgx.ErrNoRows) {
+		return RoleBindingApproval{}, ErrRoleBindingApprovalNotFound
+	}
+	if err != nil {
+		return RoleBindingApproval{}, fmt.Errorf("get role binding approval: %w", err)
+	}
+	return item, nil
+}
+
+func (store *AccessManagementStore) ApproveRoleBindingApproval(
+	ctx context.Context,
+	input ApproveRoleBindingApprovalParams,
+) (ManagedRoleBinding, RoleBindingApproval, error) {
+	transaction, err := store.pool.BeginTx(ctx, pgx.TxOptions{})
+	if err != nil {
+		return ManagedRoleBinding{}, RoleBindingApproval{}, fmt.Errorf("begin role binding approval: %w", err)
+	}
+	defer rollbackTransaction(transaction)
+	if err := lockAuthorizationMutation(ctx, transaction); err != nil {
+		return ManagedRoleBinding{}, RoleBindingApproval{}, err
+	}
+	approval, err := scanManagedRoleBindingApproval(transaction.QueryRow(ctx,
+		"SELECT"+roleBindingApprovalColumnsSQL+roleBindingApprovalSourceSQL+`
+WHERE approval.id = $1
+FOR UPDATE OF approval
+`, input.ApprovalID))
+	if errors.Is(err, pgx.ErrNoRows) {
+		return ManagedRoleBinding{}, RoleBindingApproval{}, ErrRoleBindingApprovalNotFound
+	}
+	if err != nil {
+		return ManagedRoleBinding{}, RoleBindingApproval{}, fmt.Errorf(
+			"lock role binding approval: %w", err,
+		)
+	}
+	if approval.Status != "pending" {
+		return ManagedRoleBinding{}, approval, ErrRoleBindingApprovalConflict
+	}
+	if err := ensureActiveApprovalUser(ctx, transaction, input.ApprovedBy); err != nil {
+		return ManagedRoleBinding{}, approval, err
+	}
+	// Expiry is answered first: by the time the request is past its clock there
+	// is no decision to make, so "you cannot decide your own request" would name
+	// the wrong fact.
+	if roleBindingApprovalExpired(approval, input.Now) {
+		return ManagedRoleBinding{}, approval, store.expireRoleBindingApproval(
+			ctx, transaction, approval,
+		)
+	}
+	// Neither the requester nor the subject may decide the grant. The first is
+	// the obvious conflict of interest; the second turns a review into
+	// self-service for the account that benefits.
+	if approval.RequestedBy == input.ApprovedBy ||
+		approval.SubjectID == input.ApprovedBy {
+		return ManagedRoleBinding{}, approval, ErrRoleBindingApprovalSelfDecision
+	}
+	approverPermissions, err := readActorGlobalPermissions(
+		ctx, transaction, input.ApprovedBy,
+	)
+	if err != nil {
+		return ManagedRoleBinding{}, approval, err
+	}
+	// Same reason as the request path: the route's `rbac.manage` check can be
+	// overtaken by a concurrent role edit, and this writes the grant.
+	if !hasRBACManagePermission(approverPermissions) {
+		return ManagedRoleBinding{}, approval, ErrApprovalManagerRequired
+	}
+	// The approval is a decision about its requester's current authority, not
+	// about the authority they had when they asked. A disabled requester, or one
+	// whose role no longer carries what the request needs, cannot still be the
+	// source of the grant.
+	if err := ensureActiveApprovalUser(ctx, transaction, approval.RequestedBy); err != nil {
+		return ManagedRoleBinding{}, approval,
+			ErrRoleBindingApprovalRequesterInvalid
+	}
+	currentPermissions, err := currentApprovalRolePermissions(
+		ctx, transaction, approval.Role,
+	)
+	if err != nil || !samePermissionSet(currentPermissions, approval.RolePermissions) {
+		return ManagedRoleBinding{}, approval, ErrRoleBindingApprovalRoleChanged
+	}
+	requesterPermissions, err := readActorGlobalPermissions(
+		ctx, transaction, approval.RequestedBy,
+	)
+	if err != nil {
+		return ManagedRoleBinding{}, approval, err
+	}
+	// Holding the permissions being granted is not enough: the request itself
+	// was a management action, so losing `rbac.manage` after asking invalidates
+	// it even when the role's own permissions are still held. Without this, a
+	// `user.manage`-only request survived the revocation of the permission that
+	// authorized making it.
+	if !hasRBACManagePermission(requesterPermissions) {
+		return ManagedRoleBinding{}, approval,
+			ErrRoleBindingApprovalRequesterInvalid
+	}
+	if err := ensureActorMayGrant(currentPermissions, requesterPermissions); err != nil {
+		return ManagedRoleBinding{}, approval,
+			ErrRoleBindingApprovalRequesterInvalid
+	}
+	if err := ensureGlobalAdminGrantAllowed(
+		ctx, transaction, approval.RequestedBy, approval.Role, approval.ScopeType,
+	); err != nil {
+		return ManagedRoleBinding{}, approval,
+			ErrRoleBindingApprovalRequesterInvalid
+	}
+	if err := ensureApprovalScopeExists(
+		ctx, transaction, approval.ScopeType, approval.TenantID, approval.ProjectID,
+	); err != nil {
+		return ManagedRoleBinding{}, approval, err
+	}
+
+	binding, _, err := createRoleBindingLocked(ctx, transaction, CreateManagedRoleBindingParams{
+		ID:          input.BindingID,
+		SubjectID:   approval.SubjectID,
+		Role:        approval.Role,
+		ScopeType:   approval.ScopeType,
+		TenantID:    approval.TenantID,
+		ProjectID:   approval.ProjectID,
+		ExpiresAt:   approval.GrantExpiresAt,
+		ActorUserID: input.ApprovedBy,
+		RequestID:   input.RequestID,
+		Now:         input.Now,
+	}, true)
+	if err != nil {
+		return ManagedRoleBinding{}, approval, err
+	}
+	if err := transaction.QueryRow(ctx, `
+UPDATE role_binding_approvals
+SET status = 'approved', decided_by = $2, decided_at = $3, role_binding_id = $4
+WHERE id = $1
+RETURNING status
+`, approval.ID, input.ApprovedBy, input.Now, binding.ID).Scan(&approval.Status); err != nil {
+		return ManagedRoleBinding{}, approval, fmt.Errorf(
+			"record role binding approval decision: %w", err,
+		)
+	}
+	approval.DecidedBy = input.ApprovedBy
+	approval.DecidedAt = &input.Now
+	approval.RoleBindingID = binding.ID
+	if err := insertRoleBindingApprovalAudit(
+		ctx, transaction, input.ApprovedBy, auditaction.RoleBindingApprovalApprove,
+		approval, input.RequestID, input.Now,
+	); err != nil {
+		return ManagedRoleBinding{}, approval, err
+	}
+	if err := transaction.Commit(ctx); err != nil {
+		return ManagedRoleBinding{}, approval, fmt.Errorf(
+			"commit role binding approval: %w", err,
+		)
+	}
+	return binding, approval, nil
+}
+
+func (store *AccessManagementStore) RejectRoleBindingApproval(
+	ctx context.Context,
+	input RejectRoleBindingApprovalParams,
+) (RoleBindingApproval, error) {
+	transaction, err := store.pool.BeginTx(ctx, pgx.TxOptions{})
+	if err != nil {
+		return RoleBindingApproval{}, fmt.Errorf("begin role binding rejection: %w", err)
+	}
+	defer rollbackTransaction(transaction)
+	if err := lockAuthorizationMutation(ctx, transaction); err != nil {
+		return RoleBindingApproval{}, err
+	}
+	approval, err := scanManagedRoleBindingApproval(transaction.QueryRow(ctx,
+		"SELECT"+roleBindingApprovalColumnsSQL+roleBindingApprovalSourceSQL+`
+WHERE approval.id = $1
+FOR UPDATE OF approval
+`, input.ApprovalID))
+	if errors.Is(err, pgx.ErrNoRows) {
+		return RoleBindingApproval{}, ErrRoleBindingApprovalNotFound
+	}
+	if err != nil {
+		return RoleBindingApproval{}, fmt.Errorf("lock role binding rejection: %w", err)
+	}
+	if approval.Status != "pending" {
+		return approval, ErrRoleBindingApprovalConflict
+	}
+	if err := ensureActiveApprovalUser(ctx, transaction, input.RejectedBy); err != nil {
+		return approval, err
+	}
+	if roleBindingApprovalExpired(approval, input.Now) {
+		return approval, store.expireRoleBindingApproval(
+			ctx, transaction, approval,
+		)
+	}
+	if approval.RequestedBy == input.RejectedBy ||
+		approval.SubjectID == input.RejectedBy {
+		return approval, ErrRoleBindingApprovalSelfDecision
+	}
+	rejecterPermissions, err := readActorGlobalPermissions(
+		ctx, transaction, input.RejectedBy,
+	)
+	if err != nil {
+		return approval, err
+	}
+	if !hasRBACManagePermission(rejecterPermissions) {
+		return approval, ErrApprovalManagerRequired
+	}
+	if err := transaction.QueryRow(ctx, `
+UPDATE role_binding_approvals
+SET status = 'rejected', decided_by = $2, decided_at = $3
+WHERE id = $1
+RETURNING status
+`, approval.ID, input.RejectedBy, input.Now).Scan(&approval.Status); err != nil {
+		return approval, fmt.Errorf("record role binding rejection: %w", err)
+	}
+	approval.DecidedBy = input.RejectedBy
+	approval.DecidedAt = &input.Now
+	if err := insertRoleBindingApprovalAudit(
+		ctx, transaction, input.RejectedBy, auditaction.RoleBindingApprovalReject,
+		approval, input.RequestID, input.Now,
+	); err != nil {
+		return approval, err
+	}
+	if err := transaction.Commit(ctx); err != nil {
+		return approval, fmt.Errorf("commit role binding rejection: %w", err)
+	}
+	return approval, nil
+}
+
+// A request becomes expired at whichever comes first: its own decision
+// deadline or the expiry of the grant it proposes. The second is not implied by
+// the first — a two-hour grant proposed with the usual 24-hour request lifetime
+// would otherwise stay approvable for a day and fail on a CHECK when the
+// binding was written.
+func roleBindingApprovalExpired(approval RoleBindingApproval, now time.Time) bool {
+	return !now.Before(approval.RequestExpiresAt) ||
+		(approval.GrantExpiresAt != nil && !now.Before(*approval.GrantExpiresAt))
+}
+
+func (store *AccessManagementStore) expireRoleBindingApproval(
+	ctx context.Context,
+	transaction pgx.Tx,
+	approval RoleBindingApproval,
+) error {
+	if _, err := transaction.Exec(ctx, `
+UPDATE role_binding_approvals
+SET status = 'expired'
+WHERE id = $1
+`, approval.ID); err != nil {
+		return fmt.Errorf("expire role binding approval: %w", err)
+	}
+	if err := transaction.Commit(ctx); err != nil {
+		return fmt.Errorf("commit expired role binding approval: %w", err)
+	}
+	return ErrRoleBindingApprovalExpired
+}
+
+func currentApprovalRolePermissions(
+	ctx context.Context,
+	transaction pgx.Tx,
+	role string,
+) ([]string, error) {
+	var permissions []string
+	if err := transaction.QueryRow(
+		ctx,
+		"SELECT permissions FROM roles WHERE name = $1 FOR SHARE",
+		role,
+	).Scan(&permissions); err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil, ErrRoleNotFound
+		}
+		return nil, fmt.Errorf("read approval role permissions: %w", err)
+	}
+	return permissions, nil
+}
+
+func samePermissionSet(left []string, right []string) bool {
+	if len(left) != len(right) {
+		return false
+	}
+	leftCopy := slices.Clone(left)
+	rightCopy := slices.Clone(right)
+	slices.Sort(leftCopy)
+	slices.Sort(rightCopy)
+	return slices.Equal(leftCopy, rightCopy)
+}
+
+func insertRoleBindingApprovalAudit(
+	ctx context.Context,
+	transaction pgx.Tx,
+	actorUserID string,
+	action string,
+	approval RoleBindingApproval,
+	requestID string,
+	now time.Time,
+) error {
+	if _, err := transaction.Exec(ctx, `
+INSERT INTO audit_events (
+    id, actor_type, actor_user_id, scope_type, tenant_id, project_id,
+    action, target_type, target_id, result, request_id, created_at
+)
+VALUES (
+    gen_random_uuid(), 'user', $1, $2, NULLIF($3, '')::uuid,
+    NULLIF($4, '')::uuid, $5, $6, $7, 'succeeded', $8, $9
+)
+`,
+		actorUserID,
+		approval.ScopeType,
+		approval.TenantID,
+		approval.ProjectID,
+		action,
+		auditaction.TargetRoleBindingApproval,
+		approval.ID,
+		requestID,
+		now,
+	); err != nil {
+		return fmt.Errorf("record role binding approval audit: %w", err)
+	}
+	return nil
+}
+
 type rowScannerAccess interface {
 	Scan(...any) error
 }
@@ -814,6 +1559,7 @@ func scanManagedRoleBinding(row rowScannerAccess) (ManagedRoleBinding, error) {
 		&item.TenantID,
 		&item.ProjectID,
 		&item.CreatedAt,
+		&item.ExpiresAt,
 		&item.SubjectUsername,
 		&item.SubjectDisplayName,
 	)
@@ -844,8 +1590,23 @@ func GlobalAdminRoleName() string {
 	return globalAdminRoleName
 }
 
+// requiresSecondApproval reports the grants that hand out platform-wide
+// authority over people or permissions. The permission names are literals for
+// the same reason the role name above is: this package sits below `rbac` and
+// cannot import it. A local test keeps them aligned with the vocabulary.
+func requiresSecondApproval(role string, scopeType string, permissions []string) bool {
+	if scopeType != "global" {
+		return false
+	}
+	if role == globalAdminRoleName {
+		return true
+	}
+	return slices.Contains(permissions, "rbac.manage") ||
+		slices.Contains(permissions, "user.manage")
+}
+
 // globalAdministratorsSQL selects the active accounts holding the builtin role
-// at global scope.
+// at global scope with a binding that is live right now.
 const globalAdministratorsSQL = `
 SELECT DISTINCT users.id
 FROM users
@@ -853,6 +1614,22 @@ JOIN role_bindings ON role_bindings.subject_id = users.id
 WHERE users.status = 'active'
   AND role_bindings.scope_type = 'global'
   AND role_bindings.role = $1
+  AND (role_bindings.expires_at IS NULL OR role_bindings.expires_at > now())
+`
+
+// permanentGlobalAdministratorsSQL is the subset that survives every expiry:
+// active accounts with a global administrator binding that has no `expires_at`.
+// The platform must always keep at least one of these; an install whose only
+// administrator is temporary has a date after which the setup endpoint is
+// intentionally still closed and nobody can administer it.
+const permanentGlobalAdministratorsSQL = `
+SELECT DISTINCT users.id
+FROM users
+JOIN role_bindings ON role_bindings.subject_id = users.id
+WHERE users.status = 'active'
+  AND role_bindings.scope_type = 'global'
+  AND role_bindings.role = $1
+  AND role_bindings.expires_at IS NULL
 `
 
 // Refuses removing a global administrator, unless another one is asking and
@@ -894,7 +1671,15 @@ func ensureNotLastGlobalAdmin(
 	// locked or disabled administrator is already not holding the install up, so
 	// removing them takes nothing away from the count and the second rule has
 	// nothing to refuse.
+	//
+	// Two counts, because "one administrator left" is not enough: if the one
+	// left is temporary, the install still loses its administrator on the
+	// binding's expiry date. The permanent count refuses that state instead of
+	// leaving it to be discovered when the setup endpoint refuses to reopen.
 	if facts.targetIsActiveAdmin && facts.administrators <= 1 {
+		return ErrLastGlobalAdmin
+	}
+	if facts.targetIsActivePermanentAdmin && facts.permanentAdministrators <= 1 {
 		return ErrLastGlobalAdmin
 	}
 	return nil
@@ -957,8 +1742,12 @@ type globalAdministratorFacts struct {
 	targetIsAdmin bool
 	// ... and is active, so counts towards the administrators below.
 	targetIsActiveAdmin bool
-	actorIsAdmin        bool
-	administrators      int
+	// ... and the binding has no expiry, so it also counts towards the
+	// permanent administrators below.
+	targetIsActivePermanentAdmin bool
+	actorIsAdmin                 bool
+	administrators               int
+	permanentAdministrators      int
 }
 
 func readGlobalAdministrators(
@@ -972,17 +1761,21 @@ func readGlobalAdministrators(
 	}
 	var facts globalAdministratorFacts
 	if err := transaction.QueryRow(ctx, `
-WITH administrators AS (`+globalAdministratorsSQL+`)
+WITH administrators AS (`+globalAdministratorsSQL+`),
+permanent_administrators AS (`+permanentGlobalAdministratorsSQL+`)
 SELECT
     EXISTS (
         SELECT 1 FROM role_bindings
         WHERE role_bindings.subject_id = $2
           AND role_bindings.scope_type = 'global'
           AND role_bindings.role = $1
+          AND (role_bindings.expires_at IS NULL OR role_bindings.expires_at > now())
     ),
     EXISTS (SELECT 1 FROM administrators WHERE id = $2),
+    EXISTS (SELECT 1 FROM permanent_administrators WHERE id = $2),
     EXISTS (SELECT 1 FROM administrators WHERE id = $3),
-    (SELECT count(*) FROM administrators)
+    (SELECT count(*) FROM administrators),
+    (SELECT count(*) FROM permanent_administrators)
 `,
 		globalAdminRoleName,
 		userID,
@@ -990,8 +1783,10 @@ SELECT
 	).Scan(
 		&facts.targetIsAdmin,
 		&facts.targetIsActiveAdmin,
+		&facts.targetIsActivePermanentAdmin,
 		&facts.actorIsAdmin,
 		&facts.administrators,
+		&facts.permanentAdministrators,
 	); err != nil {
 		return globalAdministratorFacts{}, fmt.Errorf(
 			"check global administrator invariant: %w", err,
@@ -1032,6 +1827,52 @@ SELECT EXISTS (SELECT 1 FROM administrators WHERE id = $2)
 	}
 	if !actorIsAdmin {
 		return ErrGlobalAdminRequired
+	}
+	return nil
+}
+
+// Refuses granting the builtin role with a deadline when that would be the only
+// administrator the install can count on.
+//
+// The removal guards keep a permanent administrator from disappearing, but the
+// create path can also walk into the same state from an install that already
+// has none: granting another temporary administrator looks like recovery and is
+// not. A permanent grant to an active subject repairs the install, so that case
+// — and the ordinary "add a temporary second administrator while the permanent
+// one stays" — is allowed.
+func ensureGlobalAdminGrantPermanent(
+	ctx context.Context,
+	transaction pgx.Tx,
+	subjectID string,
+	role string,
+	scopeType string,
+	expiresAt *time.Time,
+) error {
+	if role != globalAdminRoleName || scopeType != "global" {
+		return nil
+	}
+	newIsActivePermanent := false
+	if expiresAt == nil {
+		if err := transaction.QueryRow(ctx, `
+SELECT EXISTS (
+    SELECT 1 FROM users WHERE id = $1 AND status = 'active'
+)
+`, subjectID).Scan(&newIsActivePermanent); err != nil {
+			return fmt.Errorf("check permanent administrator grant: %w", err)
+		}
+	}
+	if newIsActivePermanent {
+		return nil
+	}
+	var permanentAdministrators int
+	if err := transaction.QueryRow(ctx,
+		"WITH administrators AS ("+permanentGlobalAdministratorsSQL+`) SELECT count(*) FROM administrators`,
+		globalAdminRoleName,
+	).Scan(&permanentAdministrators); err != nil {
+		return fmt.Errorf("count permanent administrators for grant: %w", err)
+	}
+	if permanentAdministrators == 0 {
+		return ErrGlobalAdminPermanentRequired
 	}
 	return nil
 }
@@ -1093,6 +1934,7 @@ FROM role_bindings
 JOIN roles ON roles.name = role_bindings.role
 CROSS JOIN LATERAL unnest(roles.permissions) AS permission
 WHERE role_bindings.subject_id = $1
+  AND (role_bindings.expires_at IS NULL OR role_bindings.expires_at > now())
 `, targetUserID).Scan(&target); err != nil {
 		return fmt.Errorf("read target user permissions: %w", err)
 	}

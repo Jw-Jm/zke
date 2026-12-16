@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 /*
- * ZKE Console theme.
+ * YCE Console theme.
  *
  * Light is the default; dark is a complete second theme. Both are driven by the
  * same semantic variables, switched through `data-theme` on <html> so the shell
@@ -699,7 +699,7 @@
 
   /*
    * Safety net only. Every interactive primitive in `components/ui` opts into
-   * `.zke-focus` instead, which draws a tight halo rather than a detached
+   * `.yce-focus` instead, which draws a tight halo rather than a detached
    * outline — on a full-width field an offset outline reads as a heavy blue bar
    * wrapped around the whole control.
    */
@@ -770,11 +770,11 @@
    * that a layer currently holds the page, and it clears the moment that layer
    * closes.
    */
-  .zke-pointer-layer {
+  .yce-pointer-layer {
     pointer-events: auto;
   }
 
-  body[style*="pointer-events: none"] .zke-pointer-layer {
+  body[style*="pointer-events: none"] .yce-pointer-layer {
     pointer-events: none;
   }
 
@@ -797,7 +797,7 @@
    * window back its offset and animate it away over 420ms, sliding the window in
    * from where it was picked up every time it was let go.
    */
-  .zke-window-motion {
+  .yce-window-motion {
     transition-property: translate, box-shadow, border-color;
     transition-duration: var(--duration-reveal), 150ms, 150ms;
     transition-timing-function: var(--ease-reveal), linear, linear;
@@ -805,14 +805,14 @@
 
   /* Applied while a window is dragged or resized: transitions and text
      selection would both fight the pointer interaction. */
-  .zke-interacting,
-  .zke-interacting * {
+  .yce-interacting,
+  .yce-interacting * {
     transition: none !important;
     user-select: none !important;
     cursor: inherit !important;
   }
 
-  .zke-mono {
+  .yce-mono {
     font-family: var(--font-mono);
     font-variant-numeric: tabular-nums;
   }
@@ -820,8 +820,8 @@
   /* Cross-origin frames do not expose byte-level progress. This moving segment
      reports the honest state — still loading — until the iframe load event
      arrives, instead of inventing a percentage the browser cannot know. */
-  .zke-iframe-loading-bar {
-    animation: zke-iframe-loading 1.2s var(--ease-lift) infinite;
+  .yce-iframe-loading-bar {
+    animation: yce-iframe-loading 1.2s var(--ease-lift) infinite;
     will-change: transform;
   }
 
@@ -830,17 +830,17 @@
    * accent and a 3px halo sits directly against it. No outline, no offset, so
    * the control keeps its own footprint and its shape stays readable.
    */
-  .zke-focus {
+  .yce-focus {
     outline: none;
   }
 
-  .zke-focus:focus-visible {
+  .yce-focus:focus-visible {
     border-color: var(--ring);
     box-shadow: 0 0 0 3px var(--ring-soft);
   }
 
   /* Same halo for composites whose focus lands on an inner element. */
-  .zke-focus-within:focus-within {
+  .yce-focus-within:focus-within {
     border-color: var(--ring);
     box-shadow: 0 0 0 3px var(--ring-soft);
   }
@@ -879,8 +879,8 @@
    * without changing that number leaves the highlight running after the bar has
    * slid away, or the bar parked on screen after the highlight is over.
    */
-  .zke-attention {
-    animation: zke-attention 860ms var(--ease-lift) 3;
+  .yce-attention {
+    animation: yce-attention 860ms var(--ease-lift) 3;
   }
 
   /*
@@ -893,12 +893,12 @@
    * background still comes from that rule, and it is the whole reason a
    * selection is visible at all through a transparent control.
    */
-  .zke-code-input::selection {
+  .yce-code-input::selection {
     color: transparent;
   }
 
   /* Numeric and identifier columns line up only with tabular figures. */
-  .zke-tnum {
+  .yce-tnum {
     font-variant-numeric: tabular-nums;
   }
 
@@ -922,7 +922,7 @@
    * looked past. It does now have to be worth blurring, though — the top bar and
    * the Dock are both glass, and glass over a flat ramp is just a tinted panel.
    */
-  .zke-desktop-surface {
+  .yce-desktop-surface {
     background-image:
       radial-gradient(122% 100% at 50% 42%, transparent 52%, var(--desktop-vignette) 100%),
       /* The origin, off the bottom-right corner: the point the polar field is
@@ -968,7 +968,7 @@
    * an angular stripe widens with distance, and the whole visible screen sits in
    * the far field.
    */
-  .zke-desktop-field {
+  .yce-desktop-field {
     background-image:
       repeating-conic-gradient(
         from 8deg at 90% 118%,
@@ -993,7 +993,7 @@
   }
 
   /* App icon tiles: a hairline inner highlight reads as a raised, glassy face. */
-  .zke-tile {
+  .yce-tile {
     box-shadow:
       inset 0 1px 0 var(--tile-highlight),
       var(--elevation-2);
@@ -1025,7 +1025,7 @@
    * the other order ships the prefixed property alone and drops the standard one
    * every current browser actually implements.
    */
-  .zke-topbar {
+  .yce-topbar {
     background-image: linear-gradient(
       to bottom,
       var(--topbar-from) 0%,
@@ -1071,10 +1071,10 @@
    * the material and follows the theme with the rest of it. `--border` is tuned
    * to separate two opaque surfaces and reads as a drawn line on glass.
    */
-  .zke-dock {
+  .yce-dock {
     background-image: linear-gradient(to bottom, var(--dock-from), var(--dock-to));
     border-color: var(--dock-border);
-    /* Prefixed first, standard last — see `.zke-topbar`. */
+    /* Prefixed first, standard last — see `.yce-topbar`. */
     -webkit-backdrop-filter: var(--dock-backdrop);
     backdrop-filter: var(--dock-backdrop);
     box-shadow:
@@ -1091,7 +1091,7 @@
    * diffuse thing here — a key over the drawing and a fill lifting the field
    * behind the form — and everything drawn on top of them keeps a hard edge.
    */
-  .zke-auth-surface {
+  .yce-auth-surface {
     background-image:
       radial-gradient(64rem 48rem at 24% 16%, var(--auth-glow-key), transparent 62%),
       radial-gradient(50rem 42rem at 78% 54%, var(--auth-glow-fill), transparent 66%);
@@ -1111,7 +1111,7 @@
    * mask is anchored on the drawing, so the field belongs to it and the form
    * side stays calm — a form wants quiet behind it.
    */
-  .zke-auth-dots {
+  .yce-auth-dots {
     background-image: radial-gradient(
       circle at center,
       var(--surface-dot) 0.9px,
@@ -1137,8 +1137,8 @@
    * three hairlines. It is the only thing in the product that animates forever
    * on a page an operator can sit on, which is why it is kept that small.
    */
-  .zke-auth-flow {
-    animation: zke-auth-flow 4.5s linear infinite;
+  .yce-auth-flow {
+    animation: yce-auth-flow 4.5s linear infinite;
   }
 
   /*
@@ -1150,7 +1150,7 @@
    * noise both lift and darken, which plain opacity cannot do; a dark noise
    * layer alone would just grey the screen down.
    */
-  .zke-grain {
+  .yce-grain {
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E");
     background-size: 140px 140px;
     opacity: var(--grain);
@@ -1161,8 +1161,8 @@
      so the settle costs no layout and no repaint. `both` holds the start state
      before the first frame and the end state after the last, so the element is
      never left transparent by a dropped or interrupted animation. */
-  .zke-rise {
-    animation: zke-rise 520ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  .yce-rise {
+    animation: yce-rise 520ms cubic-bezier(0.16, 1, 0.3, 1) both;
   }
 
   /*
@@ -1188,20 +1188,20 @@
    * and an animation on the same property would fight the centring for the
    * length of every open.
    */
-  .zke-overlay-motion[data-state="open"] {
-    animation: zke-fade-in 140ms var(--ease-lift) both;
+  .yce-overlay-motion[data-state="open"] {
+    animation: yce-fade-in 140ms var(--ease-lift) both;
   }
 
-  .zke-overlay-motion[data-state="closed"] {
-    animation: zke-fade-out 110ms linear both;
+  .yce-overlay-motion[data-state="closed"] {
+    animation: yce-fade-out 110ms linear both;
   }
 
-  .zke-dialog-motion[data-state="open"] {
-    animation: zke-dialog-in 170ms var(--ease-lift) both;
+  .yce-dialog-motion[data-state="open"] {
+    animation: yce-dialog-in 170ms var(--ease-lift) both;
   }
 
-  .zke-dialog-motion[data-state="closed"] {
-    animation: zke-dialog-out 110ms linear both;
+  .yce-dialog-motion[data-state="closed"] {
+    animation: yce-dialog-out 110ms linear both;
   }
 
   /*
@@ -1217,30 +1217,30 @@
    * matching only `open` animates every popper in the product except the one
    * that appears most often.
    */
-  .zke-pop-motion[data-state="open"],
-  .zke-pop-motion[data-state="delayed-open"],
-  .zke-pop-motion[data-state="instant-open"] {
-    animation: zke-pop-in-bottom 130ms var(--ease-lift) both;
+  .yce-pop-motion[data-state="open"],
+  .yce-pop-motion[data-state="delayed-open"],
+  .yce-pop-motion[data-state="instant-open"] {
+    animation: yce-pop-in-bottom 130ms var(--ease-lift) both;
   }
 
-  .zke-pop-motion[data-state="closed"] {
-    animation: zke-fade-out 90ms linear both;
+  .yce-pop-motion[data-state="closed"] {
+    animation: yce-fade-out 90ms linear both;
   }
 
-  .zke-pop-motion[data-side="top"]:not([data-state="closed"]) {
-    animation-name: zke-pop-in-top;
+  .yce-pop-motion[data-side="top"]:not([data-state="closed"]) {
+    animation-name: yce-pop-in-top;
   }
 
-  .zke-pop-motion[data-side="left"]:not([data-state="closed"]) {
-    animation-name: zke-pop-in-left;
+  .yce-pop-motion[data-side="left"]:not([data-state="closed"]) {
+    animation-name: yce-pop-in-left;
   }
 
-  .zke-pop-motion[data-side="right"]:not([data-state="closed"]) {
-    animation-name: zke-pop-in-right;
+  .yce-pop-motion[data-side="right"]:not([data-state="closed"]) {
+    animation-name: yce-pop-in-right;
   }
 }
 
-@keyframes zke-fade-in {
+@keyframes yce-fade-in {
   from {
     opacity: 0;
   }
@@ -1250,7 +1250,7 @@
   }
 }
 
-@keyframes zke-iframe-loading {
+@keyframes yce-iframe-loading {
   from {
     transform: translateX(-100%);
   }
@@ -1260,7 +1260,7 @@
   }
 }
 
-@keyframes zke-fade-out {
+@keyframes yce-fade-out {
   from {
     opacity: 1;
   }
@@ -1270,7 +1270,7 @@
   }
 }
 
-@keyframes zke-dialog-in {
+@keyframes yce-dialog-in {
   from {
     opacity: 0;
     transform: scale(0.97);
@@ -1282,7 +1282,7 @@
   }
 }
 
-@keyframes zke-dialog-out {
+@keyframes yce-dialog-out {
   from {
     opacity: 1;
     transform: scale(1);
@@ -1294,7 +1294,7 @@
   }
 }
 
-@keyframes zke-pop-in-bottom {
+@keyframes yce-pop-in-bottom {
   from {
     opacity: 0;
     transform: translateY(-4px) scale(0.98);
@@ -1306,7 +1306,7 @@
   }
 }
 
-@keyframes zke-pop-in-top {
+@keyframes yce-pop-in-top {
   from {
     opacity: 0;
     transform: translateY(4px) scale(0.98);
@@ -1318,7 +1318,7 @@
   }
 }
 
-@keyframes zke-pop-in-left {
+@keyframes yce-pop-in-left {
   from {
     opacity: 0;
     transform: translateX(4px) scale(0.98);
@@ -1330,7 +1330,7 @@
   }
 }
 
-@keyframes zke-pop-in-right {
+@keyframes yce-pop-in-right {
   from {
     opacity: 0;
     transform: translateX(-4px) scale(0.98);
@@ -1342,7 +1342,7 @@
   }
 }
 
-@keyframes zke-auth-flow {
+@keyframes yce-auth-flow {
   from {
     stroke-dashoffset: 8;
   }
@@ -1352,7 +1352,7 @@
   }
 }
 
-@keyframes zke-attention {
+@keyframes yce-attention {
   0%,
   100% {
     background-color: transparent;
@@ -1375,7 +1375,7 @@
   }
 }
 
-@keyframes zke-rise {
+@keyframes yce-rise {
   from {
     opacity: 0;
     transform: translateY(12px);
@@ -1446,8 +1446,8 @@ select:-webkit-autofill:focus-visible {
 /*
  * Touch sizing.
  *
- * Every control in `components/ui` carries `.zke-control`, and the ones that are
- * square carry `.zke-control-square` as well. On a fine pointer both are inert
+ * Every control in `components/ui` carries `.yce-control`, and the ones that are
+ * square carry `.yce-control-square` as well. On a fine pointer both are inert
  * and the Console keeps its density: a 28px icon button is a perfectly good
  * target for a mouse, and the alternative is a toolbar inflated for a device
  * nobody is using. The rules therefore live inside the query rather than being
@@ -1464,11 +1464,11 @@ select:-webkit-autofill:focus-visible {
  * textarea, a wrapped menu item — is left where it is.
  */
 @media (pointer: coarse) {
-  .zke-control {
+  .yce-control {
     min-height: 2.5rem;
   }
 
-  .zke-control-square {
+  .yce-control-square {
     min-width: 2.5rem;
     min-height: 2.5rem;
   }
@@ -1480,11 +1480,11 @@ select:-webkit-autofill:focus-visible {
    * that responds — a centred pad that takes the pointer and paints nothing.
    * Since nothing is inflated, the pad can be the full 44px.
    */
-  .zke-touch-pad {
+  .yce-touch-pad {
     position: relative;
   }
 
-  .zke-touch-pad::after {
+  .yce-touch-pad::after {
     content: "";
     position: absolute;
     top: 50%;

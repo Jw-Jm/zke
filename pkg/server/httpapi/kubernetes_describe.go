@@ -8,11 +8,11 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
-	"github.com/togettoyou/zke/pkg/server/audit"
-	"github.com/togettoyou/zke/pkg/server/auditaction"
-	httpmiddleware "github.com/togettoyou/zke/pkg/server/httpapi/middleware"
-	"github.com/togettoyou/zke/pkg/server/kubernetesdescribe"
-	"github.com/togettoyou/zke/pkg/server/kubernetesresource"
+	"yce/pkg/server/audit"
+	"yce/pkg/server/auditaction"
+	httpmiddleware "yce/pkg/server/httpapi/middleware"
+	"yce/pkg/server/kubernetesdescribe"
+	"yce/pkg/server/kubernetesresource"
 )
 
 type kubernetesDescribeService interface {

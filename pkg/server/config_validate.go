@@ -4,13 +4,16 @@ import (
 	"errors"
 	"fmt"
 	"net"
+	"net/netip"
 	"net/url"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"time"
 
-	"github.com/togettoyou/zke/pkg/server/platformsettings"
-	"github.com/togettoyou/zke/pkg/shared/agentprotocol"
+	"yce/pkg/server/platformsettings"
+	"yce/pkg/shared/agentprotocol"
+	"yce/pkg/shared/modelegress"
 )
 
 const (
@@ -133,6 +136,7 @@ func (cfg Config) Validate() error {
 		cfg.validateHelm,
 		cfg.validateObservability,
 		cfg.validateAIOps,
+		cfg.validateDataSecurity,
 		cfg.validateRetention,
 		cfg.validateProcess,
 		cfg.validateCrossSection,
@@ -147,6 +151,34 @@ func (cfg Config) Validate() error {
 // validateHelm checks the chart cache. An empty directory is allowed and means
 // the cache is off; anything else has to be usable, because a bound that cannot
 // evict or a TTL that never expires is worse than no cache at all.
+// validateDataSecurity requires a master key path. The key itself is loaded
+// from the file at startup; an empty path would mean secrets have nowhere to be
+// sealed, and the Server refuses to run rather than store them in the clear.
+func (cfg Config) validateDataSecurity() error {
+	settings := cfg.DataSecurity
+	if err := validateRequiredPaths([]requiredPath{
+		{settings.MasterKeyFile, "data security master key file"},
+	}); err != nil {
+		return err
+	}
+	if strings.TrimSpace(settings.MasterKeyFile) != settings.MasterKeyFile {
+		return errors.New("data security master key file must not contain surrounding whitespace")
+	}
+	if previous := settings.PreviousMasterKeyFile; previous != "" {
+		if strings.TrimSpace(previous) != previous {
+			return errors.New(
+				"previous data security master key file must not contain surrounding whitespace",
+			)
+		}
+		if previous == settings.MasterKeyFile {
+			return errors.New(
+				"previous data security master key file must differ from the current one",
+			)
+		}
+	}
+	return nil
+}
+
 func (cfg Config) validateHelm() error {
 	cache := cfg.Helm.Cache
 	if strings.TrimSpace(cache.Directory) == "" {
@@ -192,11 +224,10 @@ func (cfg Config) validateObservability() error {
 		)
 	}
 	parsed, err := url.Parse(writeURL)
-	if err != nil || parsed.Host == "" ||
-		(parsed.Scheme != "http" && parsed.Scheme != "https") ||
+	if err != nil || parsed.Host == "" || parsed.Scheme != "https" ||
 		parsed.User != nil {
 		return errors.New(
-			"observability metrics storage write URL must be an HTTP(S) URL without credentials",
+			"observability metrics storage write URL must be an HTTPS URL without credentials",
 		)
 	}
 	queryURL := strings.TrimSpace(metrics.StorageQueryURL)
@@ -207,11 +238,15 @@ func (cfg Config) validateObservability() error {
 	}
 	parsedQuery, err := url.Parse(queryURL)
 	if err != nil || queryURL != metrics.StorageQueryURL ||
-		parsedQuery.Host == "" ||
-		(parsedQuery.Scheme != "http" && parsedQuery.Scheme != "https") ||
+		parsedQuery.Host == "" || parsedQuery.Scheme != "https" ||
 		parsedQuery.User != nil {
 		return errors.New(
-			"observability metrics storage query URL must be an HTTP(S) URL without credentials",
+			"observability metrics storage query URL must be an HTTPS URL without credentials",
+		)
+	}
+	if metrics.StorageCACertificateFile != strings.TrimSpace(metrics.StorageCACertificateFile) {
+		return errors.New(
+			"observability metrics storage CA certificate file must not contain surrounding whitespace",
 		)
 	}
 	if metrics.MaxBatchBytes < 1 ||
@@ -307,11 +342,17 @@ func (cfg Config) validateAgentInstall() error {
 	if httpURL != cfg.AgentInstall.PublicHTTPURL || quicAddress != cfg.AgentInstall.PublicQUICAddress {
 		return errors.New("agent_install public endpoint values must not contain surrounding whitespace")
 	}
+	if cfg.AgentInstall.RegistrationCACertificateFile !=
+		strings.TrimSpace(cfg.AgentInstall.RegistrationCACertificateFile) {
+		return errors.New(
+			"agent_install registration CA certificate file must not contain surrounding whitespace",
+		)
+	}
 	parsed, err := url.Parse(httpURL)
-	if err != nil || parsed.Host == "" || (parsed.Scheme != "http" && parsed.Scheme != "https") ||
+	if err != nil || parsed.Host == "" || parsed.Scheme != "https" ||
 		parsed.User != nil || parsed.RawQuery != "" || parsed.Fragment != "" ||
 		(parsed.Path != "" && parsed.Path != "/") {
-		return errors.New("agent_install public HTTP URL must be an HTTP(S) origin without credentials, path, query, or fragment")
+		return errors.New("agent_install public HTTP URL must be an HTTPS origin without credentials, path, query, or fragment")
 	}
 	host, port, err := net.SplitHostPort(quicAddress)
 	if err != nil || strings.TrimSpace(host) == "" {
@@ -359,19 +400,16 @@ func (cfg Config) validatePodAccess() error {
 		return fmt.Errorf("Pod Access address must include a valid host and port: %w", err)
 	}
 	externalURL, err := url.Parse(cfg.PodAccess.ExternalURL)
-	if err != nil || externalURL.Host == "" ||
-		(externalURL.Scheme != "https" && externalURL.Scheme != "http") ||
+	if err != nil || externalURL.Host == "" || externalURL.Scheme != "https" ||
 		externalURL.User != nil || externalURL.RawQuery != "" || externalURL.Fragment != "" ||
 		(externalURL.Path != "" && externalURL.Path != "/") {
-		return errors.New("enabled Pod Access external URL must be an HTTP(S) origin without credentials, path, query, or fragment")
+		return errors.New("enabled Pod Access external URL must be an HTTPS origin without credentials, path, query, or fragment")
 	}
-	certificateConfigured := strings.TrimSpace(cfg.PodAccess.TLS.CertificateFile) != ""
-	privateKeyConfigured := strings.TrimSpace(cfg.PodAccess.TLS.PrivateKeyFile) != ""
-	if certificateConfigured != privateKeyConfigured {
-		return errors.New("Pod Access TLS certificate and private key files must be configured together")
-	}
-	if certificateConfigured && externalURL.Scheme != "https" {
-		return errors.New("native Pod Access TLS requires an HTTPS external URL")
+	if strings.TrimSpace(cfg.PodAccess.TLS.CertificateFile) == "" ||
+		strings.TrimSpace(cfg.PodAccess.TLS.PrivateKeyFile) == "" {
+		return errors.New(
+			"Pod Access TLS certificate and private key files are required; Pod Access does not serve plaintext HTTP",
+		)
 	}
 	if err := validateUnpaddedPaths([]requiredPath{
 		{cfg.PodAccess.TLS.CertificateFile, "Pod Access TLS certificate file"},
@@ -424,11 +462,10 @@ func (cfg Config) validateHTTP() error {
 	if _, _, err := net.SplitHostPort(cfg.HTTP.Address); err != nil {
 		return fmt.Errorf("HTTP address must include a valid host and port: %w", err)
 	}
-	certificateConfigured := strings.TrimSpace(cfg.HTTP.TLS.CertificateFile) != ""
-	privateKeyConfigured := strings.TrimSpace(cfg.HTTP.TLS.PrivateKeyFile) != ""
-	if certificateConfigured != privateKeyConfigured {
+	if strings.TrimSpace(cfg.HTTP.TLS.CertificateFile) == "" ||
+		strings.TrimSpace(cfg.HTTP.TLS.PrivateKeyFile) == "" {
 		return errors.New(
-			"HTTP TLS certificate and private key files must be configured together",
+			"HTTP TLS certificate and private key files are required; YCE does not serve a plaintext Console or API",
 		)
 	}
 	if err := validateUnpaddedPaths([]requiredPath{
@@ -448,7 +485,19 @@ func (cfg Config) validateHTTP() error {
 
 func (cfg Config) validateDatabase() error {
 	if strings.TrimSpace(cfg.Database.URL) == "" {
-		return errors.New("PostgreSQL URL is required")
+		return errors.New("database URL is required")
+	}
+	parsed, err := url.Parse(cfg.Database.URL)
+	if err != nil || parsed.Host == "" {
+		return errors.New("database URL must include a host")
+	}
+	if parsed.Scheme != "postgres" && parsed.Scheme != "postgresql" {
+		return errors.New("database URL must use the postgres or postgresql scheme")
+	}
+	if parsed.Query().Get("sslmode") != "verify-full" {
+		return errors.New(
+			"database URL must set sslmode=verify-full; plaintext and unverified database connections are not supported",
+		)
 	}
 	if cfg.Database.MaxConnections <= 0 ||
 		cfg.Database.MaxConnections > maxDatabaseConnections {
@@ -577,6 +626,67 @@ func (cfg Config) validateAgentPKIMonitor() error {
 // use. A zero or negative grace deletes a session at the instant it expires and
 // a credential at the instant it is superseded, which is exactly when someone
 // is most likely to be asking about it; a zero interval would spin.
+func validateDynamicModelEgress(config DynamicModelEgressConfig, modelProxyURL string) error {
+	if strings.TrimSpace(config.TargetFile) == "" ||
+		config.TargetFile != strings.TrimSpace(config.TargetFile) ||
+		!filepath.IsAbs(config.TargetFile) || filepath.Clean(config.TargetFile) != config.TargetFile {
+		return errors.New("AIOps dynamic model egress target file is required as a clean absolute path")
+	}
+	if modelProxyURL != "" {
+		return errors.New("AIOps dynamic model egress and model_proxy_url are mutually exclusive")
+	}
+	if len(config.ApprovedHosts) == 0 || len(config.ApprovedHosts) > 32 {
+		return errors.New("AIOps dynamic model egress requires between 1 and 32 approved hosts")
+	}
+	for _, raw := range config.ApprovedHosts {
+		if _, err := modelegress.CanonicalHost(raw); err != nil {
+			return errors.New("AIOps dynamic model egress approved host is invalid")
+		}
+	}
+	if len(config.AllowedPorts) > 32 {
+		return errors.New("AIOps dynamic model egress allows at most 32 ports")
+	}
+	for _, port := range config.AllowedPorts {
+		if port < 1 || port > 65535 {
+			return errors.New("AIOps dynamic model egress allowed port is invalid")
+		}
+	}
+	if len(config.AllowedPrivateCIDRs) > 32 {
+		return errors.New("AIOps dynamic model egress allows at most 32 private CIDRs")
+	}
+	for _, raw := range config.AllowedPrivateCIDRs {
+		prefix, err := netip.ParsePrefix(raw)
+		if err != nil {
+			return errors.New("AIOps dynamic model egress allowed private CIDR is invalid")
+		}
+		if err := modelegress.ValidateAllowedPrivatePrefix(prefix); err != nil {
+			return fmt.Errorf("AIOps dynamic model egress allowed private CIDR: %w", err)
+		}
+	}
+	maxAddresses := config.MaxAddresses
+	if maxAddresses == 0 {
+		maxAddresses = 32
+	}
+	if maxAddresses < 1 || maxAddresses > 256 {
+		return errors.New("AIOps dynamic model egress max addresses must be between 1 and 256")
+	}
+	resolveTimeout := config.ResolveTimeout
+	if resolveTimeout == 0 {
+		resolveTimeout = 5 * time.Second
+	}
+	if resolveTimeout < 100*time.Millisecond || resolveTimeout > 30*time.Second {
+		return errors.New("AIOps dynamic model egress resolve timeout must be between 100ms and 30s")
+	}
+	syncTimeout := config.SyncTimeout
+	if syncTimeout == 0 {
+		syncTimeout = 15 * time.Second
+	}
+	if syncTimeout < 100*time.Millisecond || syncTimeout > time.Minute {
+		return errors.New("AIOps dynamic model egress sync timeout must be between 100ms and 1m")
+	}
+	return nil
+}
+
 // validateAIOps refuses a loop that could not stop, a compaction policy that
 // could not reduce anything, and a tool budget that would grow a result instead
 // of trimming it.
@@ -587,6 +697,11 @@ func (cfg Config) validateAgentPKIMonitor() error {
 // point where somebody is waiting for an answer.
 func (cfg Config) validateAIOps() error {
 	aiops := cfg.AIOps
+	if aiops.DynamicModelEgress.Enabled {
+		if err := validateDynamicModelEgress(aiops.DynamicModelEgress, aiops.ModelProxyURL); err != nil {
+			return err
+		}
+	}
 	if aiops.Quota.DailyTurns < 0 || aiops.Quota.DailyTokens < 0 {
 		return errors.New("AIOps quotas must not be negative")
 	}
@@ -670,6 +785,22 @@ func (cfg Config) validateRetention() error {
 	} {
 		if window.value <= 0 {
 			return fmt.Errorf("%s retention must be greater than zero", window.name)
+		}
+	}
+	// Six calendar months is the legal floor for network security logs, so a
+	// shorter audit retention is rejected rather than documented as a caveat.
+	if retention.AuditMonths < 6 {
+		return errors.New("audit retention must be at least 6 months")
+	}
+	if directory := retention.AuditArchiveDirectory; directory != "" {
+		if strings.TrimSpace(directory) != directory {
+			return errors.New("audit archive directory must not contain surrounding whitespace")
+		}
+		if retention.AuditArchiveInterval <= 0 ||
+			retention.AuditArchiveInterval > 24*time.Hour {
+			return errors.New(
+				"audit archive interval must be greater than zero and not exceed 24 hours",
+			)
 		}
 	}
 	return nil

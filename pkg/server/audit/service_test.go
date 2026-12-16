@@ -4,8 +4,8 @@ import (
 	"context"
 	"testing"
 
-	"github.com/togettoyou/zke/pkg/server/auditaction"
-	"github.com/togettoyou/zke/pkg/server/store"
+	"yce/pkg/server/auditaction"
+	"yce/pkg/server/store"
 )
 
 type recordingAuditStore struct {

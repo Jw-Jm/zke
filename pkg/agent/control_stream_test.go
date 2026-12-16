@@ -7,8 +7,8 @@ import (
 	"testing"
 	"time"
 
-	agentv1 "github.com/togettoyou/zke/api/agent/v1"
-	"github.com/togettoyou/zke/pkg/shared/agentprotocol"
+	agentv1 "yce/api/agent/v1"
+	"yce/pkg/shared/agentprotocol"
 )
 
 // controlFrameDelay bounds how long a dispatched frame may take to reach the

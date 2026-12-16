@@ -6,11 +6,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/togettoyou/zke/pkg/server/agentconn"
-	"github.com/togettoyou/zke/pkg/server/airuntime"
-	"github.com/togettoyou/zke/pkg/server/helm"
-	"github.com/togettoyou/zke/pkg/server/rbac"
-	"github.com/togettoyou/zke/pkg/shared/helmrelease"
+	"yce/pkg/server/agentconn"
+	"yce/pkg/server/airuntime"
+	"yce/pkg/server/helm"
+	"yce/pkg/server/rbac"
+	"yce/pkg/shared/helmrelease"
 )
 
 // helmCall is one thing the tools asked the release service to do. The tests
@@ -314,7 +314,7 @@ func TestAProtectedNamespaceNeedsItsOwnGrant(t *testing.T) {
 
 	result, err := catalogue.Invoke(context.Background(), helmWriteInvocation(
 		toolPreviewHelmInstall,
-		`{"namespace":"zke-system","name":"shop","repository_id":"repo-1","chart":"shop"}`,
+		`{"namespace":"yce-system","name":"shop","repository_id":"repo-1","chart":"shop"}`,
 	))
 	if err != nil {
 		t.Fatalf("preview error = %v", err)
@@ -330,7 +330,7 @@ func TestAProtectedNamespaceNeedsItsOwnGrant(t *testing.T) {
 	)
 	allowed, err := granted.Invoke(context.Background(), helmWriteInvocation(
 		toolPreviewHelmInstall,
-		`{"namespace":"zke-system","name":"shop","repository_id":"repo-1","chart":"shop"}`,
+		`{"namespace":"yce-system","name":"shop","repository_id":"repo-1","chart":"shop"}`,
 	))
 	if err != nil || allowed.Denied {
 		t.Fatalf("granted preview = %+v, err = %v", allowed, err)

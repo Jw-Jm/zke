@@ -22,8 +22,8 @@ import (
 )
 
 const (
-	testIdentityNamespace = "zke-system"
-	testIdentitySecret    = "zke-agent-identity"
+	testIdentityNamespace = "yce-system"
+	testIdentitySecret    = "yce-agent-identity"
 	testTenantID          = "11111111-1111-1111-1111-111111111111"
 	testProjectID         = "22222222-2222-2222-2222-222222222222"
 	testClusterID         = "33333333-3333-3333-3333-333333333333"
@@ -299,7 +299,7 @@ func issueTestAgentCertificate(
 		t.Fatal(err)
 	}
 	identityURI, err := url.Parse(
-		"zke://agent/tenants/" + testTenantID +
+		"yce://agent/tenants/" + testTenantID +
 			"/projects/" + testProjectID +
 			"/clusters/" + testClusterID +
 			"/agents/" + testAgentID,
@@ -373,7 +373,7 @@ func TestIdentityStoreResetRemovesOnlyTheIdentitySecret(t *testing.T) {
 
 	client := fake.NewClientset(
 		&corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: testIdentityNamespace, Name: testIdentitySecret}},
-		&corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: testIdentityNamespace, Name: "zke-agent-enrollment"}},
+		&corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: testIdentityNamespace, Name: "yce-agent-enrollment"}},
 	)
 	store := NewIdentityStore(client, testIdentityNamespace, testIdentitySecret)
 
@@ -388,7 +388,7 @@ func TestIdentityStoreResetRemovesOnlyTheIdentitySecret(t *testing.T) {
 	}
 	if _, err := client.CoreV1().
 		Secrets(testIdentityNamespace).
-		Get(context.Background(), "zke-agent-enrollment", metav1.GetOptions{}); err != nil {
+		Get(context.Background(), "yce-agent-enrollment", metav1.GetOptions{}); err != nil {
 		t.Fatalf("reset removed the enrollment Secret: %v", err)
 	}
 	if err := store.Reset(context.Background()); err != nil {

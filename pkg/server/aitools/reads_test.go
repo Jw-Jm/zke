@@ -8,11 +8,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/togettoyou/zke/pkg/server/airuntime"
-	"github.com/togettoyou/zke/pkg/server/kubernetesresource"
-	"github.com/togettoyou/zke/pkg/server/podlogs"
-	"github.com/togettoyou/zke/pkg/shared/kubernetescatalog"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
+	"yce/pkg/server/airuntime"
+	"yce/pkg/server/kubernetesresource"
+	"yce/pkg/server/podlogs"
+	"yce/pkg/shared/kubernetescatalog"
 )
 
 const (

@@ -10,8 +10,8 @@ import (
 	"testing"
 	"time"
 
-	agentv1 "github.com/togettoyou/zke/api/agent/v1"
-	"github.com/togettoyou/zke/pkg/shared/resourcesummary"
+	agentv1 "yce/api/agent/v1"
+	"yce/pkg/shared/resourcesummary"
 )
 
 const summaryClusterID = "00000000-0000-4000-8000-0000000000a1"

@@ -11,7 +11,7 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
-	"github.com/togettoyou/zke/pkg/server/kubernetesyaml"
+	"yce/pkg/server/kubernetesyaml"
 )
 
 func TestKubernetesYAMLHandlers(t *testing.T) {
@@ -29,7 +29,7 @@ func TestKubernetesYAMLHandlers(t *testing.T) {
 			}, nil
 		},
 		update: func(_ context.Context, input kubernetesyaml.UpdateInput) (kubernetesyaml.Result, error) {
-			if !input.DryRun || input.Confirm || input.FieldManager != "zke-yaml" ||
+			if !input.DryRun || input.Confirm || input.FieldManager != "yce-yaml" ||
 				input.IdempotencyKey != "0123456789abcdef" ||
 				string(input.Manifest) != manifest {
 				t.Fatalf("unexpected update input: %+v", input)
@@ -54,14 +54,14 @@ func TestKubernetesYAMLHandlers(t *testing.T) {
 	}
 	if getResponse.Header().Get("Cache-Control") != "no-store" ||
 		getResponse.Header().Get("X-Content-Type-Options") != "nosniff" ||
-		getResponse.Header().Get("X-ZKE-Resource-UID") != "uid-1" {
+		getResponse.Header().Get("X-YCE-Resource-UID") != "uid-1" {
 		t.Fatalf("unexpected GET headers: %v", getResponse.Header())
 	}
 
 	updateResponse := httptest.NewRecorder()
 	request := httptest.NewRequest(
 		http.MethodPut,
-		baseURL+"&dry_run=true&field_manager=zke-yaml",
+		baseURL+"&dry_run=true&field_manager=yce-yaml",
 		bytes.NewBufferString(manifest),
 	)
 	request.Header.Set("Content-Type", "application/yaml; charset=utf-8")
@@ -70,8 +70,8 @@ func TestKubernetesYAMLHandlers(t *testing.T) {
 	if updateResponse.Code != http.StatusOK || updateResponse.Body.String() != manifest {
 		t.Fatalf("PUT response = %d: %s", updateResponse.Code, updateResponse.Body)
 	}
-	if updateResponse.Header().Get("X-ZKE-Dry-Run") != "true" {
-		t.Fatalf("PUT dry-run header = %q", updateResponse.Header().Get("X-ZKE-Dry-Run"))
+	if updateResponse.Header().Get("X-YCE-Dry-Run") != "true" {
+		t.Fatalf("PUT dry-run header = %q", updateResponse.Header().Get("X-YCE-Dry-Run"))
 	}
 }
 

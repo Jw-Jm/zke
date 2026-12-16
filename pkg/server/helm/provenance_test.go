@@ -13,7 +13,7 @@ import (
 	"github.com/ProtonMail/go-crypto/openpgp"
 	"github.com/ProtonMail/go-crypto/openpgp/armor"
 	"github.com/ProtonMail/go-crypto/openpgp/clearsign"
-	"github.com/togettoyou/zke/pkg/server/store"
+	"yce/pkg/server/store"
 )
 
 // A signing key and the armored public half of it, as an administrator would

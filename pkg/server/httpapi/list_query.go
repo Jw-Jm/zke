@@ -7,7 +7,7 @@ import (
 	"strings"
 
 	"github.com/gin-gonic/gin"
-	"github.com/togettoyou/zke/pkg/shared/pagination"
+	"yce/pkg/shared/pagination"
 )
 
 const maxListSearch = 253

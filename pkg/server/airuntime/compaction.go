@@ -6,8 +6,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/togettoyou/zke/pkg/server/aimodel"
-	"github.com/togettoyou/zke/pkg/server/aisession"
+	"yce/pkg/server/aimodel"
+	"yce/pkg/server/aisession"
 )
 
 // minimumCheckpointSummaryTokens is the headroom protected from a verbatim

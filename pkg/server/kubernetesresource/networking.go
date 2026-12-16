@@ -12,7 +12,6 @@ import (
 	"strings"
 	"time"
 
-	agentv1 "github.com/togettoyou/zke/api/agent/v1"
 	corev1 "k8s.io/api/core/v1"
 	networkingv1 "k8s.io/api/networking/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
@@ -22,6 +21,7 @@ import (
 	k8svalidation "k8s.io/apimachinery/pkg/util/validation"
 	gatewayv1 "sigs.k8s.io/gateway-api/apis/v1"
 	gatewayv1alpha2 "sigs.k8s.io/gateway-api/apis/v1alpha2"
+	agentv1 "yce/api/agent/v1"
 )
 
 type NetworkingResource string
@@ -1558,7 +1558,7 @@ func cloneStringMap(value map[string]string) map[string]string {
 	return maps.Clone(value)
 }
 
-// Gateway API is a CRD, so these private wire types keep the public ZKE model
+// Gateway API is a CRD, so these private wire types keep the public YCE model
 // independent of a particular controller while preserving the v1 core fields.
 type gatewayObject struct {
 	APIVersion string            `json:"apiVersion"`

@@ -6,9 +6,9 @@ import (
 	"io"
 	"testing"
 
-	agentv1 "github.com/togettoyou/zke/api/agent/v1"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	"k8s.io/apimachinery/pkg/types"
+	agentv1 "yce/api/agent/v1"
 )
 
 func TestServiceClonesFixedWorkloadSnapshot(t *testing.T) {

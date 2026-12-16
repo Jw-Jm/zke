@@ -10,7 +10,6 @@ import (
 	"strings"
 	"time"
 
-	agentv1 "github.com/togettoyou/zke/api/agent/v1"
 	corev1 "k8s.io/api/core/v1"
 	networkingv1 "k8s.io/api/networking/v1"
 	policyv1 "k8s.io/api/policy/v1"
@@ -20,6 +19,7 @@ import (
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	"k8s.io/apimachinery/pkg/util/intstr"
 	k8svalidation "k8s.io/apimachinery/pkg/util/validation"
+	agentv1 "yce/api/agent/v1"
 )
 
 // PolicyResource is one of the five objects that constrain what a Namespace or

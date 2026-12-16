@@ -52,7 +52,7 @@ func TestCertificateSignerIssuesScopedClientCertificate(t *testing.T) {
 	if leaf.Subject.CommonName != identity.AgentID ||
 		len(leaf.URIs) != 1 ||
 		leaf.URIs[0].String() !=
-			"zke://agent/tenants/"+identity.TenantID+
+			"yce://agent/tenants/"+identity.TenantID+
 				"/projects/"+identity.ProjectID+
 				"/clusters/"+identity.ClusterID+
 				"/agents/"+identity.AgentID {
@@ -179,13 +179,13 @@ func createTestCA(t testing.TB, now time.Time) ([]byte, []byte) {
 	}
 	template := &x509.Certificate{
 		SerialNumber:          big.NewInt(1),
-		Subject:               pkix.Name{CommonName: "ZKE Test Agent Client CA"},
+		Subject:               pkix.Name{CommonName: "YCE Test Agent Client CA"},
 		NotBefore:             now.Add(-time.Hour),
 		NotAfter:              now.Add(365 * 24 * time.Hour),
 		KeyUsage:              x509.KeyUsageCertSign | x509.KeyUsageCRLSign,
 		BasicConstraintsValid: true,
 		IsCA:                  true,
-		SubjectKeyId:          []byte("zke-test-agent-ca"),
+		SubjectKeyId:          []byte("yce-test-agent-ca"),
 	}
 	certificateDER, err := x509.CreateCertificate(
 		rand.Reader,

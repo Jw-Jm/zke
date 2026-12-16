@@ -155,11 +155,24 @@ func (prober *HTTPProber) Complete(
 	default:
 		return Completion{}, &CallError{Kind: CallInvalidRequest}
 	}
+	requestBaseCtx := ctx
+	if prober.dynamic != nil {
+		prepared, prepareErr := prober.dynamic.prepare(ctx, target)
+		if prepareErr != nil {
+			if errors.Is(prepareErr, context.DeadlineExceeded) ||
+				errors.Is(ctx.Err(), context.DeadlineExceeded) {
+				return Completion{}, &CallError{Kind: CallTimeout}
+			}
+			return Completion{}, &CallError{Kind: CallTransport}
+		}
+		requestBaseCtx = prepared
+		prober.client.CloseIdleConnections()
+	}
 	body, err := json.Marshal(payload)
 	if err != nil {
 		return Completion{}, fmt.Errorf("encode model completion: %w", err)
 	}
-	requestContext, cancel := context.WithTimeout(ctx, target.Timeout)
+	requestContext, cancel := context.WithTimeout(requestBaseCtx, target.Timeout)
 	defer cancel()
 	request, err := http.NewRequestWithContext(requestContext, http.MethodPost,
 		target.BaseURL+operationPath, bytes.NewReader(body))

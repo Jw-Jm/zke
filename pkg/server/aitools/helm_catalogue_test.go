@@ -6,10 +6,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/togettoyou/zke/pkg/server/airuntime"
-	"github.com/togettoyou/zke/pkg/server/helm"
-	"github.com/togettoyou/zke/pkg/server/rbac"
-	"github.com/togettoyou/zke/pkg/server/store"
+	"yce/pkg/server/airuntime"
+	"yce/pkg/server/helm"
+	"yce/pkg/server/rbac"
+	"yce/pkg/server/store"
 )
 
 type stubChartReader struct {

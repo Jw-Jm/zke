@@ -4,8 +4,8 @@ import (
 	"errors"
 	"testing"
 
-	agentv1 "github.com/togettoyou/zke/api/agent/v1"
 	"google.golang.org/protobuf/proto"
+	agentv1 "yce/api/agent/v1"
 )
 
 func TestValidateResourceDiscoverRequest(t *testing.T) {
@@ -77,7 +77,7 @@ func TestValidateResourceMutationRequests(t *testing.T) {
 		{
 			Verb:            agentv1.ResourceVerb_RESOURCE_VERB_CREATE,
 			Resource:        resource,
-			Namespace:       "zke-test",
+			Namespace:       "yce-test",
 			Representation:  agentv1.ResourceRepresentation_RESOURCE_REPRESENTATION_FULL_OBJECT,
 			BodySize:        10,
 			MutationOptions: &agentv1.MutationOptions{},
@@ -85,19 +85,19 @@ func TestValidateResourceMutationRequests(t *testing.T) {
 		{
 			Verb:           agentv1.ResourceVerb_RESOURCE_VERB_PATCH,
 			Resource:       resource,
-			Namespace:      "zke-test",
+			Namespace:      "yce-test",
 			Name:           "example",
 			Representation: agentv1.ResourceRepresentation_RESOURCE_REPRESENTATION_FULL_OBJECT,
 			PatchType:      agentv1.PatchType_PATCH_TYPE_APPLY,
 			BodySize:       10,
 			MutationOptions: &agentv1.MutationOptions{
-				FieldManager: "zke-server",
+				FieldManager: "yce-server",
 			},
 		},
 		{
 			Verb:      agentv1.ResourceVerb_RESOURCE_VERB_DELETE,
 			Resource:  resource,
-			Namespace: "zke-test",
+			Namespace: "yce-test",
 			Name:      "example",
 			DeleteOptions: &agentv1.DeleteOptions{
 				Propagation: agentv1.DeletePropagation_DELETE_PROPAGATION_BACKGROUND,
@@ -153,7 +153,7 @@ func TestValidateResourceRequestAllowsOnlyDedicatedPodEviction(t *testing.T) {
 		Resource: &agentv1.GroupVersionResource{
 			Version: "v1", Resource: "pods",
 		},
-		Namespace:         "zke-test",
+		Namespace:         "yce-test",
 		Name:              "api-123",
 		Subresource:       "eviction",
 		Representation:    agentv1.ResourceRepresentation_RESOURCE_REPRESENTATION_FULL_OBJECT,

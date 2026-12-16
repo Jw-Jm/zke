@@ -1,6 +1,7 @@
 package metricsingest
 
 import (
+	"crypto/sha256"
 	"errors"
 	"fmt"
 	"slices"
@@ -11,10 +12,10 @@ import (
 	"google.golang.org/protobuf/encoding/protowire"
 )
 
-// ScopeLabelPrefix is reserved for ZKE. Every label carrying it is removed
+// ScopeLabelPrefix is reserved for YCE. Every label carrying it is removed
 // from an incoming batch before the Server writes its own, so a Cluster cannot
 // present itself as another one by shipping the label itself.
-const ScopeLabelPrefix = "zke_"
+const ScopeLabelPrefix = "yce_"
 
 // ClusterLabel is the only scope label stored with the samples. Tenant and
 // Project are deliberately absent: a Cluster's ownership is a mutable
@@ -32,8 +33,14 @@ const (
 	timeSeriesSamplesField      protowire.Number = 2
 	labelNameField              protowire.Number = 1
 	labelValueField             protowire.Number = 2
+	sampleValueField            protowire.Number = 1
 	sampleTimestampField        protowire.Number = 2
 )
+
+// staleNaNBits is the Prometheus staleness marker value. It is carried as a
+// sample value in remote write and must survive label rewriting intact unless
+// the gateway deliberately defers it.
+const staleNaNBits uint64 = 0x7ff0000000000002
 
 var (
 	// ErrPayloadInvalid marks a batch the Server refuses on its merits.
@@ -74,6 +81,41 @@ type batchStats struct {
 	// across batches, so a collision costs a slightly low estimate and nothing
 	// else.
 	hashes []uint64
+	// normalSeries carries every normal sample timestamp per series so the
+	// gateway can match each stale event against the temporal samples around it.
+	normalSeries []seriesSamples
+	// staleSeries holds each Prometheus staleness marker, already scope-rewritten
+	// and ready to be deferred by the gateway.
+	staleSeries []deferredStale
+}
+
+type seriesSamples struct {
+	key          [32]byte
+	timestampsMS []int64
+}
+
+// staleEncoding holds the immutable compact label bytes shared by every
+// staleness marker split out of one TimeSeries. Bodies are serialized per
+// bounded flush batch instead of copying the labels into every marker.
+type staleEncoding struct {
+	labels []byte
+}
+
+type deferredStale struct {
+	key         [32]byte
+	encoding    *staleEncoding
+	sample      []byte
+	timestampMS int64
+}
+
+func (encoding *staleEncoding) bodySize(sample []byte) int {
+	return len(encoding.labels) + len(sample)
+}
+
+func (encoding *staleEncoding) appendBody(dst []byte, sample []byte) []byte {
+	dst = append(dst, encoding.labels...)
+	dst = append(dst, sample...)
+	return dst
 }
 
 // rewriteBatch enforces the limits and replaces the scope identity of every
@@ -114,8 +156,24 @@ func rewriteBatch(
 			if err != nil {
 				return nil, stats, err
 			}
-			rewritten = protowire.AppendTag(rewritten, number, protowire.BytesType)
-			rewritten = protowire.AppendBytes(rewritten, replacement)
+			if len(replacement.normal) > 0 {
+				rewritten = protowire.AppendTag(rewritten, number, protowire.BytesType)
+				rewritten = protowire.AppendBytes(rewritten, replacement.normal)
+			}
+			if len(replacement.normalTimestampsMS) > 0 {
+				stats.normalSeries = append(stats.normalSeries, seriesSamples{
+					key:          replacement.key,
+					timestampsMS: replacement.normalTimestampsMS,
+				})
+			}
+			for _, stale := range replacement.stales {
+				stats.staleSeries = append(stats.staleSeries, deferredStale{
+					key:         replacement.key,
+					encoding:    stale.encoding,
+					sample:      stale.sample,
+					timestampMS: stale.timestampMS,
+				})
+			}
 			continue
 		}
 		if number == writeRequestTimeSeriesField {
@@ -140,34 +198,49 @@ func rewriteBatch(
 	return rewritten, stats, nil
 }
 
+type rewrittenSeries struct {
+	key                [32]byte
+	normal             []byte
+	stales             []staleSample
+	normalTimestampsMS []int64
+}
+
+type staleSample struct {
+	encoding    *staleEncoding
+	sample      []byte
+	timestampMS int64
+}
+
 func rewriteTimeSeries(
 	series []byte,
 	scope []label,
 	limits Limits,
 	now time.Time,
 	stats *batchStats,
-) ([]byte, error) {
+) (rewrittenSeries, error) {
 	labels := make([]label, 0, 16)
-	// Samples and anything else keep their original order and encoding; only
-	// the label set is rebuilt.
-	tail := make([]byte, 0, len(series))
+	samples := make([]byte, 0, 256)
+	var normalTimestampsMS []int64
+	var staleSamples map[int64][]byte
+	unknown := make([]byte, 0, 128)
+	hasSamples := false
 	rest := series
 	for len(rest) > 0 {
 		number, kind, consumed := protowire.ConsumeTag(rest)
 		if consumed < 0 {
-			return nil, fmt.Errorf("%w: malformed series field tag", ErrPayloadInvalid)
+			return rewrittenSeries{}, fmt.Errorf("%w: malformed series field tag", ErrPayloadInvalid)
 		}
 		rest = rest[consumed:]
 		switch {
 		case number == timeSeriesLabelsField && kind == protowire.BytesType:
 			value, size := protowire.ConsumeBytes(rest)
 			if size < 0 {
-				return nil, fmt.Errorf("%w: malformed label", ErrPayloadInvalid)
+				return rewrittenSeries{}, fmt.Errorf("%w: malformed label", ErrPayloadInvalid)
 			}
 			rest = rest[size:]
 			parsed, err := parseLabel(value, limits)
 			if err != nil {
-				return nil, err
+				return rewrittenSeries{}, err
 			}
 			if strings.HasPrefix(parsed.name, ScopeLabelPrefix) {
 				// Dropped, not rejected: a collector may legitimately be
@@ -185,47 +258,68 @@ func rewriteTimeSeries(
 		case number == timeSeriesSamplesField && kind == protowire.BytesType:
 			value, size := protowire.ConsumeBytes(rest)
 			if size < 0 {
-				return nil, fmt.Errorf("%w: malformed sample", ErrPayloadInvalid)
+				return rewrittenSeries{}, fmt.Errorf("%w: malformed sample", ErrPayloadInvalid)
 			}
 			rest = rest[size:]
-			if err := validateSample(value, limits, now); err != nil {
-				return nil, err
+			timestampMS, stale, err := validateSample(value, limits, now)
+			if err != nil {
+				return rewrittenSeries{}, err
 			}
 			stats.samples++
 			if stats.samples > limits.MaxSamplesPerBatch {
-				return nil, fmt.Errorf(
+				return rewrittenSeries{}, fmt.Errorf(
 					"%w: batch carries more than %d samples",
 					ErrPayloadTooLarge,
 					limits.MaxSamplesPerBatch,
 				)
 			}
-			tail = protowire.AppendTag(tail, number, kind)
-			tail = protowire.AppendBytes(tail, value)
+			encoded := make(
+				[]byte,
+				0,
+				protowire.SizeTag(number)+protowire.SizeBytes(len(value)),
+			)
+			encoded = protowire.AppendTag(encoded, number, kind)
+			encoded = protowire.AppendBytes(encoded, value)
+			if stale {
+				// Keep every distinct marker: a TimeSeries can contain multiple
+				// independent gaps, and each one must be matched against its own
+				// adjacent normal samples rather than only the newest marker.
+				if staleSamples == nil {
+					staleSamples = make(map[int64][]byte)
+				}
+				if _, exists := staleSamples[timestampMS]; !exists {
+					staleSamples[timestampMS] = encoded
+				}
+			} else {
+				hasSamples = true
+				samples = append(samples, encoded...)
+				normalTimestampsMS = append(normalTimestampsMS, timestampMS)
+			}
 		case number == timeSeriesLabelsField:
 			// A label field that is not a length-delimited message cannot be
 			// decoded, and copying it through would let an undecodable label
 			// past the scope rewrite.
-			return nil, fmt.Errorf("%w: label has an unexpected wire type", ErrPayloadInvalid)
+			return rewrittenSeries{}, fmt.Errorf("%w: label has an unexpected wire type", ErrPayloadInvalid)
 		default:
 			size := protowire.ConsumeFieldValue(number, kind, rest)
 			if size < 0 {
-				return nil, fmt.Errorf("%w: malformed series field", ErrPayloadInvalid)
+				return rewrittenSeries{}, fmt.Errorf("%w: malformed series field", ErrPayloadInvalid)
 			}
-			tail = protowire.AppendTag(tail, number, kind)
-			tail = append(tail, rest[:size]...)
+			unknown = protowire.AppendTag(unknown, number, kind)
+			unknown = append(unknown, rest[:size]...)
 			rest = rest[size:]
 		}
 	}
 	labels = append(labels, scope...)
 	if len(labels) > limits.MaxLabelsPerSeries {
-		return nil, fmt.Errorf(
+		return rewrittenSeries{}, fmt.Errorf(
 			"%w: series carries more than %d labels",
 			ErrPayloadTooLarge,
 			limits.MaxLabelsPerSeries,
 		)
 	}
 	// Remote write requires labels sorted by name. The scope label cannot
-	// simply be appended: "zke_" sorts before label names starting with "zk"
+	// simply be appended: "yce_" sorts before label names starting with "zk"
 	// and after everything else, so its position depends on the payload.
 	slices.SortFunc(labels, func(first, second label) int {
 		return strings.Compare(first.name, second.name)
@@ -233,7 +327,7 @@ func rewriteTimeSeries(
 	named := false
 	for index, current := range labels {
 		if index > 0 && labels[index-1].name == current.name {
-			return nil, fmt.Errorf(
+			return rewrittenSeries{}, fmt.Errorf(
 				"%w: series repeats label %q",
 				ErrPayloadInvalid,
 				current.name,
@@ -244,24 +338,66 @@ func rewriteTimeSeries(
 		}
 	}
 	if !named {
-		return nil, fmt.Errorf("%w: series has no metric name", ErrPayloadInvalid)
+		return rewrittenSeries{}, fmt.Errorf("%w: series has no metric name", ErrPayloadInvalid)
 	}
 	stats.hashes = append(stats.hashes, hashLabels(labels))
 
-	rewritten := make([]byte, 0, len(series)+64)
+	// Allocate only the label encoding's real size: a TimeSeries may carry a
+	// large normal-sample payload, and an oversized backing array retained by
+	// the shared stale encoding would escape the tracker's byte budget.
+	labelSize := 0
+	for _, current := range labels {
+		messageSize := protowire.SizeTag(labelNameField) +
+			protowire.SizeBytes(len(current.name)) +
+			protowire.SizeTag(labelValueField) +
+			protowire.SizeBytes(len(current.value))
+		labelSize += protowire.SizeTag(timeSeriesLabelsField) +
+			protowire.SizeBytes(messageSize)
+	}
+	labelBytes := make([]byte, 0, labelSize)
 	for _, current := range labels {
 		encoded := protowire.AppendTag(nil, labelNameField, protowire.BytesType)
 		encoded = protowire.AppendString(encoded, current.name)
 		encoded = protowire.AppendTag(encoded, labelValueField, protowire.BytesType)
 		encoded = protowire.AppendString(encoded, current.value)
-		rewritten = protowire.AppendTag(
-			rewritten,
+		labelBytes = protowire.AppendTag(
+			labelBytes,
 			timeSeriesLabelsField,
 			protowire.BytesType,
 		)
-		rewritten = protowire.AppendBytes(rewritten, encoded)
+		labelBytes = protowire.AppendBytes(labelBytes, encoded)
 	}
-	return append(rewritten, tail...), nil
+	key := sha256.Sum256(labelBytes)
+
+	result := rewrittenSeries{key: key}
+	// Unknown extension fields are decoupled from the staleness-marker
+	// lifecycle: they travel once with the normal part, even when it carries no
+	// samples, so cancelling every marker or never having one cannot drop them.
+	if hasSamples || len(unknown) > 0 {
+		normal := make([]byte, 0, len(labelBytes)+len(samples)+len(unknown))
+		normal = append(normal, labelBytes...)
+		normal = append(normal, samples...)
+		normal = append(normal, unknown...)
+		result.normal = normal
+		result.normalTimestampsMS = normalTimestampsMS
+	}
+	if len(staleSamples) > 0 {
+		timestamps := make([]int64, 0, len(staleSamples))
+		for timestampMS := range staleSamples {
+			timestamps = append(timestamps, timestampMS)
+		}
+		slices.Sort(timestamps)
+		encoding := &staleEncoding{labels: labelBytes}
+		result.stales = make([]staleSample, 0, len(timestamps))
+		for _, timestampMS := range timestamps {
+			result.stales = append(result.stales, staleSample{
+				encoding:    encoding,
+				sample:      staleSamples[timestampMS],
+				timestampMS: timestampMS,
+			})
+		}
+	}
+	return result, nil
 }
 
 // hashLabels identifies a series by its whole label set. The labels are already
@@ -365,20 +501,30 @@ func validLabelName(name string) bool {
 	return true
 }
 
-func validateSample(encoded []byte, limits Limits, now time.Time) error {
+func validateSample(encoded []byte, limits Limits, now time.Time) (int64, bool, error) {
 	var timestamp int64
 	found := false
+	stale := false
 	rest := encoded
 	for len(rest) > 0 {
 		number, kind, consumed := protowire.ConsumeTag(rest)
 		if consumed < 0 {
-			return fmt.Errorf("%w: malformed sample field", ErrPayloadInvalid)
+			return 0, false, fmt.Errorf("%w: malformed sample field", ErrPayloadInvalid)
 		}
 		rest = rest[consumed:]
+		if number == sampleValueField && kind == protowire.Fixed64Type {
+			value, size := protowire.ConsumeFixed64(rest)
+			if size < 0 {
+				return 0, false, fmt.Errorf("%w: malformed sample value", ErrPayloadInvalid)
+			}
+			rest = rest[size:]
+			stale = value == staleNaNBits
+			continue
+		}
 		if number == sampleTimestampField && kind == protowire.VarintType {
 			value, size := protowire.ConsumeVarint(rest)
 			if size < 0 {
-				return fmt.Errorf("%w: malformed sample timestamp", ErrPayloadInvalid)
+				return 0, false, fmt.Errorf("%w: malformed sample timestamp", ErrPayloadInvalid)
 			}
 			rest = rest[size:]
 			timestamp = int64(value)
@@ -387,19 +533,19 @@ func validateSample(encoded []byte, limits Limits, now time.Time) error {
 		}
 		size := protowire.ConsumeFieldValue(number, kind, rest)
 		if size < 0 {
-			return fmt.Errorf("%w: malformed sample field", ErrPayloadInvalid)
+			return 0, false, fmt.Errorf("%w: malformed sample field", ErrPayloadInvalid)
 		}
 		rest = rest[size:]
 	}
 	if !found || timestamp <= 0 {
-		return fmt.Errorf("%w: sample has no timestamp", ErrPayloadInvalid)
+		return 0, false, fmt.Errorf("%w: sample has no timestamp", ErrPayloadInvalid)
 	}
 	sampledAt := time.UnixMilli(timestamp)
 	if sampledAt.After(now.Add(limits.MaxSampleFuture)) {
-		return fmt.Errorf("%w: sample timestamp is in the future", ErrPayloadInvalid)
+		return 0, false, fmt.Errorf("%w: sample timestamp is in the future", ErrPayloadInvalid)
 	}
 	if sampledAt.Before(now.Add(-limits.MaxSampleAge)) {
-		return fmt.Errorf("%w: sample timestamp is too old", ErrPayloadInvalid)
+		return 0, false, fmt.Errorf("%w: sample timestamp is too old", ErrPayloadInvalid)
 	}
-	return nil
+	return timestamp, stale, nil
 }

@@ -347,7 +347,7 @@ function GRPCMatchRow({
         <Input
           value={match.service}
           aria-label={`${prefix} Service`}
-          placeholder="Service，例如 io.zke.API"
+          placeholder="Service，例如 io.yce.API"
           disabled={match.methodType === DEFAULT_OPTION}
           autoComplete="off"
           spellCheck={false}

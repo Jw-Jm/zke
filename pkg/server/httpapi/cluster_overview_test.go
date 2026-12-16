@@ -8,8 +8,8 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
-	"github.com/togettoyou/zke/pkg/server/clusteroverview"
-	"github.com/togettoyou/zke/pkg/server/kubernetesresource"
+	"yce/pkg/server/clusteroverview"
+	"yce/pkg/server/kubernetesresource"
 )
 
 type fakeClusterOverviewService struct {

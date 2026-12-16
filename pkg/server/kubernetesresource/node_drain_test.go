@@ -7,11 +7,11 @@ import (
 	"net/http"
 	"testing"
 
-	agentv1 "github.com/togettoyou/zke/api/agent/v1"
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	"k8s.io/apimachinery/pkg/types"
+	agentv1 "yce/api/agent/v1"
 )
 
 func TestEvictDrainPodUsesOnlyTheDedicatedUIDBoundSubresource(t *testing.T) {
@@ -142,15 +142,15 @@ func TestClassifyDrainPodRequiresProtectedNamespaceGrant(t *testing.T) {
 		reason    string
 	}{
 		{name: "Kubernetes system", namespace: "kube-system", reason: "SystemNamespacePermissionRequired"},
-		{name: "Agent", namespace: "zke-system", reason: "AgentNamespacePermissionRequired"},
+		{name: "Agent", namespace: "yce-system", reason: "AgentNamespacePermissionRequired"},
 		{name: "Kubernetes system granted", namespace: "kube-system", input: DrainNodeInput{SystemNamespaceManage: true}},
-		{name: "Agent granted", namespace: "zke-system", input: DrainNodeInput{AgentNamespaceManage: true}},
+		{name: "Agent granted", namespace: "yce-system", input: DrainNodeInput{AgentNamespaceManage: true}},
 	} {
 		t.Run(testCase.name, func(t *testing.T) {
 			pod := drainTestPod("controller-pod")
 			pod.Namespace = testCase.namespace
 			pod.OwnerReferences = []metav1.OwnerReference{{Kind: "ReplicaSet", Controller: &controller}}
-			testCase.input.AgentNamespace = "zke-system"
+			testCase.input.AgentNamespace = "yce-system"
 			result := service.classifyDrainPod(&pod, testCase.input)
 			if testCase.reason != "" {
 				if result.Decision != DrainPodBlock || result.Reason != testCase.reason {

@@ -87,14 +87,14 @@ func TestFoundationMigrationDeclaresRequiredContracts(t *testing.T) {
 
 	for _, required := range []string{
 		"CONSTRAINT role_bindings_scope_shape",
-		"UNIQUE NULLS NOT DISTINCT",
+		"role_bindings_global_unique_idx",
 		// Roles are data, and bindings reference them. The foreign key is also
 		// the lockout guard: a role somebody still holds cannot be deleted.
 		"CREATE TABLE roles",
 		"role text NOT NULL REFERENCES roles (name)",
 		"CREATE INDEX role_bindings_role_idx",
 		"CONSTRAINT clusters_project_scope_fk",
-		"agent_namespace text NOT NULL DEFAULT 'zke-system'",
+		"agent_namespace text NOT NULL DEFAULT 'yce-system'",
 		"CONSTRAINT agents_cluster_scope_fk",
 		"actor_user_id uuid",
 		"actor_agent_id uuid",
@@ -144,12 +144,12 @@ func TestFoundationMigrationDeclaresRequiredContracts(t *testing.T) {
 }
 
 func TestApplyIsIdempotent(t *testing.T) {
-	databaseURL := os.Getenv("ZKE_TEST_DATABASE_URL")
+	databaseURL := os.Getenv("YCE_TEST_DATABASE_URL")
 	if databaseURL == "" {
 		if os.Getenv("CI") != "" {
-			t.Fatal("ZKE_TEST_DATABASE_URL is required in CI")
+			t.Fatal("YCE_TEST_DATABASE_URL is required in CI")
 		}
-		t.Skip("ZKE_TEST_DATABASE_URL is not configured")
+		t.Skip("YCE_TEST_DATABASE_URL is not configured")
 	}
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
@@ -164,7 +164,7 @@ func TestApplyIsIdempotent(t *testing.T) {
 	if _, err := rand.Read(randomValue[:]); err != nil {
 		t.Fatal(err)
 	}
-	schemaName := "zke_migration_test_" + hex.EncodeToString(randomValue[:])
+	schemaName := "yce_migration_test_" + hex.EncodeToString(randomValue[:])
 	quotedSchemaName := pgx.Identifier{schemaName}.Sanitize()
 	if _, err := adminPool.Exec(ctx, "CREATE SCHEMA "+quotedSchemaName); err != nil {
 		adminPool.Close()
@@ -303,7 +303,7 @@ WHERE settings.singleton = true
 		t.Fatal(err)
 	}
 	if presetName != "本机回环预览" ||
-		registrationURL != "http://127.0.0.1:8080" ||
+		registrationURL != "https://127.0.0.1:8080" ||
 		quicAddress != "127.0.0.1:8443" {
 		t.Fatalf(
 			"default local endpoint = %q, %q, %q",
@@ -311,6 +311,44 @@ WHERE settings.singleton = true
 			registrationURL,
 			quicAddress,
 		)
+	}
+
+	// The seeded presets predate the HTTPS-only rule; the follow-up migration
+	// rewrites their plaintext enrollment URLs so neither is offered as-is.
+	presetRows, err := pool.Query(ctx, `
+SELECT registration_url
+FROM agent_endpoint_profiles
+WHERE id IN (
+    '00000000-0000-0000-0000-000000000010',
+    '00000000-0000-0000-0000-000000000011'
+)
+ORDER BY id`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer presetRows.Close()
+	presetURLs := []string{}
+	for presetRows.Next() {
+		var value string
+		if err := presetRows.Scan(&value); err != nil {
+			t.Fatal(err)
+		}
+		presetURLs = append(presetURLs, value)
+	}
+	if err := presetRows.Err(); err != nil {
+		t.Fatal(err)
+	}
+	wantPresetURLs := []string{
+		"https://127.0.0.1:8080",
+		"https://host.docker.internal:8080",
+	}
+	if len(presetURLs) != len(wantPresetURLs) {
+		t.Fatalf("seeded Agent endpoint presets = %v, want %v", presetURLs, wantPresetURLs)
+	}
+	for index, want := range wantPresetURLs {
+		if presetURLs[index] != want {
+			t.Fatalf("seeded Agent endpoint presets = %v, want %v", presetURLs, wantPresetURLs)
+		}
 	}
 
 	// The catalogue ships with one repository so that the Helm application
@@ -383,7 +421,7 @@ VALUES ($1, 'review-user', 'Review User', 'argon2id-placeholder', 'active', now(
 INSERT INTO clusters (id, tenant_id, project_id, name, status)
 VALUES ('30000000-0000-0000-0000-000000000001', $1, $2, 'wrong-scope', 'pending')
 `, tenantB, projectA)
-	requirePostgreSQLCode(t, err, "23503")
+	requireSQLState(t, err, "23503")
 
 	// The schema seeds no roles — the Server writes the builtin ones at startup
 	// — so a test exercising role_bindings has to create the role it names.
@@ -405,13 +443,13 @@ VALUES (
 INSERT INTO role_bindings (id, subject_id, role, scope_type)
 VALUES ('50000000-0000-0000-0000-000000000004', $1, 'no-such-role', 'global')
 `, userA)
-	requirePostgreSQLCode(t, err, "23503")
+	requireSQLState(t, err, "23503")
 
 	_, err = pool.Exec(ctx, `
 INSERT INTO role_bindings (id, subject_id, role, scope_type, tenant_id)
 VALUES ('50000000-0000-0000-0000-000000000001', $1, 'admin', 'global', $2)
 `, userA, tenantA)
-	requirePostgreSQLCode(t, err, "23514")
+	requireSQLState(t, err, "23514")
 
 	_, err = pool.Exec(ctx, `
 INSERT INTO role_bindings (id, subject_id, role, scope_type)
@@ -424,7 +462,7 @@ VALUES ('50000000-0000-0000-0000-000000000002', $1, 'admin', 'global')
 INSERT INTO role_bindings (id, subject_id, role, scope_type)
 VALUES ('50000000-0000-0000-0000-000000000003', $1, 'admin', 'global')
 `, userA)
-	requirePostgreSQLCode(t, err, "23505")
+	requireSQLState(t, err, "23505")
 
 	_, err = pool.Exec(ctx, `
 INSERT INTO audit_events (
@@ -440,7 +478,7 @@ VALUES (
     'request-1'
 )
 `)
-	requirePostgreSQLCode(t, err, "23514")
+	requireSQLState(t, err, "23514")
 
 	// The audit trail deliberately holds no foreign keys: an actor, a Tenant, a
 	// Project or a Cluster can be deleted, and the record of what happened to
@@ -507,6 +545,9 @@ WHERE schemaname = current_schema()
 
 	for _, required := range []string{
 		"role_bindings_scope_idx",
+		"role_bindings_global_unique_idx",
+		"role_bindings_tenant_unique_idx",
+		"role_bindings_project_unique_idx",
 		// The Cluster and Agent scope lookups have no index of their own: they
 		// ride the leading columns of the composite uniqueness constraints, so
 		// these are the names that must survive for the lookup to stay indexed.
@@ -523,15 +564,15 @@ WHERE schemaname = current_schema()
 		"enrollments_project_cluster_name_unique_idx",
 	} {
 		if !found[required] {
-			t.Errorf("required PostgreSQL index %q is missing", required)
+			t.Errorf("required database index %q is missing", required)
 		}
 	}
 }
 
-func requirePostgreSQLCode(t *testing.T, err error, code string) {
+func requireSQLState(t *testing.T, err error, code string) {
 	t.Helper()
 	if err == nil {
-		t.Fatalf("PostgreSQL operation succeeded, want SQLSTATE %s", code)
+		t.Fatalf("database operation succeeded, want SQLSTATE %s", code)
 	}
 
 	var postgresError *pgconn.PgError
@@ -539,6 +580,6 @@ func requirePostgreSQLCode(t *testing.T, err error, code string) {
 		t.Fatalf("error type = %T, want *pgconn.PgError: %v", err, err)
 	}
 	if postgresError.Code != code {
-		t.Fatalf("PostgreSQL SQLSTATE = %s, want %s: %v", postgresError.Code, code, err)
+		t.Fatalf("database SQLSTATE = %s, want %s: %v", postgresError.Code, code, err)
 	}
 }

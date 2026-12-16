@@ -16,7 +16,7 @@ import (
 // A chart's values.yaml and README answer "what does this do"; they do not
 // answer "what will this actually create". That question is only answerable by
 // reading the templates, and an operator who cannot read them from here reads
-// them by downloading the archive somewhere else — which is the one place ZKE
+// them by downloading the archive somewhere else — which is the one place YCE
 // has no say over what they get.
 //
 // So the whole archive is browsable, exactly as the repository published it.

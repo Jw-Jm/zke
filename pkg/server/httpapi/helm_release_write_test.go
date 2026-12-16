@@ -15,14 +15,14 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
-	"github.com/togettoyou/zke/pkg/server/agentconn"
-	"github.com/togettoyou/zke/pkg/server/audit"
-	"github.com/togettoyou/zke/pkg/server/auditaction"
-	"github.com/togettoyou/zke/pkg/server/auth"
-	"github.com/togettoyou/zke/pkg/server/helm"
-	httpmiddleware "github.com/togettoyou/zke/pkg/server/httpapi/middleware"
-	"github.com/togettoyou/zke/pkg/server/rbac"
-	"github.com/togettoyou/zke/pkg/shared/helmrelease"
+	"yce/pkg/server/agentconn"
+	"yce/pkg/server/audit"
+	"yce/pkg/server/auditaction"
+	"yce/pkg/server/auth"
+	"yce/pkg/server/helm"
+	httpmiddleware "yce/pkg/server/httpapi/middleware"
+	"yce/pkg/server/rbac"
+	"yce/pkg/shared/helmrelease"
 )
 
 // The service runs on a goroutine now, so everything the tests read back from
@@ -527,7 +527,7 @@ func TestHelmInstallResolvesClusterScopedFromPermissionsOnly(t *testing.T) {
 }
 
 // Who asked for the change is recorded on the revision itself, so `helm history`
-// outside ZKE shows it too.
+// outside YCE shows it too.
 func TestHelmWriteRecordsTheActorOnTheRevision(t *testing.T) {
 	t.Parallel()
 

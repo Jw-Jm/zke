@@ -1,12 +1,18 @@
 package store_test
 
 import (
+	"bytes"
 	"context"
+	"encoding/base64"
 	"errors"
+	"strings"
 	"testing"
 	"time"
 
-	"github.com/togettoyou/zke/pkg/server/store"
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"yce/pkg/server/secretbox"
+	"yce/pkg/server/store"
 )
 
 // The shipped preset is enabled but cannot reach the public endpoint without
@@ -20,7 +26,7 @@ func TestAIModelSettingsShipPreset(t *testing.T) {
 	pool := openIsolatedDatabase(t, ctx, databaseURL)
 	applyMigrations(t, ctx, pool)
 
-	settings, err := store.NewAIModelSettingsStore(pool).GetAIModelSettings(ctx)
+	settings, err := store.NewAIModelSettingsStore(pool, testAIModelKeyring(t)).GetAIModelSettings(ctx)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -55,7 +61,7 @@ func TestAIModelSettingsKeyIsKeptUnlessNamed(t *testing.T) {
 
 	pool := openIsolatedDatabase(t, ctx, databaseURL)
 	applyMigrations(t, ctx, pool)
-	settingsStore := store.NewAIModelSettingsStore(pool)
+	settingsStore := store.NewAIModelSettingsStore(pool, testAIModelKeyring(t))
 
 	key := "sk-first"
 	stored, err := settingsStore.UpdateAIModelSettings(ctx, aiModelUpdate(1, &key))
@@ -91,7 +97,7 @@ func TestAIModelSettingsRefuseAStaleRevision(t *testing.T) {
 
 	pool := openIsolatedDatabase(t, ctx, databaseURL)
 	applyMigrations(t, ctx, pool)
-	settingsStore := store.NewAIModelSettingsStore(pool)
+	settingsStore := store.NewAIModelSettingsStore(pool, testAIModelKeyring(t))
 
 	if _, err := settingsStore.UpdateAIModelSettings(ctx, aiModelUpdate(1, nil)); err != nil {
 		t.Fatal(err)
@@ -113,7 +119,7 @@ func TestAIModelSettingsRefuseEnabledWithoutEndpoint(t *testing.T) {
 	pool := openIsolatedDatabase(t, ctx, databaseURL)
 	applyMigrations(t, ctx, pool)
 
-	settingsStore := store.NewAIModelSettingsStore(pool)
+	settingsStore := store.NewAIModelSettingsStore(pool, testAIModelKeyring(t))
 	disabled, err := settingsStore.SetAIModelEnabled(ctx, store.SetAIModelEnabledParams{
 		Enabled: false, ExpectedRevision: 1, ActorUserID: testActorUserID, Now: time.Now().UTC(),
 	})
@@ -145,7 +151,7 @@ func TestAIModelEnabledIsAnIndependentRevisionedWrite(t *testing.T) {
 
 	pool := openIsolatedDatabase(t, ctx, databaseURL)
 	applyMigrations(t, ctx, pool)
-	settingsStore := store.NewAIModelSettingsStore(pool)
+	settingsStore := store.NewAIModelSettingsStore(pool, testAIModelKeyring(t))
 	configured, err := settingsStore.UpdateAIModelSettings(ctx, aiModelUpdate(1, nil))
 	if err != nil {
 		t.Fatal(err)
@@ -182,4 +188,315 @@ func aiModelUpdate(revision int64, apiKey *string) store.UpdateAIModelSettingsPa
 		ActorUserID:         testActorUserID,
 		Now:                 time.Now().UTC(),
 	}
+}
+
+func testAIModelKeyring(t *testing.T) *secretbox.Keyring {
+	t.Helper()
+	ring, err := secretbox.New(bytes.Repeat([]byte{0x5a}, 32), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return ring
+}
+
+// The stored column must not contain the credential, and a different master
+// key must not be able to read it.
+func TestAIModelCredentialIsSealedAtRest(t *testing.T) {
+	databaseURL := requireAuthTestDatabaseURL(t)
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+
+	pool := openIsolatedDatabase(t, ctx, databaseURL)
+	applyMigrations(t, ctx, pool)
+	ring := testAIModelKeyring(t)
+	settingsStore := store.NewAIModelSettingsStore(pool, ring)
+
+	key := "sk-at-rest-secret"
+	if _, err := settingsStore.UpdateAIModelSettings(ctx, aiModelUpdate(1, &key)); err != nil {
+		t.Fatal(err)
+	}
+
+	var plaintext, sealed string
+	if err := pool.QueryRow(ctx, `
+SELECT api_key, COALESCE(api_key_sealed, '')
+FROM ai_model_settings WHERE singleton = true`).Scan(&plaintext, &sealed); err != nil {
+		t.Fatal(err)
+	}
+	if plaintext != "" {
+		t.Fatalf("plaintext credential column = %q, want empty", plaintext)
+	}
+	if sealed == "" || strings.Contains(sealed, key) {
+		t.Fatalf("sealed credential = %q, want an opaque envelope", sealed)
+	}
+
+	other, err := secretbox.New(bytes.Repeat([]byte{0x11}, 32), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := store.NewAIModelSettingsStore(pool, other).GetAIModelSettings(ctx); !errors.Is(err, secretbox.ErrUnknownKey) {
+		t.Fatalf("read with a different master key error = %v, want ErrUnknownKey", err)
+	}
+}
+
+// An upgraded database still has the credential in the old column. Startup has
+// to move it, and do nothing the second time.
+func TestProtectStoredAPIKeySealsLegacyValueOnce(t *testing.T) {
+	databaseURL := requireAuthTestDatabaseURL(t)
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+
+	pool := openIsolatedDatabase(t, ctx, databaseURL)
+	applyMigrations(t, ctx, pool)
+	ring := testAIModelKeyring(t)
+
+	if _, err := pool.Exec(ctx, `
+UPDATE ai_model_settings SET api_key = 'sk-legacy', api_key_sealed = NULL
+WHERE singleton = true`); err != nil {
+		t.Fatal(err)
+	}
+	settingsStore := store.NewAIModelSettingsStore(pool, ring)
+	result, err := settingsStore.ProtectStoredAPIKey(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !result.SealedLegacy || result.Rotated {
+		t.Fatalf("first protection = %+v", result)
+	}
+	settings, err := settingsStore.GetAIModelSettings(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if settings.APIKey != "sk-legacy" || settings.APIKeyKeyVersion != ring.Version() {
+		t.Fatalf("sealed settings = %+v", settings)
+	}
+	result, err = settingsStore.ProtectStoredAPIKey(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if result.SealedLegacy || result.Rotated {
+		t.Fatalf("second protection repeated work: %+v", result)
+	}
+}
+
+// Rotation reads with the previous key and writes with the current one, so a
+// later start without the previous file still opens the credential.
+func TestProtectStoredAPIKeyRotatesWithPreviousKey(t *testing.T) {
+	databaseURL := requireAuthTestDatabaseURL(t)
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+
+	pool := openIsolatedDatabase(t, ctx, databaseURL)
+	applyMigrations(t, ctx, pool)
+
+	oldKey := bytes.Repeat([]byte{0x31}, 32)
+	newKey := bytes.Repeat([]byte{0x32}, 32)
+	oldRing, err := secretbox.New(oldKey, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	key := "sk-rotates"
+	if _, err := store.NewAIModelSettingsStore(pool, oldRing).UpdateAIModelSettings(
+		ctx, aiModelUpdate(1, &key),
+	); err != nil {
+		t.Fatal(err)
+	}
+
+	rotating, err := secretbox.New(newKey, oldKey)
+	if err != nil {
+		t.Fatal(err)
+	}
+	storeUnderRotation := store.NewAIModelSettingsStore(pool, rotating)
+	result, err := storeUnderRotation.ProtectStoredAPIKey(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !result.Rotated || result.SealedLegacy {
+		t.Fatalf("rotation result = %+v", result)
+	}
+
+	currentOnly, err := secretbox.New(newKey, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	settings, err := store.NewAIModelSettingsStore(pool, currentOnly).GetAIModelSettings(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if settings.APIKey != key || settings.APIKeyKeyVersion != currentOnly.Version() {
+		t.Fatalf("rotated settings = %+v", settings)
+	}
+}
+
+// Every non-empty envelope is authenticated on startup, not only the ones a
+// previous key produced. A same-version value that was damaged, malformed or
+// written by an unknown version must fail without being rewritten, and the
+// error must not describe what it protects. Restoring a readable value proves
+// the failure left the row recoverable, and a second start repeats no work.
+func TestProtectStoredAPIKeyAuthenticatesEverySealedValue(t *testing.T) {
+	databaseURL := requireAuthTestDatabaseURL(t)
+	ring := testAIModelKeyring(t)
+
+	cases := []struct {
+		name    string
+		prepare func(ctx context.Context, pool *pgxpool.Pool, settingsStore *store.AIModelSettingsStore) error
+		wantErr error
+	}{
+		{
+			name: "damaged same version",
+			prepare: func(
+				ctx context.Context, pool *pgxpool.Pool, _ *store.AIModelSettingsStore,
+			) error {
+				sealed, err := sealedAIModelCredential(ctx, pool)
+				if err != nil {
+					return err
+				}
+				parts := strings.Split(sealed, ".")
+				payload, err := base64.RawURLEncoding.DecodeString(parts[2])
+				if err != nil {
+					return err
+				}
+				payload[len(payload)-1] ^= 0x01
+				damaged := parts[0] + "." + parts[1] + "." +
+					base64.RawURLEncoding.EncodeToString(payload)
+				return replaceSealedAIModelCredential(ctx, pool, damaged)
+			},
+			wantErr: secretbox.ErrCorrupt,
+		},
+		{
+			name: "malformed envelope",
+			prepare: func(
+				ctx context.Context, pool *pgxpool.Pool, _ *store.AIModelSettingsStore,
+			) error {
+				return replaceSealedAIModelCredential(ctx, pool, "not-an-envelope")
+			},
+			wantErr: secretbox.ErrCorrupt,
+		},
+		{
+			name: "unknown version",
+			prepare: func(
+				ctx context.Context, pool *pgxpool.Pool, _ *store.AIModelSettingsStore,
+			) error {
+				sealed, err := sealedAIModelCredential(ctx, pool)
+				if err != nil {
+					return err
+				}
+				keyID, ok := secretbox.EnvelopeVersion(sealed)
+				if !ok {
+					return errors.New("test credential is not a readable envelope")
+				}
+				return replaceSealedAIModelCredential(ctx, pool, "v9."+keyID+".AAAA")
+			},
+			wantErr: secretbox.ErrCorrupt,
+		},
+		{
+			name: "unavailable key",
+			prepare: func(
+				ctx context.Context, pool *pgxpool.Pool, _ *store.AIModelSettingsStore,
+			) error {
+				other, err := secretbox.New(bytes.Repeat([]byte{0x11}, 32), nil)
+				if err != nil {
+					return err
+				}
+				_, err = store.NewAIModelSettingsStore(pool, other).UpdateAIModelSettings(
+					ctx, aiModelUpdate(2, stringPointer("sk-unavailable-key")),
+				)
+				return err
+			},
+			wantErr: secretbox.ErrUnknownKey,
+		},
+	}
+
+	for _, testCase := range cases {
+		t.Run(testCase.name, func(t *testing.T) {
+			ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+			defer cancel()
+
+			pool := openIsolatedDatabase(t, ctx, databaseURL)
+			applyMigrations(t, ctx, pool)
+			settingsStore := store.NewAIModelSettingsStore(pool, ring)
+
+			key := "sk-stored-credential"
+			if _, err := settingsStore.UpdateAIModelSettings(
+				ctx, aiModelUpdate(1, &key),
+			); err != nil {
+				t.Fatal(err)
+			}
+			if err := testCase.prepare(ctx, pool, settingsStore); err != nil {
+				t.Fatal(err)
+			}
+			broken, err := sealedAIModelCredential(ctx, pool)
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			_, err = settingsStore.ProtectStoredAPIKey(ctx)
+			if !errors.Is(err, testCase.wantErr) {
+				t.Fatalf("protection error = %v, want %v", err, testCase.wantErr)
+			}
+			if strings.Contains(err.Error(), key) || strings.Contains(err.Error(), broken) ||
+				strings.Contains(err.Error(), "sk-unavailable-key") {
+				t.Fatalf("protection error leaks the credential or its envelope: %v", err)
+			}
+
+			unchanged, err := sealedAIModelCredential(ctx, pool)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if unchanged != broken {
+				t.Fatal("a failed protection rewrote the stored credential")
+			}
+
+			var revision int64
+			if err := pool.QueryRow(ctx, `
+SELECT revision FROM ai_model_settings WHERE singleton = true`).Scan(&revision); err != nil {
+				t.Fatal(err)
+			}
+			if _, err := settingsStore.UpdateAIModelSettings(
+				ctx, aiModelUpdate(revision, stringPointer("sk-restored")),
+			); err != nil {
+				t.Fatal(err)
+			}
+			result, err := settingsStore.ProtectStoredAPIKey(ctx)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if result.SealedLegacy || result.Rotated {
+				t.Fatalf("protection repeated work on a readable credential: %+v", result)
+			}
+			restarted, err := settingsStore.ProtectStoredAPIKey(ctx)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if restarted.SealedLegacy || restarted.Rotated {
+				t.Fatalf("second start repeated work: %+v", restarted)
+			}
+			settings, err := settingsStore.GetAIModelSettings(ctx)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if settings.APIKey != "sk-restored" {
+				t.Fatalf("recovered credential = %q", settings.APIKey)
+			}
+		})
+	}
+}
+
+func stringPointer(value string) *string {
+	return &value
+}
+
+func sealedAIModelCredential(ctx context.Context, pool *pgxpool.Pool) (string, error) {
+	var sealed string
+	err := pool.QueryRow(ctx, `
+SELECT COALESCE(api_key_sealed, '')
+FROM ai_model_settings WHERE singleton = true`).Scan(&sealed)
+	return sealed, err
+}
+
+func replaceSealedAIModelCredential(
+	ctx context.Context, pool *pgxpool.Pool, sealed string,
+) error {
+	_, err := pool.Exec(ctx, `
+UPDATE ai_model_settings SET api_key_sealed = $1 WHERE singleton = true`, sealed)
+	return err
 }

@@ -1,5 +1,5 @@
-// Package pagination defines the single paging contract shared by every ZKE
-// list endpoint. ZKE uses offset paging rather than cursors so that the
+// Package pagination defines the single paging contract shared by every YCE
+// list endpoint. YCE uses offset paging rather than cursors so that the
 // Console can navigate by page number and show a stable total for a filtered
 // list; the price is that a very large offset costs the database a scan, which
 // is why Offset is capped.

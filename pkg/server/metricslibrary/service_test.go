@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/togettoyou/zke/pkg/server/rbac"
-	"github.com/togettoyou/zke/pkg/server/store"
+	"yce/pkg/server/rbac"
+	"yce/pkg/server/store"
 )
 
 const (
@@ -253,11 +253,11 @@ func TestExpressionsAreStoredAsWritten(t *testing.T) {
 	savedQueries := &stubStore{}
 	service := newService(t, savedQueries, true)
 	input := validInput()
-	input.Expression = `  up{zke_cluster_id="somebody-else"}  `
+	input.Expression = `  up{yce_cluster_id="somebody-else"}  `
 	if _, err := service.Create(context.Background(), projectID, authorID, input); err != nil {
 		t.Fatalf("Create() error = %v", err)
 	}
-	if savedQueries.created.Expression != `up{zke_cluster_id="somebody-else"}` {
+	if savedQueries.created.Expression != `up{yce_cluster_id="somebody-else"}` {
 		t.Errorf("stored expression = %q", savedQueries.created.Expression)
 	}
 }

@@ -6,7 +6,7 @@ import (
 	"maps"
 	"strings"
 
-	"github.com/togettoyou/zke/pkg/shared/resourcesummary"
+	"yce/pkg/shared/resourcesummary"
 )
 
 // cachedTokenPrefix marks a continuation this Server issued from an Agent's

@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
-	"github.com/togettoyou/zke/pkg/server/store"
+	"yce/pkg/server/store"
 )
 
 func TestAgentManagementStoreRevoke(t *testing.T) {

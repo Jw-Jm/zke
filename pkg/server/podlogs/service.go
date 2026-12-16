@@ -7,11 +7,11 @@ import (
 	"io"
 	"strings"
 
-	agentv1 "github.com/togettoyou/zke/api/agent/v1"
-	"github.com/togettoyou/zke/pkg/server/agentconn"
-	"github.com/togettoyou/zke/pkg/shared/agentprotocol"
-	"github.com/togettoyou/zke/pkg/shared/validation"
 	k8svalidation "k8s.io/apimachinery/pkg/util/validation"
+	agentv1 "yce/api/agent/v1"
+	"yce/pkg/server/agentconn"
+	"yce/pkg/shared/agentprotocol"
+	"yce/pkg/shared/validation"
 )
 
 var (

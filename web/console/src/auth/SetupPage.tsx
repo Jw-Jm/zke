@@ -19,7 +19,7 @@ import { useThemeStore } from "@/theme/theme-store";
  * rests on the same themed field, behind the same key light, drafting field and
  * grain, and is held by space rather than by a border.
  *
- * The topology is not repeated. Sign-in explains what ZKE is to somebody about
+ * The topology is not repeated. Sign-in explains what YCE is to somebody about
  * to use it; this page is a single administrative act with three fields, and a
  * drawing beside it would only make the act look longer than it is.
  */
@@ -84,14 +84,14 @@ export function SetupPage() {
 
   return (
     <div className="from-desktop-from to-desktop-to relative h-full overflow-y-auto bg-linear-to-br">
-      <div aria-hidden className="zke-auth-surface pointer-events-none absolute inset-0" />
-      <div aria-hidden className="zke-auth-dots pointer-events-none absolute inset-0" />
-      <div aria-hidden className="zke-grain pointer-events-none absolute inset-0" />
+      <div aria-hidden className="yce-auth-surface pointer-events-none absolute inset-0" />
+      <div aria-hidden className="yce-auth-dots pointer-events-none absolute inset-0" />
+      <div aria-hidden className="yce-grain pointer-events-none absolute inset-0" />
 
       <main className="relative z-10 flex min-h-full w-full items-center px-6 py-12">
         {/* The same measure the sign-in form is set to, so the two views hold
             their text in a column of one width. */}
-        <section className="zke-rise mx-auto w-full max-w-[336px]">
+        <section className="yce-rise mx-auto w-full max-w-[336px]">
           <p className="text-subtle-foreground text-[11px] font-medium">首次初始化</p>
 
           <div className="mt-3">
@@ -192,7 +192,7 @@ export function SetupPage() {
               <Alert tone="danger" role="presentation">
                 {failure}
                 {initialize.error && errorRequestId(initialize.error) ? (
-                  <span className="zke-mono mt-1 block text-xs opacity-80">
+                  <span className="yce-mono mt-1 block text-xs opacity-80">
                     请求 ID：{errorRequestId(initialize.error)}
                   </span>
                 ) : null}

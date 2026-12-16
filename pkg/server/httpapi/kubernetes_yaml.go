@@ -13,11 +13,11 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
-	"github.com/togettoyou/zke/pkg/server/audit"
-	"github.com/togettoyou/zke/pkg/server/auditaction"
-	httpmiddleware "github.com/togettoyou/zke/pkg/server/httpapi/middleware"
-	"github.com/togettoyou/zke/pkg/server/kubernetesresource"
-	"github.com/togettoyou/zke/pkg/server/kubernetesyaml"
+	"yce/pkg/server/audit"
+	"yce/pkg/server/auditaction"
+	httpmiddleware "yce/pkg/server/httpapi/middleware"
+	"yce/pkg/server/kubernetesresource"
+	"yce/pkg/server/kubernetesyaml"
 )
 
 const (
@@ -219,9 +219,9 @@ func setYAMLResponseHeaders(c *gin.Context) {
 }
 
 func writeYAML(c *gin.Context, result kubernetesyaml.Result, dryRun bool) {
-	c.Header("X-ZKE-Dry-Run", strconv.FormatBool(dryRun))
-	c.Header("X-ZKE-Resource-UID", result.UID)
-	c.Header("X-ZKE-Resource-Version", result.ResourceVersion)
+	c.Header("X-YCE-Dry-Run", strconv.FormatBool(dryRun))
+	c.Header("X-YCE-Resource-UID", result.UID)
+	c.Header("X-YCE-Resource-Version", result.ResourceVersion)
 	c.Data(http.StatusOK, kubernetesYAMLContentType+"; charset=utf-8", result.Manifest)
 }
 
@@ -243,7 +243,7 @@ func (handler *kubernetesYAMLHandler) respondYAMLError(
 		{kubernetesyaml.ErrResourceVersionChanged, http.StatusConflict, "resource_version_changed", "Kubernetes resource changed after the YAML was loaded"},
 		// Refused by the rules of the family's own API rather than by
 		// Kubernetes, and only reachable from the routes that have one.
-		{kubernetesresource.ErrPlatformLabelClaimed, http.StatusBadRequest, "platform_label_forbidden", "objects cannot claim the ZKE managed-by label"},
+		{kubernetesresource.ErrPlatformLabelClaimed, http.StatusBadRequest, "platform_label_forbidden", "objects cannot claim the YCE managed-by label"},
 		{kubernetesresource.ErrRoleRefImmutable, http.StatusConflict, "role_ref_immutable", "roleRef cannot be changed; delete the binding and create it again"},
 		{kubernetesresource.ErrSecretImmutable, http.StatusConflict, "secret_immutable", "immutable Secret data cannot be changed"},
 		{kubernetesresource.ErrSecretTypeImmutable, http.StatusConflict, "secret_type_immutable", "Secret type is fixed at creation"},

@@ -6,7 +6,7 @@ import (
 	"errors"
 	"testing"
 
-	agentv1 "github.com/togettoyou/zke/api/agent/v1"
+	agentv1 "yce/api/agent/v1"
 )
 
 func TestControlFrameRoundTrip(t *testing.T) {

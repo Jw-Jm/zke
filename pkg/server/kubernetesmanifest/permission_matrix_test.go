@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/togettoyou/zke/pkg/server/kubernetesresource"
+	"yce/pkg/server/kubernetesresource"
 )
 
 // One document of each family, in a manifest that reads like the ones operators
@@ -54,7 +54,7 @@ func fullManifestGrant() kubernetesresource.ManifestGrant {
 func TestManifestNodeDocumentAnswersToTheNodePermission(t *testing.T) {
 	t.Parallel()
 
-	service := NewService(Config{MaxDocuments: 20, FieldManager: "zke-manifest"})
+	service := NewService(Config{MaxDocuments: 20, FieldManager: "yce-manifest"})
 	manifest := document("v1", "Node", "", "worker-1")
 
 	for _, operation := range []Operation{OperationApply, OperationDelete} {
@@ -114,7 +114,7 @@ func TestManifestNodeDocumentAnswersToTheNodePermission(t *testing.T) {
 func TestManifestRefusesWhenAnySingleRequiredPermissionIsMissing(t *testing.T) {
 	t.Parallel()
 
-	service := NewService(Config{MaxDocuments: 20, FieldManager: "zke-manifest"})
+	service := NewService(Config{MaxDocuments: 20, FieldManager: "yce-manifest"})
 	drops := []struct {
 		name        string
 		drop        func(*kubernetesresource.ManifestGrant)
@@ -195,7 +195,7 @@ func TestManifestAppliesEveryFamilyUnderAFullGrant(t *testing.T) {
 
 	access := newFakeAccess()
 	access.grant = fullManifestGrant()
-	service := NewService(Config{MaxDocuments: 20, FieldManager: "zke-manifest"})
+	service := NewService(Config{MaxDocuments: 20, FieldManager: "yce-manifest"})
 
 	result, err := service.Execute(context.Background(), access, Input{
 		ClusterID: testClusterID,
@@ -231,7 +231,7 @@ func TestManifestAppliesEveryFamilyUnderAFullGrant(t *testing.T) {
 func TestManifestDeleteRequiresTheDeletePermissions(t *testing.T) {
 	t.Parallel()
 
-	service := NewService(Config{MaxDocuments: 20, FieldManager: "zke-manifest"})
+	service := NewService(Config{MaxDocuments: 20, FieldManager: "yce-manifest"})
 	existing := func() *fakeAccess {
 		access := newFakeAccess()
 		access.grant = fullManifestGrant()
@@ -306,7 +306,7 @@ func TestManifestRefusesEventsUnderEveryGrant(t *testing.T) {
 
 	access := newFakeAccess()
 	access.grant = fullManifestGrant()
-	service := NewService(Config{MaxDocuments: 20, FieldManager: "zke-manifest"})
+	service := NewService(Config{MaxDocuments: 20, FieldManager: "yce-manifest"})
 
 	manifest := document("v1", "ConfigMap", "test-env", "app-config") +
 		"---\n" + document("v1", "Event", "test-env", "something-happened")
@@ -342,7 +342,7 @@ func TestGenericPermissionsReachNoGuardedFamily(t *testing.T) {
 	access.grant = kubernetesresource.ManifestGrant{
 		ResourceCreate: true, ResourceUpdate: true, ResourceDelete: true,
 	}
-	service := NewService(Config{MaxDocuments: 20, FieldManager: "zke-manifest"})
+	service := NewService(Config{MaxDocuments: 20, FieldManager: "yce-manifest"})
 
 	result, err := service.Execute(context.Background(), access, Input{
 		ClusterID: testClusterID,

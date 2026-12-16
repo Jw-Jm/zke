@@ -1,7 +1,9 @@
 package metricsingest
 
 import (
+	"bytes"
 	"errors"
+	"math"
 	"testing"
 	"time"
 
@@ -34,7 +36,7 @@ func encodeSeries(series testSeries) []byte {
 	}
 	for _, sample := range series.samples {
 		inner := protowire.AppendTag(nil, 1, protowire.Fixed64Type)
-		inner = protowire.AppendFixed64(inner, uint64(int64(sample.value)))
+		inner = protowire.AppendFixed64(inner, math.Float64bits(sample.value))
 		inner = protowire.AppendTag(inner, sampleTimestampField, protowire.VarintType)
 		inner = protowire.AppendVarint(inner, uint64(sample.timestampMS))
 		encoded = protowire.AppendTag(encoded, timeSeriesSamplesField, protowire.BytesType)
@@ -120,10 +122,10 @@ func TestRewriteReplacesScopeLabelsTheClusterSent(t *testing.T) {
 	payload := encodeWriteRequest(testSeries{
 		labels: []label{
 			{name: "__name__", value: "node_cpu_seconds_total"},
-			// A Cluster claiming to be another one, plus a scope label ZKE
+			// A Cluster claiming to be another one, plus a scope label YCE
 			// does not even store. Both must disappear.
 			{name: ClusterLabel, value: "cls_impersonated"},
-			{name: "zke_tenant_id", value: "tenant_impersonated"},
+			{name: "yce_tenant_id", value: "tenant_impersonated"},
 			{name: "node", value: "node-1"},
 		},
 		samples: []testSample{{value: 3, timestampMS: now.UnixMilli()}},
@@ -167,7 +169,7 @@ func TestRewriteSortsTheScopeLabelIntoPlace(t *testing.T) {
 	payload := encodeWriteRequest(testSeries{
 		labels: []label{
 			{name: "__name__", value: "up"},
-			// Sorts after "zke_cluster_id", so appending the scope label
+			// Sorts after "yce_cluster_id", so appending the scope label
 			// without sorting would emit an out-of-order label set.
 			{name: "zone", value: "b"},
 		},
@@ -353,6 +355,289 @@ func TestRewriteAcceptsMetadataOnlyBatches(t *testing.T) {
 	if string(rewritten) != string(payload) {
 		t.Fatal("metadata-only batch was altered on the way through")
 	}
+}
+
+// A collector can pack a normal sample and a staleness marker for the same
+// series into one TimeSeries. Splitting them into separate rewritten series is
+// the only way both can be handled: the normal sample is stored now and the
+// marker is deferred by the gateway.
+func TestRewriteKeepsNormalAndStaleSamplesInOneTimeSeries(t *testing.T) {
+	t.Parallel()
+
+	now := time.Unix(1_755_216_000, 0).UTC()
+	payload := encodeWriteRequest(testSeries{
+		labels: []label{{name: "__name__", value: "up"}},
+		samples: []testSample{
+			{value: 1, timestampMS: now.UnixMilli()},
+			{value: testStaleNaN, timestampMS: now.Add(time.Second).UnixMilli()},
+		},
+	})
+	rewritten, stats, err := rewriteBatch(
+		payload,
+		[]label{{name: ClusterLabel, value: "cls_real"}},
+		testLimits(),
+		now,
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if stats.series != 1 || stats.samples != 2 {
+		t.Fatalf("stats = %+v", stats)
+	}
+	if len(stats.normalSeries) != 1 || len(stats.staleSeries) != 1 {
+		t.Fatalf("normal=%d stale=%d", len(stats.normalSeries), len(stats.staleSeries))
+	}
+	normal := decodeWriteRequest(t, rewritten)
+	if len(normal) != 1 || len(normal[0].samples) != 1 {
+		t.Fatalf("normal payload = %+v", normal)
+	}
+	if normal[0].samples[0].timestampMS != now.UnixMilli() {
+		t.Fatalf("normal timestamp = %d", normal[0].samples[0].timestampMS)
+	}
+	stale := decodeSeriesBody(t, encodeDeferredStale(stats.staleSeries[0]))
+	if len(stale) != 1 || len(stale[0].samples) != 1 {
+		t.Fatalf("stale payload = %+v", stale)
+	}
+	if stale[0].samples[0].valueBits != staleNaNBits {
+		t.Fatal("deferred body is not a stale marker")
+	}
+	if stale[0].samples[0].timestampMS != now.Add(time.Second).UnixMilli() {
+		t.Fatalf("stale timestamp = %d", stale[0].samples[0].timestampMS)
+	}
+}
+
+// A normal sample minutes after the marker is backfill, not a reload
+// replacement. Rewrite must keep both so the gateway can preserve the gap.
+func TestRewriteKeepsStaleMarkerBeforeBackfilledNormalSample(t *testing.T) {
+	t.Parallel()
+
+	now := time.Unix(1_755_216_000, 0).UTC()
+	payload := encodeWriteRequest(testSeries{
+		labels: []label{{name: "__name__", value: "up"}},
+		samples: []testSample{
+			{value: testStaleNaN, timestampMS: now.UnixMilli()},
+			{value: 1, timestampMS: now.Add(2 * time.Minute).UnixMilli()},
+		},
+	})
+	rewritten, stats, err := rewriteBatch(
+		payload,
+		[]label{{name: ClusterLabel, value: "cls_real"}},
+		testLimits(),
+		now.Add(3*time.Minute),
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(stats.normalSeries) != 1 || len(stats.staleSeries) != 1 {
+		t.Fatalf("normal=%d stale=%d", len(stats.normalSeries), len(stats.staleSeries))
+	}
+	if len(decodeWriteRequest(t, rewritten)) != 1 {
+		t.Fatal("backfilled normal sample was not kept")
+	}
+	stale := decodeSeriesBody(t, encodeDeferredStale(stats.staleSeries[0]))
+	if len(stale) != 1 || stale[0].samples[0].timestampMS != now.UnixMilli() {
+		t.Fatalf("stale marker = %+v", stale)
+	}
+}
+
+// Markers may arrive out of order and more than once. Every distinct marker is
+// an independent gap event and must be preserved for the gateway to match
+// against its own adjacent normal samples; exact duplicates are emitted once.
+func TestRewriteKeepsAllDistinctStaleMarkersPerTimeSeries(t *testing.T) {
+	t.Parallel()
+
+	now := time.Unix(1_755_216_000, 0).UTC()
+	payload := encodeWriteRequest(testSeries{
+		labels: []label{{name: "__name__", value: "up"}},
+		samples: []testSample{
+			{value: testStaleNaN, timestampMS: now.Add(3 * time.Second).UnixMilli()},
+			{value: 1, timestampMS: now.Add(2 * time.Second).UnixMilli()},
+			{value: testStaleNaN, timestampMS: now.UnixMilli()},
+			{value: testStaleNaN, timestampMS: now.Add(3 * time.Second).UnixMilli()},
+			{value: 1, timestampMS: now.Add(4 * time.Second).UnixMilli()},
+			{value: testStaleNaN, timestampMS: now.Add(5 * time.Second).UnixMilli()},
+		},
+	})
+	rewritten, stats, err := rewriteBatch(
+		payload,
+		[]label{{name: ClusterLabel, value: "cls_real"}},
+		testLimits(),
+		now,
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(stats.normalSeries) != 1 || len(stats.staleSeries) != 3 {
+		t.Fatalf("normal=%d stale=%d, want one normal group and three distinct stale events", len(stats.normalSeries), len(stats.staleSeries))
+	}
+	normal := decodeWriteRequest(t, rewritten)
+	if len(normal) != 1 || len(normal[0].samples) != 2 {
+		t.Fatalf("normal payload = %+v", normal)
+	}
+	if got := stats.normalSeries[0].timestampsMS; len(got) != 2 ||
+		got[0] != now.Add(2*time.Second).UnixMilli() ||
+		got[1] != now.Add(4*time.Second).UnixMilli() {
+		t.Fatalf("normal timestamps = %v", got)
+	}
+	wantStale := []int64{
+		now.UnixMilli(),
+		now.Add(3 * time.Second).UnixMilli(),
+		now.Add(5 * time.Second).UnixMilli(),
+	}
+	for index, deferred := range stats.staleSeries {
+		stale := decodeSeriesBody(t, encodeDeferredStale(deferred))
+		if len(stale) != 1 || len(stale[0].samples) != 1 {
+			t.Fatalf("stale payload = %+v", stale)
+		}
+		if got := stale[0].samples[0].timestampMS; got != wantStale[index] ||
+			deferred.timestampMS != wantStale[index] {
+			t.Fatalf("stale timestamp = %d / %d, want %d", got, deferred.timestampMS, wantStale[index])
+		}
+	}
+}
+
+func encodeDeferredStale(stale deferredStale) []byte {
+	size := stale.encoding.bodySize(stale.sample)
+	return stale.encoding.appendBody(make([]byte, 0, size), stale.sample)
+}
+
+// Multiple staleness markers split from one TimeSeries must share the
+// immutable label encoding instead of copying the labels for every marker.
+// Unknown extension fields ride once on the normal series part, not on any
+// cancellable marker.
+func TestRewriteSharesStaleEncodingAndKeepsUnknownFieldsOnce(t *testing.T) {
+	t.Parallel()
+
+	now := time.Unix(1_755_216_000, 0).UTC()
+	extra := protowire.AppendTag(nil, 3, protowire.BytesType)
+	extra = protowire.AppendBytes(extra, []byte("opaque"))
+	payload := encodeWriteRequest(testSeries{
+		labels: []label{
+			{name: "__name__", value: "up"},
+			{name: "node", value: "n1"},
+		},
+		samples: []testSample{
+			{value: testStaleNaN, timestampMS: now.Add(3 * time.Second).UnixMilli()},
+			{value: testStaleNaN, timestampMS: now.UnixMilli()},
+			{value: testStaleNaN, timestampMS: now.Add(5 * time.Second).UnixMilli()},
+		},
+		extra: extra,
+	})
+	rewritten, stats, err := rewriteBatch(
+		payload,
+		[]label{{name: ClusterLabel, value: "cls_real"}},
+		testLimits(),
+		now,
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(stats.staleSeries) != 3 {
+		t.Fatalf("stale markers = %d, want 3", len(stats.staleSeries))
+	}
+	normal := decodeWriteRequest(t, rewritten)
+	if len(normal) != 1 || len(normal[0].samples) != 0 {
+		t.Fatalf("normal part = %+v, want one label+extension series without samples", normal)
+	}
+	if got := bytes.Count(rewritten, []byte("opaque")); got != 1 {
+		t.Fatalf("unknown field count in rewritten payload = %d, want 1", got)
+	}
+	encoding := stats.staleSeries[0].encoding
+	for index, stale := range stats.staleSeries {
+		if stale.encoding != encoding {
+			t.Fatalf("marker %d has a separate label encoding", index)
+		}
+		if bytes.Count(stale.sample, []byte("opaque")) != 0 {
+			t.Fatalf("marker %d carries unknown fields in its sample", index)
+		}
+	}
+	body := encodeDeferredStale(stats.staleSeries[0])
+	if bytes.Count(body, []byte("opaque")) != 0 {
+		t.Fatalf("stale body carries unknown fields: %d", bytes.Count(body, []byte("opaque")))
+	}
+	if bytes.Count(body, []byte("__name__")) != 1 {
+		t.Fatalf("label count in body = %d, want 1", bytes.Count(body, []byte("__name__")))
+	}
+}
+
+// A TimeSeries carrying only extension fields and no samples still has to be
+// preserved once under its rewritten labels.
+func TestRewriteKeepsExtensionOnlySeries(t *testing.T) {
+	t.Parallel()
+
+	now := time.Unix(1_755_216_000, 0).UTC()
+	extra := protowire.AppendTag(nil, 3, protowire.BytesType)
+	extra = protowire.AppendBytes(extra, []byte("opaque"))
+	payload := encodeWriteRequest(testSeries{
+		labels: []label{{name: "__name__", value: "up"}, {name: "node", value: "n1"}},
+		extra:  extra,
+	})
+	rewritten, stats, err := rewriteBatch(
+		payload,
+		[]label{{name: ClusterLabel, value: "cls_real"}},
+		testLimits(),
+		now,
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if stats.series != 1 || len(stats.staleSeries) != 0 {
+		t.Fatalf("stats = %+v", stats)
+	}
+	series := decodeWriteRequest(t, rewritten)
+	if len(series) != 1 || len(series[0].samples) != 0 {
+		t.Fatalf("rewritten = %+v", series)
+	}
+	if series[0].labels[ClusterLabel] != "cls_real" || series[0].labels["node"] != "n1" {
+		t.Fatalf("labels = %v", series[0].labels)
+	}
+	if got := bytes.Count(rewritten, []byte("opaque")); got != 1 {
+		t.Fatalf("unknown field count = %d, want 1", got)
+	}
+}
+
+// The shared label encoding must not retain a large backing array borrowed
+// from the size of the whole TimeSeries payload.
+func TestRewriteStaleEncodingLabelsAreCompact(t *testing.T) {
+	t.Parallel()
+
+	now := time.Unix(1_755_216_000, 0).UTC()
+	extra := protowire.AppendTag(nil, 3, protowire.BytesType)
+	extra = protowire.AppendBytes(extra, bytes.Repeat([]byte("x"), 2048))
+	payload := encodeWriteRequest(testSeries{
+		labels: []label{{name: "__name__", value: "up"}, {name: "node", value: "n1"}},
+		samples: []testSample{
+			{value: testStaleNaN, timestampMS: now.Add(time.Second).UnixMilli()},
+			{value: 1, timestampMS: now.UnixMilli()},
+		},
+		extra: extra,
+	})
+	_, stats, err := rewriteBatch(
+		payload,
+		[]label{{name: ClusterLabel, value: "cls_real"}},
+		testLimits(),
+		now,
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(stats.staleSeries) != 1 {
+		t.Fatalf("stale markers = %d, want 1", len(stats.staleSeries))
+	}
+	labels := stats.staleSeries[0].encoding.labels
+	if len(labels) > 256 {
+		t.Fatalf("label encoding length = %d, unexpectedly large", len(labels))
+	}
+	if cap(labels) != len(labels) {
+		t.Fatalf("label encoding cap = %d, want exact len %d", cap(labels), len(labels))
+	}
+}
+
+func decodeSeriesBody(t *testing.T, body []byte) []decodedSeries {
+	t.Helper()
+	payload := protowire.AppendTag(nil, writeRequestTimeSeriesField, protowire.BytesType)
+	payload = protowire.AppendBytes(payload, body)
+	return decodeWriteRequest(t, payload)
 }
 
 func containsSubslice(haystack []byte, needle []byte) bool {

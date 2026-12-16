@@ -10,10 +10,6 @@ import (
 	"strconv"
 	"strings"
 
-	agentv1 "github.com/togettoyou/zke/api/agent/v1"
-	"github.com/togettoyou/zke/pkg/shared/agentprotocol"
-	"github.com/togettoyou/zke/pkg/shared/observability"
-	"github.com/togettoyou/zke/pkg/shared/workloadbudget"
 	appsv1 "k8s.io/api/apps/v1"
 	corev1 "k8s.io/api/core/v1"
 	rbacv1 "k8s.io/api/rbac/v1"
@@ -21,6 +17,10 @@ import (
 	"k8s.io/apimachinery/pkg/api/resource"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/client-go/kubernetes"
+	agentv1 "yce/api/agent/v1"
+	"yce/pkg/shared/agentprotocol"
+	"yce/pkg/shared/observability"
+	"yce/pkg/shared/workloadbudget"
 )
 
 const (
@@ -30,6 +30,25 @@ const (
 	// them, so an older Server still installs the collector it used to.
 	legacyCollectorCPURequest    = "50m"
 	legacyCollectorMemoryRequest = "128Mi"
+
+	// collectorConfigCheckInterval is how often vmagent re-reads the scrape
+	// configuration projected from its ConfigMap. Without it a reinstall
+	// updates the ConfigMap but the running process keeps the configuration it
+	// started with until somebody sends POST /-/reload, and the Console shows a
+	// freshly installed component producing no new series. 30s matches the
+	// default scrape interval: the bound an operator waits for is one projected
+	// volume sync (about a minute) plus this interval, not an unbounded one.
+	collectorConfigCheckInterval = "30s"
+
+	// collectorScrapeAlignInterval keeps the first scrape after a config reload
+	// close to the new worker starting. vmagent restarts every scrape worker
+	// when scrape_interval changes and otherwise delays the first scrape by a
+	// random part of the new interval; that delay turns a healthy target into a
+	// gap longer than the query staleness window. Aligning to quarter-second
+	// boundaries bounds the transition gap to the previous interval plus 250ms,
+	// leaving margin inside the query staleness tolerance instead of sitting on
+	// its edge.
+	collectorScrapeAlignInterval = "250ms"
 )
 
 // newKubernetesMetricsCollectorHandler installs, removes and reports on the
@@ -148,7 +167,7 @@ func collectorStatus(
 		return collectorKubernetesFailure("read metrics collector Deployment", err), nil
 	default:
 		// An object with our name that we do not own is reported as
-		// "not installed by ZKE": claiming it would let an install overwrite
+		// "not installed by YCE": claiming it would let an install overwrite
 		// something the Cluster's own operators put there.
 		if managedByAgent(deployment.Labels) {
 			state.Installed = true
@@ -288,7 +307,7 @@ func (placement collectorPlacement) ingestURL() (string, error) {
 		return "", errors.New("Agent is not running in the Cluster")
 	}
 	return fmt.Sprintf(
-		"http://%s.%s.svc:%d%s",
+		"https://%s.%s.svc:%d%s",
 		observability.IngestServiceName,
 		placement.Namespace,
 		observability.IngestPort,
@@ -471,9 +490,18 @@ func installMetricsCollector(
 	// The targets come before the collector's own configuration, because that
 	// configuration says what to scrape and a job for something that was never
 	// installed fails every interval.
+	tlsMaterial := collectorTLSMaterial{}
+	if request.GetKubeStateMetrics() != nil || request.GetNodeExporter() != nil {
+		var err error
+		tlsMaterial, err = ensureCollectorTLS(ctx, client, namespace)
+		if err != nil {
+			return collectorApplyFailure("metrics collector TLS material", err), nil
+		}
+	}
+	kubeletTrust := loadKubeletTrust(ctx, client, namespace)
 	if request.GetKubeStateMetrics() != nil {
 		if err := applyKubeStateMetrics(
-			ctx, client, namespace, request.GetKubeStateMetrics(),
+			ctx, client, namespace, request.GetKubeStateMetrics(), tlsMaterial,
 		); err != nil {
 			return collectorApplyFailure("kube-state-metrics", err), nil
 		}
@@ -481,28 +509,44 @@ func installMetricsCollector(
 	nodeExporterReason, nodeExporterMessage := "", ""
 	if request.GetNodeExporter() != nil {
 		nodeExporterReason, nodeExporterMessage = applyNodeExporter(
-			ctx, client, namespace, request.GetNodeExporter(),
+			ctx, client, namespace, request.GetNodeExporter(), tlsMaterial,
 		)
 	}
 
+	annotations := nodeExporterAnnotations(nodeExporterReason, nodeExporterMessage)
+	for key, value := range kubeletUnavailableAnnotations(kubeletTrust.Reason, kubeletTrust.Message) {
+		if annotations == nil {
+			annotations = map[string]string{}
+		}
+		annotations[key] = value
+	}
+	if kubeletTrust.Available {
+		if annotations == nil {
+			annotations = map[string]string{}
+		}
+		annotations["yce.io/kubelet-metrics-trust-source"] = kubeletTrust.Source
+	}
 	configMap := &corev1.ConfigMap{
 		ObjectMeta: metav1.ObjectMeta{
 			Name:      observability.CollectorConfigMapName,
 			Namespace: namespace,
 			Labels:    labels,
-			// Why the node metrics exporter is missing, recorded where a later
-			// status read can still find it. Without this the Console would show
-			// "not installed" for a component the Cluster refused, and the
-			// operator would have to reinstall just to see the reason again.
+			// Why a component is missing, recorded where a later status read
+			// can still find it. Without this the Console would show "not
+			// installed" for a component the Cluster refused or an operator
+			// never trusted, and the operator would have to reinstall just to
+			// see the reason again.
 			// Annotations rather than data: changing them does not remount the
 			// collector's configuration volume.
-			Annotations: nodeExporterAnnotations(nodeExporterReason, nodeExporterMessage),
+			Annotations: annotations,
 		},
 		Data: map[string]string{
 			observability.CollectorConfigKey: renderCollectorScrapeConfig(
 				namespace,
 				request,
 				request.GetNodeExporter() != nil && nodeExporterReason == "",
+				tlsMaterial,
+				kubeletTrust.Available,
 			),
 		},
 	}
@@ -534,7 +578,9 @@ func installMetricsCollector(
 		return collectorApplyFailure("ConfigMap", err), nil
 	}
 
-	deployment, err := renderCollectorDeployment(namespace, ingestURL, labels, request)
+	deployment, err := renderCollectorDeployment(
+		namespace, ingestURL, labels, request, tlsMaterial,
+	)
 	if err != nil {
 		return collectorFailure(
 			agentv1.ResultCode_RESULT_CODE_INVALID_ARGUMENT,
@@ -756,6 +802,23 @@ func uninstallMetricsCollector(
 			},
 		},
 		{
+			kind: "metrics collector TLS ConfigMap",
+			labels: func() (map[string]string, error) {
+				existing, err := client.CoreV1().ConfigMaps(namespace).Get(
+					ctx, collectorTLSWebConfigMapName, metav1.GetOptions{},
+				)
+				if err != nil {
+					return nil, err
+				}
+				return existing.Labels, nil
+			},
+			delete: func() error {
+				return client.CoreV1().ConfigMaps(namespace).Delete(
+					ctx, collectorTLSWebConfigMapName, metav1.DeleteOptions{},
+				)
+			},
+		},
+		{
 			kind: "ClusterRoleBinding",
 			labels: func() (map[string]string, error) {
 				existing, err := client.RbacV1().ClusterRoleBindings().Get(
@@ -807,6 +870,23 @@ func uninstallMetricsCollector(
 			},
 		},
 		{
+			kind: "metrics collector TLS Secret",
+			labels: func() (map[string]string, error) {
+				existing, err := client.CoreV1().Secrets(namespace).Get(
+					ctx, collectorTLSSecretName, metav1.GetOptions{},
+				)
+				if err != nil {
+					return nil, err
+				}
+				return existing.Labels, nil
+			},
+			delete: func() error {
+				return client.CoreV1().Secrets(namespace).Delete(
+					ctx, collectorTLSSecretName, metav1.DeleteOptions{},
+				)
+			},
+		},
+		{
 			kind: "Secret",
 			labels: func() (map[string]string, error) {
 				existing, err := client.CoreV1().Secrets(namespace).Get(
@@ -839,7 +919,7 @@ func uninstallMetricsCollector(
 				agentv1.ResultCode_RESULT_CODE_CONFLICT,
 				http.StatusConflict,
 				"CollectorObjectNotManaged",
-				"an existing "+deletion.kind+" with the collector name is not managed by ZKE",
+				"an existing "+deletion.kind+" with the collector name is not managed by YCE",
 			), nil
 		}
 		if err := deletion.delete(); err != nil && !apierrors.IsNotFound(err) {
@@ -871,7 +951,7 @@ func ensureIngestSecret(
 	)
 	if err == nil {
 		if !managedByAgent(existing.Labels) {
-			return errors.New("existing metrics ingest Secret is not managed by ZKE")
+			return errors.New("existing metrics ingest Secret is not managed by YCE")
 		}
 		if len(existing.Data[observability.IngestTokenKey]) >= minMetricsIngestTokenLength {
 			return nil
@@ -883,30 +963,36 @@ func ensureIngestSecret(
 	if _, err := rand.Read(value); err != nil {
 		return errors.New("generate metrics ingest token")
 	}
-	secret := &corev1.Secret{
-		ObjectMeta: metav1.ObjectMeta{
-			Name:      observability.IngestSecretName,
-			Namespace: namespace,
-			Labels:    observability.CollectorLabels(),
-		},
-		Type: corev1.SecretTypeOpaque,
-		// Data rather than StringData: the value is already a byte slice here,
-		// and StringData would be converted by the API server, leaving the
-		// object this Agent just wrote different from the one it reads back.
-		Data: map[string][]byte{
-			observability.IngestTokenKey: []byte(
-				base64.RawURLEncoding.EncodeToString(value),
-			),
-		},
-	}
+	token := []byte(base64.RawURLEncoding.EncodeToString(value))
 	if apierrors.IsNotFound(err) {
+		secret := &corev1.Secret{
+			ObjectMeta: metav1.ObjectMeta{
+				Name:      observability.IngestSecretName,
+				Namespace: namespace,
+				Labels:    observability.CollectorLabels(),
+			},
+			Type: corev1.SecretTypeOpaque,
+			// Data rather than StringData: the value is already a byte slice
+			// here, and StringData would be converted by the API server,
+			// leaving the object this Agent just wrote different from the one
+			// it reads back.
+			Data: map[string][]byte{
+				observability.IngestTokenKey: token,
+			},
+		}
 		_, createErr := client.CoreV1().Secrets(namespace).Create(
 			ctx, secret, metav1.CreateOptions{},
 		)
 		return createErr
 	}
+	// Update rather than replace: the same Secret carries the endpoint's TLS
+	// pair, and rewriting the object would erase it.
+	if existing.Data == nil {
+		existing.Data = map[string][]byte{}
+	}
+	existing.Data[observability.IngestTokenKey] = token
 	_, updateErr := client.CoreV1().Secrets(namespace).Update(
-		ctx, secret, metav1.UpdateOptions{},
+		ctx, existing, metav1.UpdateOptions{},
 	)
 	return updateErr
 }
@@ -933,7 +1019,7 @@ func applyCollectorObject(
 	}
 	if !managedByAgent(current) {
 		return fmt.Errorf(
-			"existing %s with the collector name is not managed by ZKE",
+			"existing %s with the collector name is not managed by YCE",
 			kind,
 		)
 	}
@@ -945,6 +1031,7 @@ func renderCollectorDeployment(
 	ingestURL string,
 	labels map[string]string,
 	request *agentv1.MetricsCollectorRequest,
+	tlsMaterial collectorTLSMaterial,
 ) (*appsv1.Deployment, error) {
 	bufferSize, err := resource.ParseQuantity(request.GetBufferSize())
 	if err != nil {
@@ -955,6 +1042,10 @@ func renderCollectorDeployment(
 		return nil, err
 	}
 	replicas := int32(1)
+	podAnnotations := map[string]string{}
+	if tlsMaterial.enabled() {
+		podAnnotations[collectorTLSFingerprintAnnotation] = tlsMaterial.CollectorFingerprint
+	}
 	return &appsv1.Deployment{
 		ObjectMeta: metav1.ObjectMeta{
 			Name:      observability.CollectorName,
@@ -972,7 +1063,7 @@ func renderCollectorDeployment(
 				"app.kubernetes.io/name": observability.CollectorName,
 			}},
 			Template: corev1.PodTemplateSpec{
-				ObjectMeta: metav1.ObjectMeta{Labels: labels},
+				ObjectMeta: metav1.ObjectMeta{Labels: labels, Annotations: podAnnotations},
 				Spec: corev1.PodSpec{
 					ServiceAccountName:           observability.CollectorName,
 					AutomountServiceAccountToken: pointerTo(true),
@@ -981,10 +1072,18 @@ func renderCollectorDeployment(
 						Image:           request.GetImage(),
 						ImagePullPolicy: corev1.PullPolicy(request.GetImagePullPolicy()),
 						Args: []string{
-							"-promscrape.config=/etc/zke-metrics/" + observability.CollectorConfigKey,
+							"-promscrape.config=/etc/yce-metrics/" + observability.CollectorConfigKey,
+							// Re-read the mounted file instead of waiting for a
+							// manual reload. vmagent keeps the previous valid
+							// configuration when the new one does not parse, so a
+							// bad write costs the next interval rather than
+							// collection.
+							"-promscrape.configCheckInterval=" + collectorConfigCheckInterval,
 							"-remoteWrite.url=" + ingestURL,
-							"-remoteWrite.bearerTokenFile=/etc/zke-metrics-credentials/" +
+							"-remoteWrite.bearerTokenFile=/etc/yce-metrics-credentials/" +
 								observability.IngestTokenKey,
+							"-remoteWrite.tlsCAFile=/etc/yce-metrics-credentials/" +
+								observability.IngestTLSCAKey,
 							"-remoteWrite.tmpDataPath=/buffer",
 							// Plain bytes rather than the configured string: the
 							// buffer size is a Kubernetes quantity because it is
@@ -1003,10 +1102,18 @@ func renderCollectorDeployment(
 						},
 						Resources: resources,
 						VolumeMounts: []corev1.VolumeMount{
-							{Name: "config", MountPath: "/etc/zke-metrics", ReadOnly: true},
+							{Name: "config", MountPath: "/etc/yce-metrics", ReadOnly: true},
 							{
 								Name:      "credentials",
-								MountPath: "/etc/zke-metrics-credentials",
+								MountPath: "/etc/yce-metrics-credentials",
+								ReadOnly:  true,
+							},
+							{
+								// The scrape-side trust roots. Only public CA
+								// material is projected here: the exporters' private
+								// keys stay in their own Pods.
+								Name:      "trust",
+								MountPath: collectorTrustMountPath,
 								ReadOnly:  true,
 							},
 							{Name: "buffer", MountPath: "/buffer"},
@@ -1028,6 +1135,56 @@ func renderCollectorDeployment(
 							VolumeSource: corev1.VolumeSource{
 								Secret: &corev1.SecretVolumeSource{
 									SecretName: observability.IngestSecretName,
+									// Only the token and the public certificate:
+									// the collector has no reason to hold the
+									// endpoint's private key.
+									Items: []corev1.KeyToPath{
+										{Key: observability.IngestTokenKey, Path: observability.IngestTokenKey},
+										{Key: observability.IngestTLSCAKey, Path: observability.IngestTLSCAKey},
+									},
+								},
+							},
+						},
+						{
+							Name: "trust",
+							VolumeSource: corev1.VolumeSource{
+								Projected: &corev1.ProjectedVolumeSource{
+									Sources: []corev1.VolumeProjection{
+										{
+											// The CA the two YCE-managed exporters
+											// were issued from. Optional so an
+											// install without either exporter, or
+											// one where the Secret has not been
+											// written yet, still starts.
+											Secret: &corev1.SecretProjection{
+												LocalObjectReference: corev1.LocalObjectReference{
+													Name: collectorTLSSecretName,
+												},
+												Items: []corev1.KeyToPath{{
+													Key:  collectorTLSSubjectKey,
+													Path: exporterTrustFileName,
+												}},
+												Optional: pointerTo(true),
+											},
+										},
+										{
+											// The operator-provisioned kubelet
+											// serving CA for this Cluster. Absent
+											// means the kubelet jobs were not
+											// rendered, not that verification is
+											// skipped.
+											ConfigMap: &corev1.ConfigMapProjection{
+												LocalObjectReference: corev1.LocalObjectReference{
+													Name: kubeletTrustConfigMapName,
+												},
+												Items: []corev1.KeyToPath{{
+													Key:  kubeletTrustCAKey,
+													Path: kubeletTrustFileName,
+												}},
+												Optional: pointerTo(true),
+											},
+										},
+									},
 								},
 							},
 						},
@@ -1104,19 +1261,27 @@ func renderCollectorScrapeConfig(
 	namespace string,
 	request *agentv1.MetricsCollectorRequest,
 	nodeExporterInstalled bool,
+	tlsMaterial collectorTLSMaterial,
+	kubeletTrustAvailable bool,
 ) string {
 	config := fmt.Sprintf(`global:
   scrape_interval: %s
 scrape_configs:
 `, request.GetScrapeInterval())
-	for _, job := range kubeletScrapeJobs {
-		config += renderKubeletScrapeJob(job, request.GetKubeletMetricsPort())
+	// The kubelet is scraped only when this Cluster supplied the CA its serving
+	// certificate is signed by. Without it there is no way to verify the peer,
+	// and §5 rejects both skipping verification and falling back to plaintext,
+	// so the source is left uncollected and reported as unavailable.
+	if kubeletTrustAvailable {
+		for _, job := range kubeletScrapeJobs {
+			config += renderKubeletScrapeJob(job, request.GetKubeletMetricsPort())
+		}
 	}
-	if request.GetKubeStateMetrics() != nil {
+	if request.GetKubeStateMetrics() != nil && tlsMaterial.enabled() {
 		config += renderKubeStateScrapeJob(namespace)
 	}
-	if nodeExporterInstalled {
-		config += renderNodeExporterScrapeJob()
+	if nodeExporterInstalled && tlsMaterial.enabled() {
+		config += renderNodeExporterScrapeJob(namespace)
 	}
 	config += renderPlatformScrapeJobs()
 	config += renderAnnotatedEndpointScrapeJobs()
@@ -1145,15 +1310,22 @@ type kubeletScrapeJob struct {
 	// indistinguishable from one another.
 	dropWithoutPod string
 	// honorTimestamps takes the timestamps the endpoint reports rather than the
-	// moment of the scrape. Right for the resource endpoint, which Kubernetes
-	// stamps from the sample it took; wrong for cAdvisor, whose housekeeping
-	// runs on its own interval and whose stamps therefore arrive out of step
-	// with the scrape that carried them.
+	// moment of the scrape. All three endpoints leave it off. cAdvisor and the
+	// kubelet internals stamp on their own schedules, and the resource endpoint's
+	// per-sample stamps are close to scrape time but still vary by series.
+	// vmagent v1.149.0 emits reload staleness markers with the cached explicit
+	// timestamps from its previous scrape body when this is on; changing
+	// scrape_interval can then flush a marker stamped at the old last sample
+	// (up to one old interval ago), outside the Server's bounded replacement
+	// window, which hides a healthy resource series until the next scrape.
+	// Scrape timestamps keep reload markers ordered before the aligned first
+	// sample; the cost is at most the sub-second collection offset of kubelet's
+	// own stamps on a 1s+ query grid.
 	honorTimestamps bool
 }
 
 var kubeletScrapeJobs = []kubeletScrapeJob{
-	{name: "kubelet-resource", path: "/metrics/resource", honorTimestamps: true},
+	{name: "kubelet-resource", path: "/metrics/resource"},
 	{
 		// Throttling and per-Pod network, neither of which the resource endpoint
 		// reports. A container held at its CPU limit shows no anomaly in usage —
@@ -1259,12 +1431,14 @@ func renderKubeletScrapeJob(job kubeletScrapeJob, port uint32) string {
 	config := fmt.Sprintf(`  - job_name: %s
     scheme: https
     metrics_path: %s
+    scrape_align_interval: %s
     honor_timestamps: %t
     tls_config:
-      # The kubelet serving certificate is usually signed by a CA the
-      # ServiceAccount bundle does not contain. The connection stays inside the
-      # Cluster and carries only the ServiceAccount token.
-      insecure_skip_verify: true
+      # The kubelet serving certificate is issued by the Cluster, not by YCE.
+      # This is the CA the Cluster's operator supplied for it; the scrape
+      # verifies the chain and the Node address against the certificate's SAN.
+      ca_file: %s/%s
+      min_version: TLS12
     authorization:
       type: Bearer
       credentials_file: /var/run/secrets/kubernetes.io/serviceaccount/token
@@ -1279,9 +1453,10 @@ func renderKubeletScrapeJob(job kubeletScrapeJob, port uint32) string {
       # Scope labels come from the Server, which derives them from this Agent's
       # connection identity. Anything with the prefix would be dropped there, so
       # none is sent.
-      - regex: ^zke_.*$
+      - regex: ^yce_.*$
         action: labeldrop
-`, job.name, job.path, job.honorTimestamps, port)
+`, job.name, job.path, collectorScrapeAlignInterval, job.honorTimestamps,
+		collectorTrustMountPath, kubeletTrustFileName, port)
 	if job.keep == "" {
 		return config
 	}
@@ -1312,14 +1487,23 @@ func renderKubeletScrapeJob(job kubeletScrapeJob, port uint32) string {
 // list Pods just to find one address.
 func renderKubeStateScrapeJob(namespace string) string {
 	return fmt.Sprintf(`  - job_name: kube-state-metrics
-    scheme: http
+    scheme: https
     metrics_path: /metrics
+    scrape_align_interval: %s
+    tls_config:
+      # Issued by the per-Cluster collector CA; the target is the Service's
+      # DNS name, which is what the certificate names.
+      ca_file: %s/%s
+      min_version: TLS12
     static_configs:
       - targets: ['%s.%s.svc:%d']
     relabel_configs:
-      - regex: ^zke_.*$
+      - regex: ^yce_.*$
         action: labeldrop
-%s`, observability.KubeStateName, namespace, observability.KubeStatePort, kubeStateMetricFilter())
+%s`, collectorScrapeAlignInterval,
+		collectorTrustMountPath, exporterTrustFileName,
+		observability.KubeStateName, namespace, observability.KubeStatePort,
+		kubeStateMetricFilter())
 }
 
 // kubeStateMetricFilter drops the object series nothing queries.
@@ -1347,12 +1531,12 @@ func kubeStateMetricFilter() string {
 	return fmt.Sprintf(`    metric_relabel_configs:
       - source_labels: [__name__, reason]
         regex: (%s);(%s)
-        target_label: __tmp_zke_keep
+        target_label: __tmp_yce_keep
         replacement: "yes"
-      - source_labels: [__name__, __tmp_zke_keep]
+      - source_labels: [__name__, __tmp_yce_keep]
         regex: (%s);
         action: drop
-      - regex: ^__tmp_zke_keep$
+      - regex: ^__tmp_yce_keep$
         action: labeldrop
       - source_labels: [__name__, condition]
         regex: kube_pod_status_ready;(false|unknown)
@@ -1364,10 +1548,18 @@ func kubeStateMetricFilter() string {
 // job discovers kubelets: it runs on the host network of every Node, so the
 // Node's own address plus its port is where it answers. Reusing Node discovery
 // means the collector needs no permission it does not already hold.
-func renderNodeExporterScrapeJob() string {
+func renderNodeExporterScrapeJob(namespace string) string {
 	return fmt.Sprintf(`  - job_name: node-exporter
-    scheme: http
+    scheme: https
     metrics_path: /metrics
+    scrape_align_interval: %s
+    tls_config:
+      # The exporter answers on every Node's address, so the certificate names
+      # one stable identity and the scrape verifies that name instead of the
+      # address it dialled.
+      ca_file: %s/%s
+      server_name: %s.%s.svc
+      min_version: TLS12
     kubernetes_sd_configs:
       - role: node
     relabel_configs:
@@ -1376,14 +1568,16 @@ func renderNodeExporterScrapeJob() string {
       - source_labels: [__meta_kubernetes_node_address_InternalIP]
         target_label: __address__
         replacement: $1:%d
-      - regex: ^zke_.*$
+      - regex: ^yce_.*$
         action: labeldrop
-`, observability.NodeExporterPort)
+`, collectorScrapeAlignInterval,
+		collectorTrustMountPath, exporterTrustFileName,
+		observability.NodeExporterName, namespace, observability.NodeExporterPort)
 }
 
 const (
-	nodeExporterReasonAnnotation  = "zke.io/node-exporter-unavailable-reason"
-	nodeExporterMessageAnnotation = "zke.io/node-exporter-unavailable-message"
+	nodeExporterReasonAnnotation  = "yce.io/node-exporter-unavailable-reason"
+	nodeExporterMessageAnnotation = "yce.io/node-exporter-unavailable-message"
 )
 
 // nodeExporterAnnotations returns nil when the component installed, so a
@@ -1427,12 +1621,12 @@ func collectorFailure(
 }
 
 func collectorApplyFailure(kind string, err error) *agentv1.MetricsCollectorResponse {
-	if strings.Contains(err.Error(), "not managed by ZKE") {
+	if strings.Contains(err.Error(), "not managed by YCE") {
 		return collectorFailure(
 			agentv1.ResultCode_RESULT_CODE_CONFLICT,
 			http.StatusConflict,
 			"CollectorObjectNotManaged",
-			"an existing "+kind+" with the collector name is not managed by ZKE",
+			"an existing "+kind+" with the collector name is not managed by YCE",
 		)
 	}
 	return collectorKubernetesFailure("apply "+kind, err)

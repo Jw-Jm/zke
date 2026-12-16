@@ -4,7 +4,7 @@ import type { KubernetesNetworkingResource } from "@/api/types";
  * The networking types exposed by the scoped typed API.
  *
  * Gateway is last because it is the one that may not exist: the Gateway API is a
- * set of CRDs a Cluster either has or does not, and ZKE does not install it.
+ * set of CRDs a Cluster either has or does not, and YCE does not install it.
  */
 export const NETWORKING_TYPES: { resource: KubernetesNetworkingResource; label: string }[] = [
   { resource: "services", label: "Service" },

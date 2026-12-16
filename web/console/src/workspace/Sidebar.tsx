@@ -23,7 +23,7 @@ function NavItem({
       aria-current={active ? "page" : undefined}
       onClick={() => onSelect(manifest.id)}
       className={cn(
-        "zke-focus zke-control rounded-control relative flex w-full items-center gap-2.5 px-3 py-1.5 text-left text-[13px] transition-colors",
+        "yce-focus yce-control rounded-control relative flex w-full items-center gap-2.5 px-3 py-1.5 text-left text-[13px] transition-colors",
         active
           ? "bg-primary-surface text-foreground font-medium"
           : "text-muted-foreground hover:bg-surface hover:text-foreground",
@@ -135,10 +135,10 @@ export function WorkspaceDrawer({
   return (
     <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
       <DialogPrimitive.Portal>
-        <DialogPrimitive.Overlay className="zke-overlay-motion fixed inset-0 z-1000 bg-black/35" />
+        <DialogPrimitive.Overlay className="yce-overlay-motion fixed inset-0 z-1000 bg-black/35" />
         <DialogPrimitive.Content
           className={cn(
-            "zke-dialog-motion border-border bg-surface shadow-window-focused fixed inset-y-0 left-0 z-1001 flex w-[min(17rem,85vw)] flex-col border-r",
+            "yce-dialog-motion border-border bg-surface shadow-window-focused fixed inset-y-0 left-0 z-1001 flex w-[min(17rem,85vw)] flex-col border-r",
           )}
         >
           <div className="border-border flex h-12 shrink-0 items-center justify-between border-b px-3">

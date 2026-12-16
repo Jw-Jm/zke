@@ -8,10 +8,10 @@ import (
 	"fmt"
 	"io"
 
-	"github.com/togettoyou/zke/pkg/server/kubernetesresource"
 	"gopkg.in/yaml.v3"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	sigyaml "sigs.k8s.io/yaml"
+	"yce/pkg/server/kubernetesresource"
 )
 
 var (

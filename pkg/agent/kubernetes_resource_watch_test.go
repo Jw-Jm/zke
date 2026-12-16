@@ -5,13 +5,13 @@ import (
 	"errors"
 	"testing"
 
-	agentv1 "github.com/togettoyou/zke/api/agent/v1"
-	"github.com/togettoyou/zke/pkg/shared/agentprotocol"
 	"google.golang.org/protobuf/proto"
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/watch"
 	"k8s.io/client-go/kubernetes/fake"
+	agentv1 "yce/api/agent/v1"
+	"yce/pkg/shared/agentprotocol"
 )
 
 func TestKubernetesResourceWatchClosedChannelIsReconnectableFailure(t *testing.T) {
@@ -148,7 +148,7 @@ func TestKubernetesResourceWatchAllowsEveryNamespaceOnlyWhenAsked(t *testing.T) 
 func TestGenericResourcePathRejectsKubernetesEvents(t *testing.T) {
 	request := &agentv1.ResourceRequest{Verb: agentv1.ResourceVerb_RESOURCE_VERB_LIST,
 		Resource: &agentv1.GroupVersionResource{Version: "v1", Resource: "events"}}
-	if refuseKubernetesResourceRequest(request, "zke-system") == nil {
+	if refuseKubernetesResourceRequest(request, "yce-system") == nil {
 		t.Fatal("generic Resource path allowed Kubernetes Events")
 	}
 }

@@ -1,16 +1,19 @@
 package httpapi
 
 import (
+	"bytes"
+	"crypto/sha256"
 	"errors"
 	"log/slog"
 	"net/http"
+	"strconv"
 	"time"
 
 	"github.com/gin-gonic/gin"
-	"github.com/togettoyou/zke/pkg/server/audit"
-	"github.com/togettoyou/zke/pkg/server/auditaction"
-	httpmiddleware "github.com/togettoyou/zke/pkg/server/httpapi/middleware"
-	"github.com/togettoyou/zke/pkg/server/rbac"
+	"yce/pkg/server/audit"
+	"yce/pkg/server/auditaction"
+	httpmiddleware "yce/pkg/server/httpapi/middleware"
+	"yce/pkg/server/rbac"
 )
 
 type auditQueryHandler struct {
@@ -35,6 +38,10 @@ var auditQueryFilters = []string{
 	"project_id",
 	"cluster_id",
 }
+
+var auditExportFilters = append(append([]string{}, auditQueryFilters...),
+	"from", "to", "export_limit",
+)
 
 // auditActionResponse is one entry of the audit action vocabulary. The group is
 // declared by the Server rather than split from the name, because the names are
@@ -144,6 +151,256 @@ func (handler *auditQueryHandler) list(c *gin.Context) {
 		"audit_events": events,
 		"pagination":   responsePagination(result.Page),
 	})
+}
+
+// export streams a bounded, closed window of events as NDJSON.
+//
+// The manifest trailer carries a SHA-256 of the event lines, so the recipient
+// can prove the file was not truncated or edited. The export row is written
+// before the body is sent: if the trail cannot record that a copy left the
+// Server, the copy does not leave.
+func (handler *auditQueryHandler) export(c *gin.Context) {
+	c.Header("Cache-Control", "no-store")
+	identity, _ := httpmiddleware.Identity(c)
+	query, queryErr := parseListQuery(c, listFilters{extra: auditExportFilters})
+	if queryErr != nil {
+		writeError(c, http.StatusBadRequest, "invalid_request", "invalid audit export query")
+		return
+	}
+	limit := 1000
+	if raw := query.Filter("export_limit"); raw != "" {
+		parsed, err := strconv.Atoi(raw)
+		if err != nil || parsed < 1 || parsed > audit.MaxExportEvents {
+			writeError(c, http.StatusBadRequest, "invalid_request", "invalid audit export limit")
+			return
+		}
+		limit = parsed
+	}
+	from, fromErr := parseAuditExportTime(query.Filter("from"))
+	to, toErr := parseAuditExportTime(query.Filter("to"))
+	if fromErr != nil || toErr != nil {
+		writeError(c, http.StatusBadRequest, "invalid_request", "invalid audit export time")
+		return
+	}
+
+	ctx, cancel := handler.operationContext(c)
+	result, err := handler.service.Export(ctx, audit.ExportInput{
+		UserID:     identity.User.ID,
+		ActorType:  query.Filter("actor_type"),
+		Result:     query.Filter("result"),
+		Action:     query.Filter("action"),
+		TargetType: query.Filter("target_type"),
+		RequestID:  query.Filter("request_id"),
+		TenantID:   query.Filter("tenant_id"),
+		ProjectID:  query.Filter("project_id"),
+		ClusterID:  query.Filter("cluster_id"),
+		From:       from,
+		To:         to,
+		Limit:      limit,
+		Now:        time.Now().UTC(),
+	})
+	cancel()
+	if errors.Is(err, rbac.ErrDenied) {
+		handler.recordDenied(c, identity.User.ID)
+		writeError(c, http.StatusForbidden, "forbidden", "permission denied")
+		return
+	}
+	if errors.Is(err, audit.ErrExportTooLarge) {
+		writeError(c, http.StatusUnprocessableEntity, "audit_export_too_large",
+			"audit export exceeds the requested limit; narrow the window or lower the filters")
+		return
+	}
+	if errors.Is(err, audit.ErrInvalidQuery) {
+		writeError(c, http.StatusBadRequest, "invalid_request", "invalid audit export query")
+		return
+	}
+	if handler.respondError(c, "export audit events", err) {
+		return
+	}
+
+	var body bytes.Buffer
+	hasher := sha256.New()
+	for _, event := range result.Events {
+		line, err := audit.ExportLine(event)
+		if err != nil {
+			handler.respondError(c, "encode audit export", err)
+			return
+		}
+		hasher.Write(line)
+		hasher.Write([]byte("\n"))
+		body.Write(line)
+		body.WriteByte('\n')
+	}
+	manifest, err := audit.ExportManifestFor(
+		sha256.Sum256(body.Bytes()), len(result.Events), result.From, result.To,
+	)
+	if err != nil {
+		handler.respondError(c, "encode audit export manifest", err)
+		return
+	}
+	body.Write(manifest)
+	body.WriteByte('\n')
+
+	if !handler.recordRequiredOperation(c, auditedOperation{
+		Scope:       auditScopeGlobal,
+		ActorUserID: identity.User.ID,
+		Action:      auditaction.AuditExport,
+		TargetType:  auditaction.TargetAuditEvent,
+		Result:      "succeeded",
+		Detail: map[string]string{
+			"count": strconv.Itoa(len(result.Events)),
+			"from":  result.From.UTC().Format(time.RFC3339),
+			"to":    result.To.UTC().Format(time.RFC3339),
+		},
+	}) {
+		// The rows were read, but they have not been handed out. Refusing here
+		// keeps an export from being the one privileged read with no record.
+		writeError(c, http.StatusInternalServerError, "audit_unavailable",
+			"audit trail is unavailable; export was not sent")
+		return
+	}
+	c.Header("Content-Disposition",
+		`attachment; filename="yce-audit-`+
+			result.From.UTC().Format("20060102T150405Z")+"-"+
+			result.To.UTC().Format("20060102T150405Z")+`.ndjson"`)
+	c.Data(http.StatusOK, "application/x-ndjson; charset=utf-8", body.Bytes())
+}
+
+func parseAuditExportTime(value string) (time.Time, error) {
+	if value == "" {
+		return time.Time{}, nil
+	}
+	parsed, err := time.Parse(time.RFC3339, value)
+	if err != nil {
+		return time.Time{}, err
+	}
+	return parsed.UTC(), nil
+}
+
+// archiveStatus reports the delivery watermark, the last failure and whether
+// the archive directory is configured. It is authorized globally at the route:
+// the state is system-wide and carries no Tenant data.
+func (handler *auditQueryHandler) archiveStatus(c *gin.Context) {
+	c.Header("Cache-Control", "no-store")
+	identity, _ := httpmiddleware.Identity(c)
+	ctx, cancel := handler.operationContext(c)
+	status, err := handler.service.ArchiveStatus(ctx, identity.User.ID, false)
+	cancel()
+	if errors.Is(err, rbac.ErrDenied) {
+		handler.recordDenied(c, identity.User.ID)
+		writeError(c, http.StatusForbidden, "forbidden", "permission denied")
+		return
+	}
+	if handler.respondError(c, "read audit archive status", err) {
+		return
+	}
+	writeSuccess(c, http.StatusOK, gin.H{"archive": archiveStatusResponse(status)})
+}
+
+// verifyArchive re-checks the newest segments and records the outcome. A
+// failure is reported with the segment names and reasons only; the events
+// themselves stay in the archive.
+func (handler *auditQueryHandler) verifyArchive(c *gin.Context) {
+	c.Header("Cache-Control", "no-store")
+	identity, _ := httpmiddleware.Identity(c)
+	ctx, cancel := handler.operationContext(c)
+	status, err := handler.service.ArchiveStatus(ctx, identity.User.ID, true)
+	cancel()
+	if errors.Is(err, rbac.ErrDenied) {
+		handler.recordDenied(c, identity.User.ID)
+		writeError(c, http.StatusForbidden, "forbidden", "permission denied")
+		return
+	}
+	if handler.respondError(c, "verify audit archive", err) {
+		return
+	}
+	verification := status.Verification
+	if verification == nil {
+		writeError(c, http.StatusConflict, "archive_unavailable",
+			"audit archive is not configured")
+		return
+	}
+	result := "succeeded"
+	if len(verification.Failures) > 0 {
+		result = "failed"
+	}
+	handler.recordOperation(c, auditedOperation{
+		Scope:       auditScopeGlobal,
+		ActorUserID: identity.User.ID,
+		Action:      auditaction.AuditArchiveVerify,
+		TargetType:  auditaction.TargetAuditArchive,
+		Result:      result,
+		Detail: map[string]string{
+			"segments": strconv.Itoa(verification.Segments),
+			"verified": strconv.Itoa(verification.Verified),
+			"failures": strconv.Itoa(len(verification.Failures)),
+		},
+	})
+	writeSuccess(c, http.StatusOK, gin.H{"archive": archiveStatusResponse(status)})
+}
+
+type auditArchiveStateResponse struct {
+	WatermarkCreatedAt  *time.Time `json:"watermark_created_at,omitempty"`
+	WatermarkID         string     `json:"watermark_id,omitempty"`
+	LastSegment         string     `json:"last_segment,omitempty"`
+	LastArchivedCount   int64      `json:"last_archived_count"`
+	LastArchivedAt      *time.Time `json:"last_archived_at,omitempty"`
+	LastAttemptAt       *time.Time `json:"last_attempt_at,omitempty"`
+	ConsecutiveFailures int        `json:"consecutive_failures"`
+	LastError           string     `json:"last_error,omitempty"`
+	IntegrityStatus     string     `json:"integrity_status"`
+	IntegrityError      string     `json:"integrity_error,omitempty"`
+	IntegrityCheckedAt  *time.Time `json:"integrity_checked_at,omitempty"`
+	HeartbeatAt         *time.Time `json:"heartbeat_at,omitempty"`
+}
+
+type auditArchiveResponse struct {
+	Directory    string                     `json:"directory,omitempty"`
+	Enabled      bool                       `json:"enabled"`
+	State        auditArchiveStateResponse  `json:"state"`
+	Verification *audit.ArchiveVerification `json:"verification,omitempty"`
+}
+
+func archiveStatusResponse(status audit.ArchiveStatus) auditArchiveResponse {
+	integrity := status.State.IntegrityStatus
+	if integrity == "" {
+		integrity = "unknown"
+	}
+	response := auditArchiveResponse{
+		Directory:    status.Directory,
+		Enabled:      status.Enabled,
+		Verification: status.Verification,
+		State: auditArchiveStateResponse{
+			WatermarkID:         status.State.WatermarkID,
+			LastSegment:         status.State.LastSegment,
+			LastArchivedCount:   status.State.LastArchivedCount,
+			ConsecutiveFailures: status.State.ConsecutiveFailures,
+			LastError:           status.State.LastError,
+			IntegrityStatus:     integrity,
+			IntegrityError:      status.State.IntegrityError,
+		},
+	}
+	if !status.State.IntegrityCheckedAt.IsZero() {
+		value := responseTime(status.State.IntegrityCheckedAt)
+		response.State.IntegrityCheckedAt = &value
+	}
+	if !status.State.HeartbeatAt.IsZero() {
+		value := responseTime(status.State.HeartbeatAt)
+		response.State.HeartbeatAt = &value
+	}
+	if !status.State.WatermarkCreatedAt.IsZero() {
+		value := responseTime(status.State.WatermarkCreatedAt)
+		response.State.WatermarkCreatedAt = &value
+	}
+	if !status.State.LastArchivedAt.IsZero() {
+		value := responseTime(status.State.LastArchivedAt)
+		response.State.LastArchivedAt = &value
+	}
+	if !status.State.LastAttemptAt.IsZero() {
+		value := responseTime(status.State.LastAttemptAt)
+		response.State.LastAttemptAt = &value
+	}
+	return response
 }
 
 func (handler *auditQueryHandler) recordDenied(c *gin.Context, userID string) {

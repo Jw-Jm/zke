@@ -12,10 +12,10 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
-	"github.com/togettoyou/zke/pkg/server/audit"
-	"github.com/togettoyou/zke/pkg/server/auditaction"
-	"github.com/togettoyou/zke/pkg/server/rbac"
-	"github.com/togettoyou/zke/pkg/shared/auditctx"
+	"yce/pkg/server/audit"
+	"yce/pkg/server/auditaction"
+	"yce/pkg/server/rbac"
+	"yce/pkg/shared/auditctx"
 )
 
 type AuthorizationConfig struct {
@@ -170,7 +170,7 @@ func (authorization *Authorization) RequireCluster(
 }
 
 // effectiveClusterPermission keeps ordinary resource powers out of the two
-// namespaces that host Kubernetes control-plane add-ons and the ZKE Agent.
+// namespaces that host Kubernetes control-plane add-ons and the YCE Agent.
 // Family-specific permissions such as Secret and RBAC remain unchanged and are
 // combined with the namespace permission by RequireProtectedNamespaceAccess.
 func (authorization *Authorization) effectiveClusterPermission(
@@ -287,7 +287,7 @@ func (authorization *Authorization) protectedNamespacePermission(c *gin.Context,
 	return ""
 }
 
-const namespaceCreateTargetContextKey = "zke.namespace_create_target"
+const namespaceCreateTargetContextKey = "yce.namespace_create_target"
 
 func namespaceCreateTarget(c *gin.Context) string {
 	if cached, exists := c.Get(namespaceCreateTargetContextKey); exists {

@@ -3,30 +3,33 @@
 set -euo pipefail
 
 repository_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-namespace="zke-system"
+namespace="yce-system"
 listener_ca_file="${repository_root}/data/pki/agent-listener-ca.crt"
+registration_ca_file=""
 kube_context=""
 
 usage() {
   cat <<'EOF'
 Usage: hack/setup-local-agent-resources.sh [options]
 
-Create or update the Kubernetes resources required by a host-run ZKE Agent.
+Create or update the Kubernetes resources required by a host-run YCE Agent.
 The Enrollment Token is read without echo from the terminal, or from one line
 on standard input when the script is used non-interactively.
 
 Options:
   --context NAME             kubectl context (default: current context)
-  --namespace NAME           Agent namespace (default: zke-system)
+  --namespace NAME           Agent namespace (default: yce-system)
   --listener-ca-file PATH    Agent Listener CA certificate
+  --registration-ca-file PATH
+                             CA that signed the HTTPS registration endpoint
   -h, --help                 show this help
 
 The script creates or updates:
   Namespace
-  Secret/zke-agent-enrollment
-  Secret/zke-agent-trust
+  Secret/yce-agent-enrollment
+  Secret/yce-agent-trust
 
-It never creates, replaces, or deletes Secret/zke-agent-identity.
+It never creates, replaces, or deletes Secret/yce-agent-identity.
 EOF
 }
 
@@ -56,6 +59,14 @@ while [[ $# -gt 0 ]]; do
       listener_ca_file="$2"
       shift 2
       ;;
+    --registration-ca-file)
+      [[ $# -ge 2 ]] || {
+        echo "--registration-ca-file requires a value" >&2
+        exit 2
+      }
+      registration_ca_file="$2"
+      shift 2
+      ;;
     -h | --help)
       usage
       exit 0
@@ -79,7 +90,11 @@ if [[ ! "${namespace}" =~ ^[a-z0-9]([-a-z0-9]*[a-z0-9])?$ ]] ||
 fi
 if [[ ! -f "${listener_ca_file}" ]]; then
   echo "Agent Listener CA certificate not found: ${listener_ca_file}" >&2
-  echo "start zke-server once in managed PKI mode before running this script" >&2
+  echo "start yce-server once in managed PKI mode before running this script" >&2
+  exit 1
+fi
+if [[ -n "${registration_ca_file}" && ! -f "${registration_ca_file}" ]]; then
+  echo "Agent registration CA certificate not found: ${registration_ca_file}" >&2
   exit 1
 fi
 
@@ -110,7 +125,7 @@ fi
   -o yaml |
   "${kubectl_command[@]}" apply \
     --server-side \
-    --field-manager=zke-local-agent-setup \
+    --field-manager=yce-local-agent-setup \
     -f -
 
 {
@@ -118,7 +133,7 @@ fi
 apiVersion: v1
 kind: Secret
 metadata:
-  name: zke-agent-enrollment
+  name: yce-agent-enrollment
   namespace: ${namespace}
 type: Opaque
 stringData:
@@ -127,25 +142,33 @@ EOF
 } |
   "${kubectl_command[@]}" apply \
     --server-side \
-    --field-manager=zke-local-agent-setup \
+    --field-manager=yce-local-agent-setup \
     -f -
 
+trust_arguments=(
+  --from-file="agent-listener-ca.crt=${listener_ca_file}"
+)
+if [[ -n "${registration_ca_file}" ]]; then
+  trust_arguments+=(
+    --from-file="registration-ca.crt=${registration_ca_file}"
+  )
+fi
 "${kubectl_command[@]}" \
   --namespace "${namespace}" \
-  create secret generic zke-agent-trust \
-  --from-file="agent-listener-ca.crt=${listener_ca_file}" \
+  create secret generic yce-agent-trust \
+  "${trust_arguments[@]}" \
   --dry-run=client \
   -o yaml |
   "${kubectl_command[@]}" apply \
     --server-side \
-    --field-manager=zke-local-agent-setup \
+    --field-manager=yce-local-agent-setup \
     -f -
 
 if "${kubectl_command[@]}" \
   --namespace "${namespace}" \
-  get secret zke-agent-identity >/dev/null 2>&1; then
-  echo "preserved existing Secret/zke-agent-identity"
+  get secret yce-agent-identity >/dev/null 2>&1; then
+  echo "preserved existing Secret/yce-agent-identity"
 fi
 
 echo "local Agent bootstrap resources are ready"
-echo "run: go run ./cmd/zke-agent --config configs/zke-agent.yaml"
+echo "run: go run ./cmd/yce-agent --config configs/yce-agent.yaml"

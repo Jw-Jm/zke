@@ -19,10 +19,10 @@ export function DialogContent({
   const container = usePortalContainer();
   return (
     <DialogPrimitive.Portal container={container}>
-      <DialogPrimitive.Overlay className="zke-overlay-motion fixed inset-0 z-1000 bg-black/35 backdrop-blur-[1px]" />
+      <DialogPrimitive.Overlay className="yce-overlay-motion fixed inset-0 z-1000 bg-black/35 backdrop-blur-[1px]" />
       <DialogPrimitive.Content
         className={cn(
-          "zke-dialog-motion fixed top-1/2 left-1/2 z-1001 w-[min(520px,calc(100vw-2rem))] -translate-x-1/2 -translate-y-1/2",
+          "yce-dialog-motion fixed top-1/2 left-1/2 z-1001 w-[min(520px,calc(100vw-2rem))] -translate-x-1/2 -translate-y-1/2",
           // A dialog is portalled to the body, so it has no container to ask
           // about and is sized against the viewport instead. It declares one for
           // whatever is inside it: a form laid out in a dialog is inside a box
@@ -54,7 +54,7 @@ export function DialogContent({
            */
           <div className="pointer-events-none sticky top-0 z-20 h-0">
             <DialogPrimitive.Close
-              className="zke-focus text-subtle-foreground hover:bg-surface-muted hover:text-foreground rounded-control pointer-events-auto absolute top-0 right-0 border border-transparent p-1 transition-colors sm:-top-2 sm:-right-2"
+              className="yce-focus text-subtle-foreground hover:bg-surface-muted hover:text-foreground rounded-control pointer-events-auto absolute top-0 right-0 border border-transparent p-1 transition-colors sm:-top-2 sm:-right-2"
               aria-label="关闭"
             >
               <X className="size-4" />

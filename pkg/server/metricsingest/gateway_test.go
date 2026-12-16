@@ -12,8 +12,8 @@ import (
 	"time"
 
 	"github.com/golang/snappy"
-	agentv1 "github.com/togettoyou/zke/api/agent/v1"
-	"github.com/togettoyou/zke/pkg/server/agentconn"
+	agentv1 "yce/api/agent/v1"
+	"yce/pkg/server/agentconn"
 )
 
 func testGateway(t *testing.T, handler http.HandlerFunc) (*Gateway, func()) {
@@ -34,7 +34,10 @@ func testGateway(t *testing.T, handler http.HandlerFunc) (*Gateway, func()) {
 		backend.Close()
 		t.Fatal(err)
 	}
-	return gateway, backend.Close
+	return gateway, func() {
+		gateway.Close()
+		backend.Close()
+	}
 }
 
 func testBatch(t *testing.T, labels ...label) []byte {

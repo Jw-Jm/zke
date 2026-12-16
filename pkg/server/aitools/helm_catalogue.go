@@ -6,10 +6,10 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/togettoyou/zke/pkg/server/airuntime"
-	"github.com/togettoyou/zke/pkg/server/helm"
-	"github.com/togettoyou/zke/pkg/server/rbac"
-	"github.com/togettoyou/zke/pkg/server/store"
+	"yce/pkg/server/airuntime"
+	"yce/pkg/server/helm"
+	"yce/pkg/server/rbac"
+	"yce/pkg/server/store"
 )
 
 // The chart catalogue, for the model.
@@ -270,7 +270,7 @@ func helmCatalogueFailure(err error) (airuntime.ToolResult, bool) {
 	case errors.Is(err, helm.ErrRepositoryUnreachable):
 		result.Text = "Chart 仓库暂时读不到，本地也没有可用的索引缓存。这不是集群问题。"
 	case errors.Is(err, helm.ErrChartOCIUnsupported):
-		result.Text = "这个 Chart 只发布在 OCI registry 上，ZKE 不从这里读取它的内容。"
+		result.Text = "这个 Chart 只发布在 OCI registry 上，YCE 不从这里读取它的内容。"
 	case errors.Is(err, helm.ErrChartTooLarge):
 		result.Text = "Chart 归档超过可读取的大小上限。"
 	case errors.Is(err, helm.ErrChartUnsigned), errors.Is(err, helm.ErrChartSignatureInvalid):

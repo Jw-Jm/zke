@@ -237,6 +237,73 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/role-binding-approvals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listRoleBindingApprovals"];
+        put?: never;
+        /** @description 当存在第二名全局管理员时，直接创建全局 `admin` 或包含 `rbac.manage`、 `user.manage` 的全局授权会返回 409 `approval_required`，调用方改用本接口 提交审批。请求人不能批准自己的请求，也不能批准授予自己的请求。请求会保存 角色当时的权限快照与完整授权范围；请求有效期末尾不会晚于拟授予授权的到期 时间。角色权限在申请后变化时，批准返回 409 `approval_role_changed`；申请人 被禁用、删除或失去所需权限时返回 409 `approval_requester_invalid`。提交申请 本身要求申请人在授权锁内实际持有全局 `rbac.manage`，失去时返回 403 `approval_manager_required`。 */
+        post: operations["requestRoleBindingApproval"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/role-binding-approvals/{approval_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getRoleBindingApproval"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/role-binding-approvals/{approval_id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description 批准并写入请求中保存的授权。批准人在同一事务内重新验证申请人当前有效、仍持有 所需权限，且角色权限与申请时的快照一致；批准人也必须是有效账号并持有该角色的 全部权限。申请、批准、拒绝和写入绑定都要求在授权锁内实际持有全局 `rbac.manage`：申请人失去它时返回 409 `approval_requester_invalid`，批准人 或拒绝人失去它时返回 403 `approval_manager_required`。请求人本人和授权对象 本人不能批准或拒绝。已决定或已过期的请求不能再次决定；过期按请求截止时间与 授权到期时间中较早者判定，返回 409 `approval_expired` 而不是数据库约束错误。 */
+        post: operations["approveRoleBindingApproval"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/role-binding-approvals/{approval_id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description 拒绝当前的权限审批请求。拒绝不授予任何权限。请求人本人和授权对象本人不能 拒绝；已过期请求按批准相同的时钟返回 409 `approval_expired`。拒绝人必须在 授权锁内实际持有全局 `rbac.manage`，失去时返回 403 `approval_manager_required`。 */
+        post: operations["rejectRoleBindingApproval"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/roles": {
         parameters: {
             query?: never;
@@ -271,6 +338,7 @@ export interface paths {
          * @description 权限集是整体替换。`name` 不可修改：绑定与审计记录都以它指代该角色。 内置角色返回 409 `builtin_role`。
          *     修改按「改动了什么」判定：本次**新增**的权限若超出调用者在全局持有的 范围，返回 403 `permission_escalation`；本次**移除**的权限若超出同一 范围，返回 403 `permission_revocation`——收回自己没有的权限同样越权。 两个集合里都存在的权限不参与判定，因此改说明、改名称不需要先删掉调用者 未持有的权限。两种拒绝都列出越界的权限名。
          *     此外，改动后调用者本人在全局持有的权限集若变小，返回 409 `self_lockout_forbidden` 并列出会失去的权限名——角色只能包含作者已持有 的权限，所以那些权限之后无法由本人加回来，与禁止删除授予自身的绑定同一 条理由。收回一个人的权限只能由别人来做。
+         *     角色已有未过期的全局绑定时，本次新增 `rbac.manage`、`user.manage`，或 角色本身已含这两项而本次新增任何权限，返回 409 `role_bound_privilege` 并列出新增权限；请新建角色并按审批流程创建绑定。纯缩权、权限不变只改名称 或说明、以及没有全局绑定的普通角色更新不受影响。
          */
         put: operations["updateRole"];
         post?: never;
@@ -352,6 +420,69 @@ export interface paths {
          *     调用者可见范围过滤；审计事件本身仍按 `audit.read` 定域。
          */
         get: operations["listAuditActions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/audit-events/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description 审计归档的投递水位、最近一次失败与最近归档时间。该状态是系统级的，
+         *     因此要求全局 `audit.read`；归档段本身不在这里返回，只返回段名与计数。
+         */
+        get: operations["getAuditArchiveStatus"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/audit-events/archive/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description 重新校验最新归档段的摘要与密钥 MAC，并写入一条 `audit.archive.verify`
+         *     审计事件。返回只包含段名与失败原因，不返回事件正文。
+         */
+        post: operations["verifyAuditArchive"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/audit-events/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description 导出调用者 `audit.read` 可见范围内、关闭时间窗口内的事件，格式为
+         *     NDJSON，最后一行为包含 SHA-256 摘要的 manifest。窗口最长 31 天，
+         *     单次最多 10000 条。导出本身写入 `audit.export` 审计事件；该事件
+         *     无法写入时拒绝导出。窗口内事件超过 `export_limit` 时返回 422，
+         *     不会静默截断文件。
+         */
+        get: operations["exportAuditEvents"];
         put?: never;
         post?: never;
         delete?: never;
@@ -517,7 +648,7 @@ export interface paths {
         /** @description 整体替换一个自定义应用的展示信息与目标地址。要求 `application.manage`。 */
         put: operations["updateCustomApplication"];
         post?: never;
-        /** @description 删除 ZKE 中的自定义应用入口，不访问或修改目标系统。要求 `application.manage`。 */
+        /** @description 删除 YCE 中的自定义应用入口，不访问或修改目标系统。要求 `application.manage`。 */
         delete: operations["deleteCustomApplication"];
         options?: never;
         head?: never;
@@ -705,7 +836,7 @@ export interface paths {
         /**
          * @description 执行一个具名指标查询。每次查询针对一个集群：`cluster_id` 必填，Server 校验
          *     调用者在 `cluster.metrics.read` 上确实可以读取它，再把它作为强制过滤
-         *     （`zke_cluster_id="<id>"` 精确匹配）注入查询模板，调用方参数无法覆盖。
+         *     （`yce_cluster_id="<id>"` 精确匹配）注入查询模板，调用方参数无法覆盖。
          *
          *     一次一个集群，与容器服务操作一个集群是同一个理由：把两个集群的曲线加在一起
          *     得到的是一个不存在的数，把它们画在共享坐标轴上则是把两个问题塞进一张图。
@@ -742,7 +873,7 @@ export interface paths {
          *
          *     与具名查询不同，表达式由用户书写；作用域因此不是模板的一部分，而是由 Server
          *     改写出来的。Server 用 VictoriaMetrics 自己的解析器解析表达式，把其中每一个
-         *     序列选择器都改写为携带 `zke_cluster_id="<cluster_id>"`，并且删除调用方自己写
+         *     序列选择器都改写为携带 `yce_cluster_id="<cluster_id>"`，并且删除调用方自己写
          *     在表达式里的同名条件——是替换而不是求交：把别人的表达式连同过滤条件一起粘过来
          *     的人，应该看到自己集群的结果，而不是一张需要解释十分钟的空图。改写后的表达式会
          *     原样返回（`effective_expression`），因为这是 Server 唯一一处重写用户查询的地方，
@@ -791,12 +922,12 @@ export interface paths {
          *     任意工作负载。
          *
          *     镜像与拉取策略取自平台配置。重复安装是幂等的：已存在的摄取凭证不会被替换，
-         *     运行中的采集组件不会因此丢失连接。同名但不由 ZKE 管理的对象会被拒绝而不是接管。
+         *     运行中的采集组件不会因此丢失连接。同名但不由 YCE 管理的对象会被拒绝而不是接管。
          */
         post: operations["installClusterMetricsCollector"];
         /**
          * @description 从目标集群中移除采集组件及其摄取凭证。删除顺序与安装相反，凭证最后删除：
-         *     不留下一个没有采集组件仍然可用的令牌。同名但不由 ZKE 管理的对象会被拒绝。
+         *     不留下一个没有采集组件仍然可用的令牌。同名但不由 YCE 管理的对象会被拒绝。
          */
         delete: operations["uninstallClusterMetricsCollector"];
         options?: never;
@@ -813,7 +944,7 @@ export interface paths {
         };
         /**
          * @description 按需读取目标集群当前的采集 Job。除内置 kubelet、kube-state-metrics 与
-         *     node-exporter Job 外，还会列出由 `zke-metrics-collector.io/scrape=true`
+         *     node-exporter Job 外，还会列出由 `yce-metrics-collector.io/scrape=true`
          *     发现的 Service、最终 scheme/path/port/认证模式与就绪目标。
          *
          *     该调用会经 Agent 列出集群内 Service 与 EndpointSlice，因此只在进入详情页时
@@ -1171,7 +1302,7 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * @description 消费一次性票据并升级为 zke.pod-exec.v1 WebSocket。会话周期重新验证登录 Session
+         * @description 消费一次性票据并升级为 yce.pod-exec.v1 WebSocket。会话周期重新验证登录 Session
          *     和 cluster.terminal.exec；结束后删除临时 Pod、ServiceAccount 和 Kubernetes RBAC。
          */
         get: operations["connectClusterTerminalSession"];
@@ -1214,7 +1345,7 @@ export interface paths {
         };
         /**
          * @description 使用一次性票据升级为 WebSocket。客户端必须发送 Origin 和
-         *     Sec-WebSocket-Protocol: zke.pod-exec.v1；服务端校验同源、用户、登录 Session、
+         *     Sec-WebSocket-Protocol: yce.pod-exec.v1；服务端校验同源、用户、登录 Session、
          *     Cluster 和 Pod 路径绑定后消费票据。WebSocket 客户端消息使用
          *     KubernetesPodExecClientMessage，服务端消息使用 KubernetesPodExecServerMessage；
          *     data 是 JSON 中的 Base64 字符串。会话有最大时长、空闲超时、输入/输出字节上限，
@@ -1283,7 +1414,7 @@ export interface paths {
          * @description 为明确 Cluster、Namespace、Pod UID 和单个 HTTP 端口创建短时、一次性的 Pod
          *     Access 激活地址。请求需要 cluster.pod.port_forward 权限、CSRF、显式确认和
          *     Idempotency-Key。激活地址位于独立 Pod Access Origin；成功激活后由该 Origin
-         *     代理根路径、流式响应和 WebSocket，不暴露任何 ZKE API。激活及活跃会话均绑定
+         *     代理根路径、流式响应和 WebSocket，不暴露任何 YCE API。激活及活跃会话均绑定
          *     创建者的登录 Session，服务端周期重新验证登录状态和权限，并限制会话时长、
          *     双向总字节、全局及单会话连接数。Token 与正文不进入日志或审计。
          */
@@ -1626,7 +1757,7 @@ export interface paths {
          * @description 在明确的 Cluster 和 Namespace 中查询 Service、Endpoints、Ingress、Gateway 或协议型 Route。
          *     Gateway/HTTPRoute/GRPCRoute/TLSRoute 使用 `gateway.networking.k8s.io/v1`，
          *     TCPRoute/UDPRoute 使用 `v1alpha2`；目标集群未提供路径指定的资源与版本时返回
-         *     409 `gateway_api_unavailable`。ZKE 不安装 CRD。分页使用 Kubernetes continuation token。
+         *     409 `gateway_api_unavailable`。YCE 不安装 CRD。分页使用 Kubernetes continuation token。
          */
         get: operations["listKubernetesNetworkingResources"];
         put?: never;
@@ -1634,7 +1765,7 @@ export interface paths {
          * @description 创建路径指定的 Service、Endpoints、Ingress、Gateway 或 Gateway API Route。请求必须只携带与路径类型对应的
          *     `service`、`endpoint`、`ingress`、`gateway` 或 `gateway_route` 配置。Route 的 `spec` 使用
          *     Kubernetes 原生 camelCase 字段并按路径类型严格解码，未知字段会被拒绝。实际创建要求显式确认；dry-run 使用
-         *     Kubernetes 服务端校验，不会持久化对象。Gateway API 不由 ZKE 自动安装。
+         *     Kubernetes 服务端校验，不会持久化对象。Gateway API 不由 YCE 自动安装。
          */
         post: operations["createKubernetesNetworkingResource"];
         delete?: never;
@@ -2060,7 +2191,7 @@ export interface paths {
         /** @description 更新规则或绑定主体；RoleRef 不可变，聚合 ClusterRole 不支持类型化更新。 */
         put: operations["updateClusterAuthorizationResource"];
         post?: never;
-        /** @description 删除授权资源；ZKE 管理的 Agent 授权对象受保护，实际删除要求确认。 */
+        /** @description 删除授权资源；YCE 管理的 Agent 授权对象受保护，实际删除要求确认。 */
         delete: operations["deleteClusterAuthorizationResource"];
         options?: never;
         head?: never;
@@ -2084,8 +2215,8 @@ export interface paths {
          *     `cluster.rbac.manage`。Server 先核对 URL 身份与正文中的 `apiVersion`、
          *     `kind`、名称、`metadata.uid` 和 `metadata.resourceVersion`，再执行与类型化
          *     接口相同的规则校验：拒绝 `escalate`、`bind`、`impersonate`，拒绝 `secrets`
-         *     与 `serviceaccounts/token`，拒绝引用内置 `zke-agent` 角色，拒绝改写
-         *     `roleRef`，拒绝为对象添加 ZKE 的 managed-by 标签；ZKE 管理的授权对象只读。
+         *     与 `serviceaccounts/token`，拒绝引用内置 `yce-agent` 角色，拒绝改写
+         *     `roleRef`，拒绝为对象添加 YCE 的 managed-by 标签；YCE 管理的授权对象只读。
          *     请求正文不写入审计记录。
          */
         put: operations["updateClusterAuthorizationResourceYAML"];
@@ -2219,7 +2350,7 @@ export interface paths {
         /**
          * @description 以严格单文档 YAML 替换一个 Secret，要求 `cluster.secret.manage`。除 URL 身份与
          *     `metadata.uid`、`metadata.resourceVersion` 核对外，还拒绝改变 `type`、拒绝写入
-         *     已 immutable 的 Secret、拒绝为对象添加 ZKE 的 managed-by 标签。请求正文不写入
+         *     已 immutable 的 Secret、拒绝为对象添加 YCE 的 managed-by 标签。请求正文不写入
          *     审计记录。
          */
         put: operations["updateKubernetesSecretYAML"];
@@ -2815,7 +2946,7 @@ export interface paths {
          *     Server 在更新前核对 URL/GVR/Namespace 与正文身份，并要求正文中的
          *     metadata.uid 和 metadata.resourceVersion 与实时对象一致。dry_run=true
          *     调用 Kubernetes API Server DryRun 校验且无需 confirm；实际写入必须提供
-         *     confirm=true。请求正文及其字段不会写入 ZKE 审计记录。
+         *     confirm=true。请求正文及其字段不会写入 YCE 审计记录。
          *
          *     目标为 core/v1 Node 时改用独立的 `cluster.node.manage`：节点的标签与污点决定
          *     整个集群的调度结果，因此不由 `cluster.resource.create/update/delete` 蕴含。
@@ -2840,7 +2971,7 @@ export interface paths {
         /**
          * @description 以 Server-Side Apply 应用一份多文档 Kubernetes YAML 清单，等价于
          *     `kubectl apply -f`：对象不存在则创建，存在则合并，field manager 固定为
-         *     `zke-manifest`。正文最大 4 MiB，文档数量有上限。
+         *     `yce-manifest`。正文最大 4 MiB，文档数量有上限。
          *
          *     权限逐文档判定，不由路由单独决定：Secret 需要 `cluster.secret.manage`，
          *     Kubernetes RBAC 五类需要 `cluster.rbac.manage`，Namespace 需要
@@ -3481,7 +3612,7 @@ export interface components {
             user: components["schemas"]["UserIdentity"];
             expires_at: components["schemas"]["Timestamp"];
             /**
-             * @description 运行中的 ZKE Server 构建版本。打 tag 的构建为该 tag，否则为 commit 前缀。 仅用于展示与排障，不参与任何协议协商。
+             * @description 运行中的 YCE Server 构建版本。打 tag 的构建为该 tag，否则为 commit 前缀。 仅用于展示与排障，不参与任何协议协商。
              * @example v0.3.1
              * @example ad5797d
              */
@@ -3585,6 +3716,8 @@ export interface components {
             tenant_id?: components["schemas"]["UUID"];
             project_id?: components["schemas"]["UUID"];
             created_at: components["schemas"]["Timestamp"];
+            /** @description 授权失效时间。省略表示不自动失效。授权判定每次都与数据库时钟比较， 到期后立即停止授权，无需等待缓存或会话刷新。 */
+            expires_at?: components["schemas"]["Timestamp"];
             replayed?: boolean;
         };
         PermissionDescriptor: {
@@ -3641,8 +3774,47 @@ export interface components {
             scope_type: "global" | "tenant" | "project";
             tenant_id?: components["schemas"]["UUID"];
             project_id?: components["schemas"]["UUID"];
+            /**
+             * @description 可选的授权失效时间，必须晚于当前时间且不超过五年。省略表示不自动失效。
+             * @example 2026-12-31T23:59:59Z
+             */
+            expires_at?: components["schemas"]["Timestamp"];
             /** @constant */
             confirm: true;
+        };
+        /** @description 提交需要第二名管理员批准的全局授权。请求保存的是将被写入的完整授权， 包括角色、作用域、对象与失效时间；批准时不会重新填写。 */
+        RequestRoleBindingApprovalRequest: {
+            subject_id: components["schemas"]["UUID"];
+            role: string;
+            /** @enum {string} */
+            scope_type: "global" | "tenant" | "project";
+            tenant_id?: components["schemas"]["UUID"];
+            project_id?: components["schemas"]["UUID"];
+            expires_at?: components["schemas"]["Timestamp"];
+            reason?: string;
+            /** @constant */
+            confirm: true;
+        };
+        RoleBindingApproval: {
+            id: components["schemas"]["UUID"];
+            subject_id: components["schemas"]["UUID"];
+            role: string;
+            /** @enum {string} */
+            scope_type: "global" | "tenant" | "project";
+            tenant_id?: components["schemas"]["UUID"];
+            project_id?: components["schemas"]["UUID"];
+            grant_expires_at?: components["schemas"]["Timestamp"];
+            request_expires_at: components["schemas"]["Timestamp"];
+            /** @enum {string} */
+            status: "pending" | "approved" | "rejected" | "expired";
+            requested_by: components["schemas"]["UUID"];
+            requested_by_name?: string;
+            reason?: string;
+            decided_by?: components["schemas"]["UUID"];
+            decided_by_name?: string;
+            decided_at?: components["schemas"]["Timestamp"];
+            role_binding_id?: components["schemas"]["UUID"];
+            created_at: components["schemas"]["Timestamp"];
         };
         ResourceBase: {
             id: components["schemas"]["UUID"];
@@ -3752,7 +3924,7 @@ export interface components {
             status: "planned" | "refused" | "invalid" | "succeeded" | "skipped" | "failed" | "not_attempted";
             /** @description Kubernetes 本身是否看到过这份文档。dry-run 中为 false 表示该文档没能提交校验： 清单先创建 Namespace 再往里放对象时，dry-run 创建的 Namespace 不落地，后续文档 提交进去只会得到 not found。这类文档仍然会被规划并在实际执行时应用，但它们的 「预检通过」只代表没有可检查的东西，不是 API Server 给出的肯定答复。 */
             previewed: boolean;
-            /** @description 该文档所需的 ZKE 权限；文档未解析到可判定归属时为空。 */
+            /** @description 该文档所需的 YCE 权限；文档未解析到可判定归属时为空。 */
             permission: string;
             uid: string;
             resource_version: string;
@@ -4051,15 +4223,15 @@ export interface components {
         KubernetesCreateWorkloadRequest: {
             /** @description DNS 子域名。Job 最长 63 个字符，因为该名称会成为 Pod 的 job-name 标签值； CronJob 最长 52 个字符，需要为控制器派生的 Job 名称留出余量。 */
             name: string;
-            /** @description zke.io/workload-id 为 Server 保留键，不接受客户端设置。 */
+            /** @description yce.io/workload-id 为 Server 保留键，不接受客户端设置。 */
             labels?: {
                 [key: string]: string;
             };
-            /** @description zke.io/description 为 description 字段保留，不接受在此设置。 */
+            /** @description yce.io/description 为 description 字段保留，不接受在此设置。 */
             annotations?: {
                 [key: string]: string;
             };
-            /** @description 写入工作负载与 Pod 模板的 zke.io/description 注解。 */
+            /** @description 写入工作负载与 Pod 模板的 yce.io/description 注解。 */
             description?: string;
             containers: components["schemas"]["KubernetesWorkloadContainerTemplate"][];
             /** @description 在主容器之前运行完毕，因此不接受 liveness_probe、readiness_probe 和 lifecycle； 容器名在主容器与初始化容器之间不得重复。 */
@@ -4150,15 +4322,15 @@ export interface components {
             uid: string;
             /** @description 打开编辑时对象的 resourceVersion；期间对象若已变化，更新被拒绝而不是覆盖。 */
             resource_version: string;
-            /** @description zke.io/workload-id 为 Server 保留键，不接受客户端设置。 */
+            /** @description yce.io/workload-id 为 Server 保留键，不接受客户端设置。 */
             labels?: {
                 [key: string]: string;
             };
-            /** @description zke.io/description 为 description 字段保留，不接受在此设置。 */
+            /** @description yce.io/description 为 description 字段保留，不接受在此设置。 */
             annotations?: {
                 [key: string]: string;
             };
-            /** @description 写入工作负载与 Pod 模板的 zke.io/description 注解。 */
+            /** @description 写入工作负载与 Pod 模板的 yce.io/description 注解。 */
             description?: string;
             containers?: components["schemas"]["KubernetesWorkloadContainerTemplate"][];
             /** @description 在主容器之前运行完毕，因此不接受 liveness_probe、readiness_probe 和 lifecycle； 容器名在主容器与初始化容器之间不得重复。 */
@@ -5242,7 +5414,7 @@ export interface components {
             role_ref?: components["schemas"]["KubernetesAuthorizationRoleRef"];
             automount_service_account_token?: boolean;
             aggregated: boolean;
-            managed_by_zke: boolean;
+            managed_by_yce: boolean;
         };
         KubernetesAuthorizationResourceDetail: components["schemas"]["KubernetesAuthorizationResourceSummary"] & {
             annotations: {
@@ -5844,7 +6016,7 @@ export interface components {
             description: string;
             /**
              * Format: uri
-             * @description 仓库根地址，`index.yaml` 位于其下。只接受 http 与 https。
+             * @description 仓库根地址，`index.yaml` 位于其下。只接受 https。
              */
             url: string;
             username: string;
@@ -5854,7 +6026,10 @@ export interface components {
             ca_certificate_provided: boolean;
             /** @description 自定义 CA 的 PEM 原文。它是公开证书而不是机密，且会被原样返回： 读不回它的编辑表单也保不住它——保存时提交一个空字段就等于清除了没人想删的 CA。 */
             ca_certificate_pem?: string;
-            /** @description 是否跳过 TLS 校验。它是一次明确且可审计的选择，不是静默回退。 */
+            /**
+             * @deprecated
+             * @description 保留字段，恒为 false。Server 不再提供跳过 TLS 校验的选项。
+             */
             insecure_skip_tls_verify: boolean;
             /** @description 关闭后不再用于新的安装；已安装的 Release 不受影响。 */
             enabled: boolean;
@@ -5912,7 +6087,11 @@ export interface components {
             password?: string | null;
             /** @description 私有仓库使用的自定义 CA，PEM 编码；留空表示使用系统信任库。 它是完整提交的：提交空字符串即清除已配置的 CA。 */
             ca_certificate_pem?: string;
-            /** @default false */
+            /**
+             * @deprecated
+             * @description 保留字段；提交 true 会被拒绝，Server 不再跳过 TLS 校验。
+             * @default false
+             */
             insecure_skip_tls_verify: boolean;
             /** @default true */
             enabled: boolean;
@@ -6201,7 +6380,7 @@ export interface components {
              * @enum {string}
              */
             type?: "" | "Opaque" | "kubernetes.io/dockerconfigjson" | "kubernetes.io/basic-auth" | "kubernetes.io/ssh-auth" | "kubernetes.io/tls";
-            /** @description app.kubernetes.io/managed-by=zke-server 不接受，该标签标识 ZKE 自身的对象。 */
+            /** @description app.kubernetes.io/managed-by=yce-server 不接受，该标签标识 YCE 自身的对象。 */
             labels?: {
                 [key: string]: string;
             };
@@ -6470,7 +6649,7 @@ export interface components {
         MetricsQueryResult: {
             query: string;
             title: string;
-            /** @description 实际图表查询的可移植 MetricsQL；省略由 Server 强制注入的 `zke_cluster_id`。 */
+            /** @description 实际图表查询的可移植 MetricsQL；省略由 Server 强制注入的 `yce_cluster_id`。 */
             expression: string;
             /** @enum {string} */
             kind: "range" | "instant";
@@ -6556,7 +6735,7 @@ export interface components {
                 ref_id: string;
                 /**
                  * @description MetricsQL 表达式，语法见 VictoriaMetrics 文档。写在其中的
-                 *     `zke_cluster_id` 条件会被 Server 删除并替换为当前目标集群。
+                 *     `yce_cluster_id` 条件会被 Server 删除并替换为当前目标集群。
                  */
                 expression: string;
             }[];
@@ -6713,7 +6892,7 @@ export interface components {
         };
         MetricsCollectorState: {
             cluster_id: components["schemas"]["UUID"];
-            /** @description 集群中存在由 ZKE 管理的采集组件。同名但不由 ZKE 管理的对象报告为未安装。 */
+            /** @description 集群中存在由 YCE 管理的采集组件。同名但不由 YCE 管理的对象报告为未安装。 */
             installed: boolean;
             /** @description 采集组件所在的 Namespace，与该集群 Agent 的 Namespace 相同。 */
             namespace: string;
@@ -6771,11 +6950,11 @@ export interface components {
                 /**
                  * @description 集群**拒绝**了该组件时给出，与“没人安装过”不同。node-exporter 需要
                  *     host 网络与 hostPath，运行在 baseline 或 restricted Pod Security 级别的
-                 *     Namespace 会拒绝它；ZKE 不会为此改写别人 Namespace 的安全等级，而是如实
+                 *     Namespace 会拒绝它；YCE 不会为此改写别人 Namespace 的安全等级，而是如实
                  *     报告，并且不让它导致整个安装失败——其余链路没有它照常工作。
                  */
                 unavailable_reason: string;
-                /** @description ZKE 自己撰写的说明，不回显集群的原始错误。 */
+                /** @description YCE 自己撰写的说明，不回显集群的原始错误。 */
                 unavailable_message: string;
             }[];
             /** @description 仅详情接口填充；列表状态接口返回空数组。认证只报告模式，不返回凭证。 */
@@ -7334,7 +7513,7 @@ export interface components {
             expires_at: components["schemas"]["Timestamp"];
             websocket_path: string;
             /** @constant */
-            subprotocol: "zke.pod-exec.v1";
+            subprotocol: "yce.pod-exec.v1";
             recording_id?: components["schemas"]["UUID"];
         };
         /** @description application/x-ndjson 每行一个对象；最后一行必须是 end 帧。 */
@@ -7559,7 +7738,7 @@ export interface components {
             registration_ca_certificate_pem: string;
             enabled: boolean;
         };
-        /** @description ZKE 装进目标集群的一个工作负载：跑哪个镜像，以及最多能占用集群多少资源。 */
+        /** @description YCE 装进目标集群的一个工作负载：跑哪个镜像，以及最多能占用集群多少资源。 */
         WorkloadSettings: {
             image: string;
             /** @enum {string} */
@@ -7939,6 +8118,11 @@ export interface components {
             /** @description 是否已配置 API Key。写入后不回显，读取接口不返回明文也不返回密文。 */
             api_key_configured: boolean;
             /**
+             * @description 保护已保存 API Key 的主密钥版本号。只标识密钥，不描述密钥内容；未配置凭证时为空。
+             *     轮换主密钥后该值会随下次启动的重封装变化。
+             */
+            api_key_key_version?: string;
+            /**
              * @description 模型可接收的总上下文窗口。运行时按 Server 配置中的压缩比例乘以该窗口得到压缩阈值，
              *     因此更换模型只需要改这里，不需要再维护一个绝对的 token 阈值。
              */
@@ -7976,7 +8160,7 @@ export interface components {
              * @enum {string}
              */
             failure: "" | "unauthorized" | "model_not_found" | "unreachable" | "timeout" | "unexpected_response";
-            /** @description 由 ZKE 撰写的中文说明，不包含端点返回的正文，也不包含任何凭证内容。 */
+            /** @description 由 YCE 撰写的中文说明，不包含端点返回的正文，也不包含任何凭证内容。 */
             detail: string;
             /** @description 端点返回的 HTTP 状态码；未收到响应时为 0。 */
             status: number;
@@ -8078,25 +8262,58 @@ export interface components {
              * @description 所属族。由 Server 声明而非由名称拆分得出——`cluster.delete` 与 `cluster.enrollment.create` 同族但层级不同，按点号切分会得到错误的分组。 `denied` 组是鉴权拒绝时记录的权限名，其事件的 `result` 恒为 `denied`。
              * @enum {string}
              */
-            group: "auth" | "user" | "role" | "role_binding" | "tenant" | "project" | "cluster" | "platform" | "kubernetes_resource" | "aiops" | "denied";
+            group: "auth" | "user" | "role" | "role_binding" | "tenant" | "project" | "cluster" | "platform" | "kubernetes_resource" | "aiops" | "audit" | "denied";
         };
         /**
          * @description 写入审计事件 `target_type` 字段的取值，可直接用作过滤条件。与 `action` 一样是 服务端拥有的封闭词表，客户端不应自行枚举。它描述事件针对的对象类型，与事件所属的 `scope_type` 不同：`cluster.enrollment.create` 定域于 Project，目标却是 Enrollment。
          * @enum {string}
          */
-        AuditTargetType: "user" | "session" | "role" | "role_binding" | "tenant" | "project" | "cluster" | "agent" | "agent_credential" | "enrollment" | "audit_event" | "kubernetes_resource" | "platform_settings" | "agent_endpoint_profile" | "helm_repository" | "metrics_saved_query" | "custom_application" | "ai_session";
+        AuditTargetType: "user" | "session" | "role" | "role_binding" | "role_binding_approval" | "tenant" | "project" | "cluster" | "agent" | "agent_credential" | "enrollment" | "audit_event" | "kubernetes_resource" | "platform_settings" | "agent_endpoint_profile" | "helm_repository" | "metrics_saved_query" | "custom_application" | "ai_session" | "audit_archive";
         AuditEventPage: {
             audit_events: components["schemas"]["AuditEvent"][];
             pagination: components["schemas"]["Pagination"];
+        };
+        /**
+         * @description 审计归档的系统级状态。只描述投递、失败与完整性校验结果，不包含事件正文。
+         *     `watermark` 字段仅为兼容早期状态读取保留，留存不再据此删除；`verification` 仅在显式校验请求的响应中出现。
+         */
+        AuditArchiveStatus: {
+            directory?: string;
+            enabled: boolean;
+            state: {
+                watermark_created_at?: components["schemas"]["Timestamp"];
+                watermark_id?: components["schemas"]["UUID"];
+                last_segment?: string;
+                last_archived_count: number;
+                last_archived_at?: components["schemas"]["Timestamp"];
+                last_attempt_at?: components["schemas"]["Timestamp"];
+                consecutive_failures: number;
+                last_error?: string;
+                /**
+                 * @description 归档目录与持久段记录是否一致。只有 `ok` 时数据库才允许清理已投递事件；
+                 *     `failed` 时保留全部事件并显示 `integrity_error`。
+                 * @enum {string}
+                 */
+                integrity_status?: "unknown" | "ok" | "failed";
+                integrity_error?: string;
+                integrity_checked_at?: components["schemas"]["Timestamp"];
+                heartbeat_at?: components["schemas"]["Timestamp"];
+            };
+            verification?: {
+                checked_at?: components["schemas"]["Timestamp"];
+                segments: number;
+                verified: number;
+                failures?: string[];
+            };
         };
     };
     responses: {
         /** @description Kubernetes 单资源 YAML */
         KubernetesYAMLDocument: {
             headers: {
-                "X-ZKE-Dry-Run"?: "false";
-                "X-ZKE-Resource-UID"?: string;
-                "X-ZKE-Resource-Version"?: string;
+                "X-YCE-Dry-Run"?: "false";
+                "X-YCE-Resource-UID"?: string;
+                "X-YCE-Resource-Version"?: string;
                 [name: string]: unknown;
             };
             content: {
@@ -8106,9 +8323,9 @@ export interface components {
         /** @description 更新后的 Kubernetes YAML 或 dry-run 预览 */
         KubernetesYAMLMutationSuccess: {
             headers: {
-                "X-ZKE-Dry-Run"?: "true" | "false";
-                "X-ZKE-Resource-UID"?: string;
-                "X-ZKE-Resource-Version"?: string;
+                "X-YCE-Dry-Run"?: "true" | "false";
+                "X-YCE-Resource-UID"?: string;
+                "X-YCE-Resource-Version"?: string;
                 [name: string]: unknown;
             };
             content: {
@@ -8506,6 +8723,7 @@ export interface components {
         UserID: components["schemas"]["UUID"];
         RoleID: components["schemas"]["UUID"];
         RoleBindingID: components["schemas"]["UUID"];
+        ApprovalID: components["schemas"]["UUID"];
         TenantID: components["schemas"]["UUID"];
         ProjectID: components["schemas"]["UUID"];
         CustomApplicationID: components["schemas"]["UUID"];
@@ -9080,6 +9298,170 @@ export interface operations {
             403: components["responses"]["Forbidden"];
         };
     };
+    listRoleBindingApprovals: {
+        parameters: {
+            query?: {
+                limit?: components["parameters"]["ListLimit"];
+                offset?: components["parameters"]["ListOffset"];
+                /** @description `pending` 与 `expired` 按服务端当前时钟判定，而不是只读存储状态： 超过截止时间但尚未写入决定的请求同时从 `pending` 消失、在 `expired` 出现，总数与详情使用同一时钟。 */
+                status?: "pending" | "approved" | "rejected" | "expired";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 权限审批请求列表 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SuccessResponse"] & {
+                        data: {
+                            approvals: components["schemas"]["RoleBindingApproval"][];
+                            pagination: components["schemas"]["Pagination"];
+                        };
+                    };
+                };
+            };
+            400: components["responses"]["InvalidRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    requestRoleBindingApproval: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRF-Token": components["parameters"]["CSRFToken"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RequestRoleBindingApprovalRequest"];
+            };
+        };
+        responses: {
+            /** @description 审批请求已创建 */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SuccessResponse"] & {
+                        data: components["schemas"]["RoleBindingApproval"];
+                    };
+                };
+            };
+            400: components["responses"]["InvalidRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    getRoleBindingApproval: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                approval_id: components["parameters"]["ApprovalID"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 审批请求详情 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SuccessResponse"] & {
+                        data: components["schemas"]["RoleBindingApproval"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    approveRoleBindingApproval: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRF-Token": components["parameters"]["CSRFToken"];
+            };
+            path: {
+                approval_id: components["parameters"]["ApprovalID"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Confirmation"];
+            };
+        };
+        responses: {
+            /** @description 已批准并写入授权 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SuccessResponse"] & {
+                        data: {
+                            role_binding: components["schemas"]["RoleBinding"];
+                            approval: components["schemas"]["RoleBindingApproval"];
+                        };
+                    };
+                };
+            };
+            400: components["responses"]["InvalidRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    rejectRoleBindingApproval: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRF-Token": components["parameters"]["CSRFToken"];
+            };
+            path: {
+                approval_id: components["parameters"]["ApprovalID"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Confirmation"];
+            };
+        };
+        responses: {
+            /** @description 已拒绝 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SuccessResponse"] & {
+                        data: components["schemas"]["RoleBindingApproval"];
+                    };
+                };
+            };
+            400: components["responses"]["InvalidRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
     listRoles: {
         parameters: {
             query?: {
@@ -9443,6 +9825,95 @@ export interface operations {
                 };
             };
             401: components["responses"]["Unauthenticated"];
+        };
+    };
+    getAuditArchiveStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 审计归档状态 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SuccessResponse"] & {
+                        data: {
+                            archive: components["schemas"]["AuditArchiveStatus"];
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    verifyAuditArchive: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 归档校验结果 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SuccessResponse"] & {
+                        data: {
+                            archive: components["schemas"]["AuditArchiveStatus"];
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    exportAuditEvents: {
+        parameters: {
+            query?: {
+                from?: components["schemas"]["Timestamp"];
+                to?: components["schemas"]["Timestamp"];
+                export_limit?: number;
+                actor_type?: "user" | "agent" | "system";
+                result?: "succeeded" | "failed" | "denied";
+                action?: string;
+                target_type?: string;
+                request_id?: string;
+                tenant_id?: components["parameters"]["OptionalTenantID"];
+                project_id?: components["parameters"]["OptionalProjectID"];
+                cluster_id?: components["parameters"]["OptionalClusterID"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description NDJSON 审计导出，最后一行是 manifest */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/x-ndjson": string;
+                };
+            };
+            400: components["responses"]["InvalidRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["UnprocessableEntity"];
         };
     };
     streamClusterStatusEvents: {
@@ -11040,11 +11511,11 @@ export interface operations {
             200: {
                 headers: {
                     /** @description succeeded、timeout、canceled、access_revoked 或 failed。 */
-                    "X-ZKE-Log-Result"?: string;
+                    "X-YCE-Log-Result"?: string;
                     /** @description 是否因服务端字节上限结束。 */
-                    "X-ZKE-Log-Limit-Reached"?: boolean;
+                    "X-YCE-Log-Limit-Reached"?: boolean;
                     /** @description 已发送到 HTTP 客户端的日志字节数。 */
-                    "X-ZKE-Log-Bytes"?: number;
+                    "X-YCE-Log-Bytes"?: number;
                     [name: string]: unknown;
                 };
                 content: {
@@ -11111,7 +11582,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description WebSocket 已升级；协商子协议为 zke.pod-exec.v1。 */
+            /** @description WebSocket 已升级；协商子协议为 yce.pod-exec.v1。 */
             101: {
                 headers: {
                     [name: string]: unknown;
@@ -11186,10 +11657,10 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description WebSocket 已升级；协商子协议为 zke.pod-exec.v1。 */
+            /** @description WebSocket 已升级；协商子协议为 yce.pod-exec.v1。 */
             101: {
                 headers: {
-                    "Sec-WebSocket-Protocol"?: "zke.pod-exec.v1";
+                    "Sec-WebSocket-Protocol"?: "yce.pod-exec.v1";
                     [name: string]: unknown;
                 };
                 content?: never;
@@ -15414,9 +15885,9 @@ export interface operations {
             /** @description Kubernetes 单资源 YAML */
             200: {
                 headers: {
-                    "X-ZKE-Dry-Run"?: "false";
-                    "X-ZKE-Resource-UID"?: string;
-                    "X-ZKE-Resource-Version"?: string;
+                    "X-YCE-Dry-Run"?: "false";
+                    "X-YCE-Resource-UID"?: string;
+                    "X-YCE-Resource-Version"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -15467,9 +15938,9 @@ export interface operations {
             /** @description 更新后的 Kubernetes YAML 或 dry-run 预览 */
             200: {
                 headers: {
-                    "X-ZKE-Dry-Run"?: "true" | "false";
-                    "X-ZKE-Resource-UID"?: string;
-                    "X-ZKE-Resource-Version"?: string;
+                    "X-YCE-Dry-Run"?: "true" | "false";
+                    "X-YCE-Resource-UID"?: string;
+                    "X-YCE-Resource-Version"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -16383,7 +16854,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/vnd.zke.ai-session+json": components["schemas"]["AISessionExport"];
+                    "application/vnd.yce.ai-session+json": components["schemas"]["AISessionExport"];
                 };
             };
             401: components["responses"]["Unauthenticated"];

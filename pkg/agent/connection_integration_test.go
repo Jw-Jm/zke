@@ -20,20 +20,20 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
-	"github.com/togettoyou/zke/pkg/server/agentconn"
-	"github.com/togettoyou/zke/pkg/server/enrollment"
-	"github.com/togettoyou/zke/pkg/server/store"
-	"github.com/togettoyou/zke/pkg/server/store/migrations"
 	"k8s.io/client-go/kubernetes/fake"
+	"yce/pkg/server/agentconn"
+	"yce/pkg/server/enrollment"
+	"yce/pkg/server/store"
+	"yce/pkg/server/store/migrations"
 )
 
 func TestAgentQUICConnectionAndHeartbeat(t *testing.T) {
-	databaseURL := os.Getenv("ZKE_TEST_DATABASE_URL")
+	databaseURL := os.Getenv("YCE_TEST_DATABASE_URL")
 	if databaseURL == "" {
 		if os.Getenv("CI") != "" {
-			t.Fatal("ZKE_TEST_DATABASE_URL is required in CI")
+			t.Fatal("YCE_TEST_DATABASE_URL is required in CI")
 		}
-		t.Skip("ZKE_TEST_DATABASE_URL is not configured")
+		t.Skip("YCE_TEST_DATABASE_URL is not configured")
 	}
 
 	setupContext, cancelSetup := context.WithTimeout(context.Background(), 30*time.Second)
@@ -66,8 +66,8 @@ func TestAgentQUICConnectionAndHeartbeat(t *testing.T) {
 
 	identityStore := NewIdentityStore(
 		fake.NewClientset(),
-		"zke-system",
-		"zke-agent-identity",
+		"yce-system",
+		"yce-agent-identity",
 	)
 	identityState, err := identityStore.LoadOrCreatePending(setupContext)
 	if err != nil {
@@ -397,7 +397,7 @@ func createConnectionTestCA(
 	}
 	template := &x509.Certificate{
 		SerialNumber:          big.NewInt(serial),
-		Subject:               pkix.Name{Organization: []string{"ZKE"}, CommonName: commonName},
+		Subject:               pkix.Name{Organization: []string{"YCE"}, CommonName: commonName},
 		NotBefore:             now.Add(-time.Minute),
 		NotAfter:              now.Add(24 * time.Hour),
 		KeyUsage:              x509.KeyUsageCertSign | x509.KeyUsageCRLSign,
@@ -448,7 +448,7 @@ func createConnectionTestListenerCertificate(
 	}
 	template := &x509.Certificate{
 		SerialNumber:          big.NewInt(3),
-		Subject:               pkix.Name{Organization: []string{"ZKE"}, CommonName: "127.0.0.1"},
+		Subject:               pkix.Name{Organization: []string{"YCE"}, CommonName: "127.0.0.1"},
 		NotBefore:             now.Add(-time.Minute),
 		NotAfter:              now.Add(time.Hour),
 		KeyUsage:              x509.KeyUsageDigitalSignature,
@@ -508,7 +508,7 @@ func openAgentConnectionTestDatabase(
 		adminPool.Close()
 		t.Fatal(err)
 	}
-	schemaName := "zke_agent_connection_test_" + hex.EncodeToString(randomValue[:])
+	schemaName := "yce_agent_connection_test_" + hex.EncodeToString(randomValue[:])
 	quotedSchemaName := pgx.Identifier{schemaName}.Sanitize()
 	if _, err := adminPool.Exec(ctx, "CREATE SCHEMA "+quotedSchemaName); err != nil {
 		adminPool.Close()

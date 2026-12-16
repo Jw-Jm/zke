@@ -9,7 +9,7 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
-	"github.com/togettoyou/zke/pkg/server/kubernetesyaml"
+	"yce/pkg/server/kubernetesyaml"
 )
 
 // The family and its scope come from the path, and both are resolved before the

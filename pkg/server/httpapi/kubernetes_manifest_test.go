@@ -10,9 +10,9 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
-	"github.com/togettoyou/zke/pkg/server/auditaction"
-	"github.com/togettoyou/zke/pkg/server/kubernetesmanifest"
-	"github.com/togettoyou/zke/pkg/server/kubernetesresource"
+	"yce/pkg/server/auditaction"
+	"yce/pkg/server/kubernetesmanifest"
+	"yce/pkg/server/kubernetesresource"
 )
 
 const testManifest = "apiVersion: v1\nkind: ConfigMap\nmetadata:\n  name: settings\n"
@@ -148,7 +148,7 @@ func TestKubernetesManifestRefusalIsForbiddenAndWritesNothing(t *testing.T) {
 	assertErrorCode(t, response, "forbidden")
 }
 
-// A manifest holding a document ZKE cannot send is a manifest the operator is
+// A manifest holding a document YCE cannot send is a manifest the operator is
 // about to correct, so nothing in it is written and the response says so with a
 // status rather than a 200 whose body has to be read carefully to notice.
 func TestKubernetesManifestInvalidDocumentIsBadRequestAndWritesNothing(t *testing.T) {

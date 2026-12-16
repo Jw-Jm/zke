@@ -9,8 +9,6 @@ import (
 	"slices"
 	"testing"
 
-	agentv1 "github.com/togettoyou/zke/api/agent/v1"
-	"github.com/togettoyou/zke/pkg/shared/agentprotocol"
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/types"
@@ -19,6 +17,8 @@ import (
 	"k8s.io/client-go/rest"
 	"k8s.io/client-go/tools/remotecommand"
 	clientexec "k8s.io/client-go/util/exec"
+	agentv1 "yce/api/agent/v1"
+	"yce/pkg/shared/agentprotocol"
 )
 
 func TestKubernetesPodExecUsesFixedShellAndReturnsProcessExit(t *testing.T) {
@@ -107,7 +107,7 @@ func TestKubernetesPodExecRejectsChangedPodIdentityBeforeTransport(t *testing.T)
 func TestKubernetesPodExecRunsNonInteractiveCommandOnlyInManagedTerminal(t *testing.T) {
 	t.Parallel()
 	pod := testExecPod()
-	pod.Name = "zke-terminal-test"
+	pod.Name = "yce-terminal-test"
 	pod.Spec.Containers[0].Name = terminalContainerName
 	pod.Labels = map[string]string{
 		terminalManagedLabel: "session-id", terminalCredentialProxyLabel: "true",
@@ -173,7 +173,7 @@ func TestKubernetesPodExecRejectsCommandInApplicationPod(t *testing.T) {
 func TestKubernetesPodExecRejectsCommandInTokenMountedTerminal(t *testing.T) {
 	t.Parallel()
 	pod := testExecPod()
-	pod.Name = "zke-terminal-interactive"
+	pod.Name = "yce-terminal-interactive"
 	pod.Spec.Containers[0].Name = terminalContainerName
 	pod.Labels = map[string]string{terminalManagedLabel: "session-id"}
 	client := fake.NewClientset(pod)

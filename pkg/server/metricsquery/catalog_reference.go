@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/togettoyou/zke/pkg/shared/observability"
+	"yce/pkg/shared/observability"
 )
 
 // referenceCatalog completes the operational views that are commonly needed
@@ -54,7 +54,7 @@ func containerGauge(name, title, family string, unit Unit) Definition {
 		Dimensions: []string{"namespace", "pod", "container"}, SupportsTop: true,
 		RequiresTop: true, SupportsNamespace: true,
 		build: func(matcher string, params buildParams) string {
-			return topk(fmt.Sprintf(`sum by (zke_cluster_id, namespace, pod, container) (%s{%s,pod!="",container!=""})`, family, namespaceSelector(matcher, params.Namespace)), params.Top)
+			return topk(fmt.Sprintf(`sum by (yce_cluster_id, namespace, pod, container) (%s{%s,pod!="",container!=""})`, family, namespaceSelector(matcher, params.Namespace)), params.Top)
 		}}
 }
 
@@ -63,7 +63,7 @@ func containerRate(name, title, family string, unit Unit) Definition {
 		Dimensions: []string{"namespace", "pod", "container"}, SupportsTop: true,
 		RequiresTop: true, SupportsNamespace: true,
 		build: func(matcher string, params buildParams) string {
-			return topk(fmt.Sprintf(`sum by (zke_cluster_id, namespace, pod, container) (rate(%s{%s,pod!="",container!=""}[%s]))`, family, namespaceSelector(matcher, params.Namespace), params.Window), params.Top)
+			return topk(fmt.Sprintf(`sum by (yce_cluster_id, namespace, pod, container) (rate(%s{%s,pod!="",container!=""}[%s]))`, family, namespaceSelector(matcher, params.Namespace), params.Window), params.Top)
 		}}
 }
 
@@ -72,7 +72,7 @@ func podResource(name, title, family, resource string, unit Unit, multiplier int
 		Dimensions: []string{"namespace", "pod"}, SupportsTop: true, RequiresTop: true,
 		SupportsNamespace: true, RequiresComponent: observability.ComponentKubeState,
 		build: func(matcher string, params buildParams) string {
-			expression := fmt.Sprintf(`sum by (zke_cluster_id, namespace, pod) (%s{%s,resource="%s"})`, family, namespaceSelector(matcher, params.Namespace), resource)
+			expression := fmt.Sprintf(`sum by (yce_cluster_id, namespace, pod) (%s{%s,resource="%s"})`, family, namespaceSelector(matcher, params.Namespace), resource)
 			if multiplier != 1 {
 				expression = fmt.Sprintf(`(%s) * %d`, expression, multiplier)
 			}
@@ -91,7 +91,7 @@ func podRatio(name, title, numeratorFamily string, numeratorRate bool, denominat
 				num = fmt.Sprintf(`rate(%s{%s}[%s])`, numeratorFamily, selector, params.Window)
 			}
 			den := fmt.Sprintf(`%s{%s,resource="%s"}`, denominatorFamily, selector, resource)
-			return topk(fmt.Sprintf(`sum by (zke_cluster_id, namespace, pod) (%s) / on (zke_cluster_id, namespace, pod) (sum by (zke_cluster_id, namespace, pod) (%s) > 0)`, num, den), params.Top)
+			return topk(fmt.Sprintf(`sum by (yce_cluster_id, namespace, pod) (%s) / on (yce_cluster_id, namespace, pod) (sum by (yce_cluster_id, namespace, pod) (%s) > 0)`, num, den), params.Top)
 		}}
 }
 
@@ -100,7 +100,7 @@ func podNetworkRate(name, title, family string, unit Unit) Definition {
 		Dimensions: []string{"namespace", "pod"}, SupportsTop: true, RequiresTop: true,
 		SupportsNamespace: true,
 		build: func(matcher string, params buildParams) string {
-			return topk(fmt.Sprintf(`sum by (zke_cluster_id, namespace, pod) (rate(%s{%s,pod!=""}[%s]))`, family, namespaceSelector(matcher, params.Namespace), params.Window), params.Top)
+			return topk(fmt.Sprintf(`sum by (yce_cluster_id, namespace, pod) (rate(%s{%s,pod!=""}[%s]))`, family, namespaceSelector(matcher, params.Namespace), params.Window), params.Top)
 		}}
 }
 
@@ -110,7 +110,7 @@ func workloadResource(name, title, family, resource string, unit Unit, multiplie
 		RequiresTop: true, SupportsNamespace: true, RequiresComponent: observability.ComponentKubeState,
 		build: func(matcher string, params buildParams) string {
 			selector := namespaceSelector(matcher, params.Namespace)
-			usage := fmt.Sprintf(`sum by (zke_cluster_id, namespace, pod) (%s{%s,resource="%s"})`, family, selector, resource)
+			usage := fmt.Sprintf(`sum by (yce_cluster_id, namespace, pod) (%s{%s,resource="%s"})`, family, selector, resource)
 			if multiplier != 1 {
 				usage = fmt.Sprintf(`(%s) * %d`, usage, multiplier)
 			}
@@ -124,7 +124,7 @@ func workloadNetwork(name, title, family string, unit Unit) Definition {
 		RequiresTop: true, SupportsNamespace: true, RequiresComponent: observability.ComponentKubeState,
 		build: func(matcher string, params buildParams) string {
 			selector := namespaceSelector(matcher, params.Namespace)
-			usage := fmt.Sprintf(`sum by (zke_cluster_id, namespace, pod) (rate(%s{%s,pod!=""}[%s]))`, family, selector, params.Window)
+			usage := fmt.Sprintf(`sum by (yce_cluster_id, namespace, pod) (rate(%s{%s,pod!=""}[%s]))`, family, selector, params.Window)
 			return topk(workloadRollup(usage, selector), params.Top)
 		}}
 }
@@ -159,14 +159,14 @@ func componentSelector(matcher string) string {
 func componentGauge(name, title, family string, unit Unit) Definition {
 	return Definition{Name: name, Title: title, Kind: KindRange, Unit: unit, Dimensions: []string{"job", "instance"}, SupportsTop: true,
 		build: func(matcher string, params buildParams) string {
-			return topk(fmt.Sprintf(`max by (zke_cluster_id, job, instance) (%s{%s})`, family, componentSelector(matcher)), params.Top)
+			return topk(fmt.Sprintf(`max by (yce_cluster_id, job, instance) (%s{%s})`, family, componentSelector(matcher)), params.Top)
 		}}
 }
 
 func componentRate(name, title, family string, unit Unit, multiplier int) Definition {
 	return Definition{Name: name, Title: title, Kind: KindRange, Unit: unit, Dimensions: []string{"job", "instance"}, SupportsTop: true,
 		build: func(matcher string, params buildParams) string {
-			expression := fmt.Sprintf(`sum by (zke_cluster_id, job, instance) (rate(%s{%s}[%s]))`, family, componentSelector(matcher), params.Window)
+			expression := fmt.Sprintf(`sum by (yce_cluster_id, job, instance) (rate(%s{%s}[%s]))`, family, componentSelector(matcher), params.Window)
 			if multiplier != 1 {
 				expression = fmt.Sprintf(`(%s) * %d`, expression, multiplier)
 			}
@@ -177,7 +177,7 @@ func componentRate(name, title, family string, unit Unit, multiplier int) Defini
 func componentHistogram(name, title, family string) Definition {
 	return Definition{Name: name, Title: title, Kind: KindRange, Unit: UnitSeconds, Dimensions: []string{"job", "instance"}, SupportsTop: true,
 		build: func(matcher string, params buildParams) string {
-			return topk(fmt.Sprintf(`histogram_quantile(0.99, sum by (zke_cluster_id, job, instance, le) (rate(%s{%s}[%s])))`, family, componentSelector(matcher), params.Window), params.Top)
+			return topk(fmt.Sprintf(`histogram_quantile(0.99, sum by (yce_cluster_id, job, instance, le) (rate(%s{%s}[%s])))`, family, componentSelector(matcher), params.Window), params.Top)
 		}}
 }
 
@@ -198,14 +198,14 @@ func coreDNSDefinitions() []Definition {
 func coreDNSGauge(name, title, family string, unit Unit) Definition {
 	return Definition{Name: name, Title: title, Kind: KindRange, Unit: unit, Dimensions: []string{"instance"}, SupportsTop: true,
 		build: func(matcher string, params buildParams) string {
-			return topk(fmt.Sprintf(`max by (zke_cluster_id, instance) (%s{%s,job="coredns"})`, family, matcher), params.Top)
+			return topk(fmt.Sprintf(`max by (yce_cluster_id, instance) (%s{%s,job="coredns"})`, family, matcher), params.Top)
 		}}
 }
 
 func coreDNSRate(name, title, family string, unit Unit) Definition {
 	return Definition{Name: name, Title: title, Kind: KindRange, Unit: unit, Dimensions: []string{"instance"}, SupportsTop: true,
 		build: func(matcher string, params buildParams) string {
-			expression := fmt.Sprintf(`sum by (zke_cluster_id, instance) (rate(%s{%s,job="coredns"}[%s]))`, family, matcher, params.Window)
+			expression := fmt.Sprintf(`sum by (yce_cluster_id, instance) (rate(%s{%s,job="coredns"}[%s]))`, family, matcher, params.Window)
 			if unit == UnitMillicores {
 				expression = "(" + expression + ") * 1000"
 			}
@@ -216,8 +216,19 @@ func coreDNSRate(name, title, family string, unit Unit) Definition {
 func coreDNSHistogram(name, title, family string) Definition {
 	return Definition{Name: name, Title: title, Kind: KindRange, Unit: UnitSeconds, Dimensions: []string{"instance"}, SupportsTop: true,
 		build: func(matcher string, params buildParams) string {
-			return topk(fmt.Sprintf(`histogram_quantile(0.99, sum by (zke_cluster_id, instance, le) (rate(%s{%s,job="coredns"}[%s])))`, family, matcher, params.Window), params.Top)
+			return topk(fmt.Sprintf(`histogram_quantile(0.99, sum by (yce_cluster_id, instance, le) (rate(%s{%s,job="coredns"}[%s])))`, family, matcher, params.Window), params.Top)
 		}}
+}
+
+// gpuMemoryBytes converts the framebuffer and BAR1 gauges from the MiB DCGM
+// Exporter reports to the bytes the catalogue declares. The same helper is used
+// by the device-level and the Cluster/Node/Pod rollups so the two cannot
+// disagree about a card's size.
+func gpuMemoryBytes(expression, family string) string {
+	if strings.Contains(family, "_FB_") || strings.Contains(family, "_BAR1_") {
+		return "(" + expression + ") * 1024 * 1024"
+	}
+	return expression
 }
 
 func gpuDefinitions() []Definition {
@@ -249,10 +260,8 @@ func gpuDefinitions() []Definition {
 		definitions = append(definitions, Definition{Name: item.name, Title: item.title, Kind: KindRange, Unit: item.unit,
 			Dimensions: []string{"node", "gpu", "pod", "namespace"}, SupportsTop: true,
 			build: func(matcher string, params buildParams) string {
-				expression := fmt.Sprintf(`max by (zke_cluster_id, node, gpu, pod, namespace) (%s{%s,job="dcgm-exporter"})`, item.family, matcher)
-				if strings.Contains(item.family, "_FB_") || strings.Contains(item.family, "_BAR1_") {
-					expression = "(" + expression + ") * 1024 * 1024"
-				}
+				expression := fmt.Sprintf(`max by (yce_cluster_id, node, gpu, pod, namespace) (%s{%s,job="dcgm-exporter"})`, item.family, matcher)
+				expression = gpuMemoryBytes(expression, item.family)
 				if item.unit == UnitRatio && strings.Contains(item.family, "DCGM_FI_DEV_") {
 					expression = "(" + expression + ") / 100"
 				}

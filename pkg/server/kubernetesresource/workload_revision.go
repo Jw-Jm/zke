@@ -3,10 +3,10 @@ package kubernetesresource
 import (
 	"context"
 	"errors"
-	"github.com/togettoyou/zke/pkg/shared/resourcesummary"
 	"sort"
 	"strconv"
 	"time"
+	"yce/pkg/shared/resourcesummary"
 
 	appsv1 "k8s.io/api/apps/v1"
 	corev1 "k8s.io/api/core/v1"
@@ -20,7 +20,7 @@ const (
 	// Kubernetes' own record of which revision a ReplicaSet holds.
 	deploymentRevisionAnnotation = "deployment.kubernetes.io/revision"
 	// The conventional note about what a revision changed. `kubectl` writes it;
-	// ZKE only reads it back, and never as anything but a label for the row.
+	// YCE only reads it back, and never as anything but a label for the row.
 	changeCauseAnnotation = "kubernetes.io/change-cause"
 	// Added by the Deployment controller to the template of every ReplicaSet it
 	// stamps out. It identifies the ReplicaSet, not the Deployment, so a rollback
@@ -50,7 +50,7 @@ var (
 // Where each controller's history lives.
 //
 // A Deployment's revisions are the ReplicaSets it owns; a StatefulSet's and a
-// DaemonSet's are ControllerRevisions. Both are read-only here — ZKE never
+// DaemonSet's are ControllerRevisions. Both are read-only here — YCE never
 // creates, edits or prunes a revision object, which stays the controller's job.
 var workloadRevisionIdentities = map[WorkloadResource]ResourceIdentity{
 	WorkloadDeployments:  {Group: "apps", Version: "v1", Resource: "replicasets"},
@@ -454,7 +454,7 @@ func workloadRevisionTemplate(
 		return 0, nil, false
 	}
 	// An instruction to whoever applies the patch, not a field of a Pod template.
-	// ZKE replaces the template outright, so the directive has already been
+	// YCE replaces the template outright, so the directive has already been
 	// carried out by the time it would be written.
 	delete(template, strategicMergeDirective)
 	return revision, template, true

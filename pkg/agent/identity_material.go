@@ -16,7 +16,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/togettoyou/zke/pkg/shared/validation"
+	"yce/pkg/shared/validation"
 )
 
 func validateRenewalCSR(identity LocalIdentity, csrPEM []byte) error {
@@ -212,7 +212,7 @@ func certificateIdentityMatches(
 		return false
 	}
 	identityURI := certificate.URIs[0]
-	if identityURI.Scheme != "zke" ||
+	if identityURI.Scheme != "yce" ||
 		identityURI.Host != "agent" ||
 		identityURI.User != nil ||
 		identityURI.Opaque != "" ||
@@ -237,7 +237,7 @@ func certificateIdentityMatches(
 		return false
 	}
 	expected := &url.URL{
-		Scheme: "zke",
+		Scheme: "yce",
 		Host:   "agent",
 		Path: strings.Join([]string{
 			"/tenants",

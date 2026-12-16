@@ -10,9 +10,9 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/togettoyou/zke/pkg/server/store"
-	"github.com/togettoyou/zke/pkg/shared/identifier"
-	"github.com/togettoyou/zke/pkg/shared/validation"
+	"yce/pkg/server/store"
+	"yce/pkg/shared/identifier"
+	"yce/pkg/shared/validation"
 )
 
 const (

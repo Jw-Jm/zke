@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/togettoyou/zke/pkg/shared/helmrelease"
+	"yce/pkg/shared/helmrelease"
 )
 
 func installSpec(actor string) OperationSpec {

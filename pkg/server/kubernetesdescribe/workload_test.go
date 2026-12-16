@@ -7,11 +7,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/togettoyou/zke/pkg/server/kubernetesresource"
-	"github.com/togettoyou/zke/pkg/server/resourcewatch"
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/types"
+	"yce/pkg/server/kubernetesresource"
+	"yce/pkg/server/resourcewatch"
 )
 
 const (

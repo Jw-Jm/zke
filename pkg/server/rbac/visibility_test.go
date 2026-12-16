@@ -6,14 +6,14 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/togettoyou/zke/pkg/server/store"
+	"yce/pkg/server/store"
 )
 
 const otherTenantID = "00000000-0000-0000-0000-000000000005"
 const otherProjectID = "00000000-0000-0000-0000-000000000006"
 
 // fakeStore serves fixed RoleBindings so the authorization rules can be tested
-// without PostgreSQL. Authorization is the one place where an untested edge
+// without a database. Authorization is the one place where an untested edge
 // case turns directly into a privilege escalation.
 type fakeStore struct {
 	bindings     []store.RoleBinding
@@ -214,7 +214,7 @@ func TestAuthorizeAppliesScopeBoundaries(t *testing.T) {
 				bindings:     testCase.bindings,
 				projectOwner: map[string]string{testProjectID: testTenantID},
 				clusterScope: map[string]store.ClusterAuthorizationScope{
-					testClusterID: {TenantID: testTenantID, ProjectID: testProjectID, AgentNamespace: "zke-system"},
+					testClusterID: {TenantID: testTenantID, ProjectID: testProjectID, AgentNamespace: "yce-system"},
 				},
 			})
 			err := testCase.authorize(service)

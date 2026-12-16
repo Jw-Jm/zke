@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/togettoyou/zke/pkg/shared/validation"
+	"yce/pkg/shared/validation"
 )
 
 func TestNewUUID(t *testing.T) {

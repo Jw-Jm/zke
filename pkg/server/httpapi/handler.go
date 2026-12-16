@@ -8,9 +8,9 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
-	"github.com/togettoyou/zke/pkg/server/audit"
-	httpmiddleware "github.com/togettoyou/zke/pkg/server/httpapi/middleware"
-	"github.com/togettoyou/zke/pkg/shared/auditctx"
+	"yce/pkg/server/audit"
+	httpmiddleware "yce/pkg/server/httpapi/middleware"
+	"yce/pkg/shared/auditctx"
 )
 
 // baseHandler holds what every HTTP handler needs: a logger, the audit service
@@ -181,8 +181,26 @@ func (handler baseHandler) recordOperation(
 	c *gin.Context,
 	operation auditedOperation,
 ) {
+	_ = handler.recordOperationError(c, operation)
+}
+
+// recordRequiredOperation reports whether the audit row was written. A caller
+// that is about to hand out a copy of the trail uses it to refuse the response
+// when the record of the export cannot be stored: exporting without an audit
+// row is the one failure mode that must not pass silently.
+func (handler baseHandler) recordRequiredOperation(
+	c *gin.Context,
+	operation auditedOperation,
+) bool {
+	return handler.recordOperationError(c, operation) == nil
+}
+
+func (handler baseHandler) recordOperationError(
+	c *gin.Context,
+	operation auditedOperation,
+) error {
 	if handler.auditService == nil {
-		return
+		return nil
 	}
 	result := operation.Result
 	if result == "" {
@@ -252,7 +270,7 @@ func (handler baseHandler) recordOperation(
 		})
 	}
 	if err == nil {
-		return
+		return nil
 	}
 	attributes := []any{
 		slog.String("request_id", requestID),
@@ -263,4 +281,5 @@ func (handler baseHandler) recordOperation(
 		"record operation audit",
 		append(attributes, httpmiddleware.ScopeAttributes(c)...)...,
 	)
+	return err
 }

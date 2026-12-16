@@ -7,8 +7,8 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
-	"github.com/togettoyou/zke/pkg/server/audit"
-	"github.com/togettoyou/zke/pkg/server/kubernetesresource"
+	"yce/pkg/server/audit"
+	"yce/pkg/server/kubernetesresource"
 )
 
 type kubernetesMetricsService interface {

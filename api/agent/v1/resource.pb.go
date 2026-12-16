@@ -549,7 +549,7 @@ type DeleteOptions struct {
 	state              protoimpl.MessageState `protogen:"open.v1"`
 	DryRun             bool                   `protobuf:"varint,1,opt,name=dry_run,json=dryRun,proto3" json:"dry_run,omitempty"`
 	GracePeriodSeconds *int64                 `protobuf:"varint,2,opt,name=grace_period_seconds,json=gracePeriodSeconds,proto3,oneof" json:"grace_period_seconds,omitempty"`
-	Propagation        DeletePropagation      `protobuf:"varint,3,opt,name=propagation,proto3,enum=zke.agent.v1.DeletePropagation" json:"propagation,omitempty"`
+	Propagation        DeletePropagation      `protobuf:"varint,3,opt,name=propagation,proto3,enum=yce.agent.v1.DeletePropagation" json:"propagation,omitempty"`
 	Preconditions      *ResourcePreconditions `protobuf:"bytes,4,opt,name=preconditions,proto3" json:"preconditions,omitempty"`
 	unknownFields      protoimpl.UnknownFields
 	sizeCache          protoimpl.SizeCache
@@ -615,14 +615,14 @@ func (x *DeleteOptions) GetPreconditions() *ResourcePreconditions {
 
 type ResourceRequest struct {
 	state           protoimpl.MessageState `protogen:"open.v1"`
-	Verb            ResourceVerb           `protobuf:"varint,1,opt,name=verb,proto3,enum=zke.agent.v1.ResourceVerb" json:"verb,omitempty"`
+	Verb            ResourceVerb           `protobuf:"varint,1,opt,name=verb,proto3,enum=yce.agent.v1.ResourceVerb" json:"verb,omitempty"`
 	Resource        *GroupVersionResource  `protobuf:"bytes,2,opt,name=resource,proto3" json:"resource,omitempty"`
 	Namespace       string                 `protobuf:"bytes,3,opt,name=namespace,proto3" json:"namespace,omitempty"`
 	Name            string                 `protobuf:"bytes,4,opt,name=name,proto3" json:"name,omitempty"`
 	Subresource     string                 `protobuf:"bytes,5,opt,name=subresource,proto3" json:"subresource,omitempty"`
-	Representation  ResourceRepresentation `protobuf:"varint,6,opt,name=representation,proto3,enum=zke.agent.v1.ResourceRepresentation" json:"representation,omitempty"`
+	Representation  ResourceRepresentation `protobuf:"varint,6,opt,name=representation,proto3,enum=yce.agent.v1.ResourceRepresentation" json:"representation,omitempty"`
 	ListOptions     *ListOptions           `protobuf:"bytes,7,opt,name=list_options,json=listOptions,proto3" json:"list_options,omitempty"`
-	PatchType       PatchType              `protobuf:"varint,8,opt,name=patch_type,json=patchType,proto3,enum=zke.agent.v1.PatchType" json:"patch_type,omitempty"`
+	PatchType       PatchType              `protobuf:"varint,8,opt,name=patch_type,json=patchType,proto3,enum=yce.agent.v1.PatchType" json:"patch_type,omitempty"`
 	BodySize        uint64                 `protobuf:"varint,9,opt,name=body_size,json=bodySize,proto3" json:"body_size,omitempty"`
 	MutationOptions *MutationOptions       `protobuf:"bytes,10,opt,name=mutation_options,json=mutationOptions,proto3" json:"mutation_options,omitempty"`
 	DeleteOptions   *DeleteOptions         `protobuf:"bytes,11,opt,name=delete_options,json=deleteOptions,proto3" json:"delete_options,omitempty"`
@@ -641,7 +641,7 @@ type ResourceRequest struct {
 	// Encodings the caller can decode. An Agent answers with one of these or
 	// with an uncompressed body; it never picks an encoding that is absent.
 	// Identity needs no entry — it is always acceptable.
-	AcceptedEncodings []ContentEncoding `protobuf:"varint,14,rep,packed,name=accepted_encodings,json=acceptedEncodings,proto3,enum=zke.agent.v1.ContentEncoding" json:"accepted_encodings,omitempty"`
+	AcceptedEncodings []ContentEncoding `protobuf:"varint,14,rep,packed,name=accepted_encodings,json=acceptedEncodings,proto3,enum=yce.agent.v1.ContentEncoding" json:"accepted_encodings,omitempty"`
 	unknownFields     protoimpl.UnknownFields
 	sizeCache         protoimpl.SizeCache
 }
@@ -776,14 +776,14 @@ func (x *ResourceRequest) GetAcceptedEncodings() []ContentEncoding {
 
 type ResourceResponse struct {
 	state                protoimpl.MessageState `protogen:"open.v1"`
-	Result               ResultCode             `protobuf:"varint,1,opt,name=result,proto3,enum=zke.agent.v1.ResultCode" json:"result,omitempty"`
+	Result               ResultCode             `protobuf:"varint,1,opt,name=result,proto3,enum=yce.agent.v1.ResultCode" json:"result,omitempty"`
 	KubernetesStatusCode int32                  `protobuf:"varint,2,opt,name=kubernetes_status_code,json=kubernetesStatusCode,proto3" json:"kubernetes_status_code,omitempty"`
 	Reason               string                 `protobuf:"bytes,3,opt,name=reason,proto3" json:"reason,omitempty"`
 	Message              string                 `protobuf:"bytes,4,opt,name=message,proto3" json:"message,omitempty"`
 	ContentType          string                 `protobuf:"bytes,5,opt,name=content_type,json=contentType,proto3" json:"content_type,omitempty"`
 	// Bytes carried on the Stream after this message, in content_encoding form.
 	BodySize        uint64          `protobuf:"varint,6,opt,name=body_size,json=bodySize,proto3" json:"body_size,omitempty"`
-	ContentEncoding ContentEncoding `protobuf:"varint,7,opt,name=content_encoding,json=contentEncoding,proto3,enum=zke.agent.v1.ContentEncoding" json:"content_encoding,omitempty"`
+	ContentEncoding ContentEncoding `protobuf:"varint,7,opt,name=content_encoding,json=contentEncoding,proto3,enum=yce.agent.v1.ContentEncoding" json:"content_encoding,omitempty"`
 	// Bytes the body decodes to. Zero for an uncompressed body, where body_size
 	// already answers the question; required when content_encoding is set, so a
 	// reader can size and bound the decode before starting it.
@@ -882,7 +882,7 @@ var File_api_agent_v1_resource_proto protoreflect.FileDescriptor
 
 const file_api_agent_v1_resource_proto_rawDesc = "" +
 	"\n" +
-	"\x1bapi/agent/v1/resource.proto\x12\fzke.agent.v1\x1a\x19api/agent/v1/stream.proto\"b\n" +
+	"\x1bapi/agent/v1/resource.proto\x12\fyce.agent.v1\x1a\x19api/agent/v1/stream.proto\"b\n" +
 	"\x14GroupVersionResource\x12\x14\n" +
 	"\x05group\x18\x01 \x01(\tR\x05group\x12\x18\n" +
 	"\aversion\x18\x02 \x01(\tR\aversion\x12\x1a\n" +
@@ -903,34 +903,34 @@ const file_api_agent_v1_resource_proto_rawDesc = "" +
 	"\rDeleteOptions\x12\x17\n" +
 	"\adry_run\x18\x01 \x01(\bR\x06dryRun\x125\n" +
 	"\x14grace_period_seconds\x18\x02 \x01(\x03H\x00R\x12gracePeriodSeconds\x88\x01\x01\x12A\n" +
-	"\vpropagation\x18\x03 \x01(\x0e2\x1f.zke.agent.v1.DeletePropagationR\vpropagation\x12I\n" +
-	"\rpreconditions\x18\x04 \x01(\v2#.zke.agent.v1.ResourcePreconditionsR\rpreconditionsB\x17\n" +
+	"\vpropagation\x18\x03 \x01(\x0e2\x1f.yce.agent.v1.DeletePropagationR\vpropagation\x12I\n" +
+	"\rpreconditions\x18\x04 \x01(\v2#.yce.agent.v1.ResourcePreconditionsR\rpreconditionsB\x17\n" +
 	"\x15_grace_period_seconds\"\xe7\x05\n" +
 	"\x0fResourceRequest\x12.\n" +
-	"\x04verb\x18\x01 \x01(\x0e2\x1a.zke.agent.v1.ResourceVerbR\x04verb\x12>\n" +
-	"\bresource\x18\x02 \x01(\v2\".zke.agent.v1.GroupVersionResourceR\bresource\x12\x1c\n" +
+	"\x04verb\x18\x01 \x01(\x0e2\x1a.yce.agent.v1.ResourceVerbR\x04verb\x12>\n" +
+	"\bresource\x18\x02 \x01(\v2\".yce.agent.v1.GroupVersionResourceR\bresource\x12\x1c\n" +
 	"\tnamespace\x18\x03 \x01(\tR\tnamespace\x12\x12\n" +
 	"\x04name\x18\x04 \x01(\tR\x04name\x12 \n" +
 	"\vsubresource\x18\x05 \x01(\tR\vsubresource\x12L\n" +
-	"\x0erepresentation\x18\x06 \x01(\x0e2$.zke.agent.v1.ResourceRepresentationR\x0erepresentation\x12<\n" +
-	"\flist_options\x18\a \x01(\v2\x19.zke.agent.v1.ListOptionsR\vlistOptions\x126\n" +
+	"\x0erepresentation\x18\x06 \x01(\x0e2$.yce.agent.v1.ResourceRepresentationR\x0erepresentation\x12<\n" +
+	"\flist_options\x18\a \x01(\v2\x19.yce.agent.v1.ListOptionsR\vlistOptions\x126\n" +
 	"\n" +
-	"patch_type\x18\b \x01(\x0e2\x17.zke.agent.v1.PatchTypeR\tpatchType\x12\x1b\n" +
+	"patch_type\x18\b \x01(\x0e2\x17.yce.agent.v1.PatchTypeR\tpatchType\x12\x1b\n" +
 	"\tbody_size\x18\t \x01(\x04R\bbodySize\x12H\n" +
 	"\x10mutation_options\x18\n" +
-	" \x01(\v2\x1d.zke.agent.v1.MutationOptionsR\x0fmutationOptions\x12B\n" +
-	"\x0edelete_options\x18\v \x01(\v2\x1b.zke.agent.v1.DeleteOptionsR\rdeleteOptions\x12#\n" +
+	" \x01(\v2\x1d.yce.agent.v1.MutationOptionsR\x0fmutationOptions\x12B\n" +
+	"\x0edelete_options\x18\v \x01(\v2\x1b.yce.agent.v1.DeleteOptionsR\rdeleteOptions\x12#\n" +
 	"\rsecret_access\x18\f \x01(\bR\fsecretAccess\x12.\n" +
 	"\x13pod_eviction_access\x18\r \x01(\bR\x11podEvictionAccess\x12L\n" +
-	"\x12accepted_encodings\x18\x0e \x03(\x0e2\x1d.zke.agent.v1.ContentEncodingR\x11acceptedEncodings\"\xe2\x02\n" +
+	"\x12accepted_encodings\x18\x0e \x03(\x0e2\x1d.yce.agent.v1.ContentEncodingR\x11acceptedEncodings\"\xe2\x02\n" +
 	"\x10ResourceResponse\x120\n" +
-	"\x06result\x18\x01 \x01(\x0e2\x18.zke.agent.v1.ResultCodeR\x06result\x124\n" +
+	"\x06result\x18\x01 \x01(\x0e2\x18.yce.agent.v1.ResultCodeR\x06result\x124\n" +
 	"\x16kubernetes_status_code\x18\x02 \x01(\x05R\x14kubernetesStatusCode\x12\x16\n" +
 	"\x06reason\x18\x03 \x01(\tR\x06reason\x12\x18\n" +
 	"\amessage\x18\x04 \x01(\tR\amessage\x12!\n" +
 	"\fcontent_type\x18\x05 \x01(\tR\vcontentType\x12\x1b\n" +
 	"\tbody_size\x18\x06 \x01(\x04R\bbodySize\x12H\n" +
-	"\x10content_encoding\x18\a \x01(\x0e2\x1d.zke.agent.v1.ContentEncodingR\x0fcontentEncoding\x12*\n" +
+	"\x10content_encoding\x18\a \x01(\x0e2\x1d.yce.agent.v1.ContentEncodingR\x0fcontentEncoding\x12*\n" +
 	"\x11decoded_body_size\x18\b \x01(\x04R\x0fdecodedBodySize*\xdf\x01\n" +
 	"\fResourceVerb\x12\x1d\n" +
 	"\x19RESOURCE_VERB_UNSPECIFIED\x10\x00\x12\x16\n" +
@@ -959,7 +959,7 @@ const file_api_agent_v1_resource_proto_rawDesc = "" +
 	"\x1eDELETE_PROPAGATION_UNSPECIFIED\x10\x00\x12\x1d\n" +
 	"\x19DELETE_PROPAGATION_ORPHAN\x10\x01\x12!\n" +
 	"\x1dDELETE_PROPAGATION_BACKGROUND\x10\x02\x12!\n" +
-	"\x1dDELETE_PROPAGATION_FOREGROUND\x10\x03B0Z.github.com/togettoyou/zke/api/agent/v1;agentv1b\x06proto3"
+	"\x1dDELETE_PROPAGATION_FOREGROUND\x10\x03B\x1aZ\x18yce/api/agent/v1;agentv1b\x06proto3"
 
 var (
 	file_api_agent_v1_resource_proto_rawDescOnce sync.Once
@@ -976,33 +976,33 @@ func file_api_agent_v1_resource_proto_rawDescGZIP() []byte {
 var file_api_agent_v1_resource_proto_enumTypes = make([]protoimpl.EnumInfo, 5)
 var file_api_agent_v1_resource_proto_msgTypes = make([]protoimpl.MessageInfo, 7)
 var file_api_agent_v1_resource_proto_goTypes = []any{
-	(ResourceVerb)(0),             // 0: zke.agent.v1.ResourceVerb
-	(ResourceRepresentation)(0),   // 1: zke.agent.v1.ResourceRepresentation
-	(ContentEncoding)(0),          // 2: zke.agent.v1.ContentEncoding
-	(PatchType)(0),                // 3: zke.agent.v1.PatchType
-	(DeletePropagation)(0),        // 4: zke.agent.v1.DeletePropagation
-	(*GroupVersionResource)(nil),  // 5: zke.agent.v1.GroupVersionResource
-	(*ListOptions)(nil),           // 6: zke.agent.v1.ListOptions
-	(*MutationOptions)(nil),       // 7: zke.agent.v1.MutationOptions
-	(*ResourcePreconditions)(nil), // 8: zke.agent.v1.ResourcePreconditions
-	(*DeleteOptions)(nil),         // 9: zke.agent.v1.DeleteOptions
-	(*ResourceRequest)(nil),       // 10: zke.agent.v1.ResourceRequest
-	(*ResourceResponse)(nil),      // 11: zke.agent.v1.ResourceResponse
-	(ResultCode)(0),               // 12: zke.agent.v1.ResultCode
+	(ResourceVerb)(0),             // 0: yce.agent.v1.ResourceVerb
+	(ResourceRepresentation)(0),   // 1: yce.agent.v1.ResourceRepresentation
+	(ContentEncoding)(0),          // 2: yce.agent.v1.ContentEncoding
+	(PatchType)(0),                // 3: yce.agent.v1.PatchType
+	(DeletePropagation)(0),        // 4: yce.agent.v1.DeletePropagation
+	(*GroupVersionResource)(nil),  // 5: yce.agent.v1.GroupVersionResource
+	(*ListOptions)(nil),           // 6: yce.agent.v1.ListOptions
+	(*MutationOptions)(nil),       // 7: yce.agent.v1.MutationOptions
+	(*ResourcePreconditions)(nil), // 8: yce.agent.v1.ResourcePreconditions
+	(*DeleteOptions)(nil),         // 9: yce.agent.v1.DeleteOptions
+	(*ResourceRequest)(nil),       // 10: yce.agent.v1.ResourceRequest
+	(*ResourceResponse)(nil),      // 11: yce.agent.v1.ResourceResponse
+	(ResultCode)(0),               // 12: yce.agent.v1.ResultCode
 }
 var file_api_agent_v1_resource_proto_depIdxs = []int32{
-	4,  // 0: zke.agent.v1.DeleteOptions.propagation:type_name -> zke.agent.v1.DeletePropagation
-	8,  // 1: zke.agent.v1.DeleteOptions.preconditions:type_name -> zke.agent.v1.ResourcePreconditions
-	0,  // 2: zke.agent.v1.ResourceRequest.verb:type_name -> zke.agent.v1.ResourceVerb
-	5,  // 3: zke.agent.v1.ResourceRequest.resource:type_name -> zke.agent.v1.GroupVersionResource
-	1,  // 4: zke.agent.v1.ResourceRequest.representation:type_name -> zke.agent.v1.ResourceRepresentation
-	6,  // 5: zke.agent.v1.ResourceRequest.list_options:type_name -> zke.agent.v1.ListOptions
-	3,  // 6: zke.agent.v1.ResourceRequest.patch_type:type_name -> zke.agent.v1.PatchType
-	7,  // 7: zke.agent.v1.ResourceRequest.mutation_options:type_name -> zke.agent.v1.MutationOptions
-	9,  // 8: zke.agent.v1.ResourceRequest.delete_options:type_name -> zke.agent.v1.DeleteOptions
-	2,  // 9: zke.agent.v1.ResourceRequest.accepted_encodings:type_name -> zke.agent.v1.ContentEncoding
-	12, // 10: zke.agent.v1.ResourceResponse.result:type_name -> zke.agent.v1.ResultCode
-	2,  // 11: zke.agent.v1.ResourceResponse.content_encoding:type_name -> zke.agent.v1.ContentEncoding
+	4,  // 0: yce.agent.v1.DeleteOptions.propagation:type_name -> yce.agent.v1.DeletePropagation
+	8,  // 1: yce.agent.v1.DeleteOptions.preconditions:type_name -> yce.agent.v1.ResourcePreconditions
+	0,  // 2: yce.agent.v1.ResourceRequest.verb:type_name -> yce.agent.v1.ResourceVerb
+	5,  // 3: yce.agent.v1.ResourceRequest.resource:type_name -> yce.agent.v1.GroupVersionResource
+	1,  // 4: yce.agent.v1.ResourceRequest.representation:type_name -> yce.agent.v1.ResourceRepresentation
+	6,  // 5: yce.agent.v1.ResourceRequest.list_options:type_name -> yce.agent.v1.ListOptions
+	3,  // 6: yce.agent.v1.ResourceRequest.patch_type:type_name -> yce.agent.v1.PatchType
+	7,  // 7: yce.agent.v1.ResourceRequest.mutation_options:type_name -> yce.agent.v1.MutationOptions
+	9,  // 8: yce.agent.v1.ResourceRequest.delete_options:type_name -> yce.agent.v1.DeleteOptions
+	2,  // 9: yce.agent.v1.ResourceRequest.accepted_encodings:type_name -> yce.agent.v1.ContentEncoding
+	12, // 10: yce.agent.v1.ResourceResponse.result:type_name -> yce.agent.v1.ResultCode
+	2,  // 11: yce.agent.v1.ResourceResponse.content_encoding:type_name -> yce.agent.v1.ContentEncoding
 	12, // [12:12] is the sub-list for method output_type
 	12, // [12:12] is the sub-list for method input_type
 	12, // [12:12] is the sub-list for extension type_name

@@ -6,7 +6,7 @@ import (
 	"log/slog"
 
 	"github.com/gin-gonic/gin"
-	"github.com/togettoyou/zke/pkg/server/rbac"
+	"yce/pkg/server/rbac"
 )
 
 // SecretGrant reports the Secret permissions the caller holds on the Cluster a
@@ -65,7 +65,7 @@ func (authorization *Authorization) ResolveClusterSecretGrant(
 	}
 }
 
-const secretGrantContextKey = "zke.secret_grant"
+const secretGrantContextKey = "yce.secret_grant"
 
 // ClusterSecretGrant reports what ResolveClusterSecretGrant recorded. A request
 // that never ran it grants nothing, which is what a handler reached by some

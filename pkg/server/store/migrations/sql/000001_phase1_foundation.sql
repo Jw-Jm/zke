@@ -176,9 +176,22 @@ CREATE TABLE role_bindings (
         (scope_type = 'global' AND tenant_id IS NULL AND project_id IS NULL)
         OR (scope_type = 'tenant' AND tenant_id IS NOT NULL AND project_id IS NULL)
         OR (scope_type = 'project' AND tenant_id IS NOT NULL AND project_id IS NOT NULL)
-    ),
-    UNIQUE NULLS NOT DISTINCT (subject_id, role, scope_type, tenant_id, project_id)
+    )
 );
+
+-- One binding per subject, role and scope. Three partial unique indexes express
+-- the nullable scope columns explicitly, which keeps the rule portable to the
+-- PostgreSQL 14-compatible products this platform targets; a UNIQUE constraint
+-- over nullable columns would treat every NULL as distinct instead.
+CREATE UNIQUE INDEX role_bindings_global_unique_idx
+    ON role_bindings (subject_id, role, scope_type)
+    WHERE tenant_id IS NULL;
+CREATE UNIQUE INDEX role_bindings_tenant_unique_idx
+    ON role_bindings (subject_id, role, scope_type, tenant_id)
+    WHERE tenant_id IS NOT NULL AND project_id IS NULL;
+CREATE UNIQUE INDEX role_bindings_project_unique_idx
+    ON role_bindings (subject_id, role, scope_type, tenant_id, project_id)
+    WHERE project_id IS NOT NULL;
 
 CREATE INDEX role_bindings_subject_id_idx ON role_bindings (subject_id);
 CREATE INDEX role_bindings_scope_idx ON role_bindings (scope_type, tenant_id, project_id);
@@ -196,7 +209,7 @@ CREATE TABLE clusters (
         name = btrim(name)
         AND octet_length(name) BETWEEN 1 AND 253
     ),
-    agent_namespace text NOT NULL DEFAULT 'zke-system' CHECK (
+    agent_namespace text NOT NULL DEFAULT 'yce-system' CHECK (
         agent_namespace = btrim(agent_namespace)
         AND octet_length(agent_namespace) BETWEEN 1 AND 63
         AND agent_namespace ~ '^[a-z0-9]([-a-z0-9]*[a-z0-9])?$'
@@ -392,7 +405,7 @@ INSERT INTO platform_settings (
     900
 );
 
--- What ZKE installs into somebody else's Cluster, and how much of that Cluster
+-- What YCE installs into somebody else's Cluster, and how much of that Cluster
 -- it may take.
 --
 -- One row per workload rather than six columns per workload on
@@ -439,7 +452,7 @@ CREATE TABLE platform_workload_settings (
 
 -- The Agent is given requests so that it is not a BestEffort Pod. Without them
 -- the kubelet evicts it first under Node memory pressure, and losing the Agent
--- is losing the whole Cluster from ZKE — at exactly the moment an operator most
+-- is losing the whole Cluster from YCE — at exactly the moment an operator most
 -- needs to see what is happening in it. The values are modest on purpose: they
 -- are what makes the Pod schedulable and survivable, not a measurement of what
 -- it uses, which depends on the size of the Cluster and how much is watched.
@@ -457,13 +470,15 @@ CREATE TABLE platform_workload_settings (
 -- pressure on a Pod the scheduler admitted as tiny. It stays well above what a
 -- shell needs, because `kubectl get -A -o json` against a large Cluster is the
 -- one thing in there that legitimately allocates.
+-- Reserved placeholder: the Server replaces it with workload_images.agent at
+-- startup and refuses to start while it remains. It is not a published image.
 INSERT INTO platform_workload_settings (
     component, image, image_pull_policy,
     cpu_request, memory_request, cpu_limit, memory_limit
 ) VALUES
-    ('agent', 'ghcr.io/togettoyou/zke-agent:latest', 'IfNotPresent',
+    ('agent', 'example.invalid/yce-agent:latest', 'IfNotPresent',
      '50m', '128Mi', '', '512Mi'),
-    ('cluster-terminal', 'ghcr.io/togettoyou/zke-agent:latest', 'IfNotPresent',
+    ('cluster-terminal', 'example.invalid/yce-agent:latest', 'IfNotPresent',
      '25m', '64Mi', '500m', '256Mi');
 
 CREATE FUNCTION notify_agent_credential_revocation()
@@ -473,7 +488,7 @@ AS $$
 BEGIN
     IF OLD.revoked_at IS NULL AND NEW.revoked_at IS NOT NULL THEN
         PERFORM pg_notify(
-            'zke_agent_connection_revocations',
+            'yce_agent_connection_revocations',
             json_build_object(
                 'agent_id', NEW.agent_id,
                 'certificate_serial', NEW.serial
@@ -497,7 +512,7 @@ BEGIN
     IF OLD.lifecycle_status <> 'revoked'
        AND NEW.lifecycle_status = 'revoked' THEN
         PERFORM pg_notify(
-            'zke_agent_connection_revocations',
+            'yce_agent_connection_revocations',
             json_build_object('agent_id', NEW.id)::text
         );
     END IF;
@@ -520,7 +535,7 @@ AS $$
 BEGIN
     IF OLD.status <> 'suspended' AND NEW.status = 'suspended' THEN
         PERFORM pg_notify(
-            'zke_agent_connection_revocations',
+            'yce_agent_connection_revocations',
             json_build_object(
                 'cluster_id', NEW.id,
                 'reason', 'scope_suspended'
@@ -543,7 +558,7 @@ AS $$
 BEGIN
     IF OLD.status <> 'suspended' AND NEW.status = 'suspended' THEN
         PERFORM pg_notify(
-            'zke_agent_connection_revocations',
+            'yce_agent_connection_revocations',
             json_build_object(
                 'project_id', NEW.id,
                 'reason', 'scope_suspended'
@@ -566,7 +581,7 @@ AS $$
 BEGIN
     IF OLD.status <> 'suspended' AND NEW.status = 'suspended' THEN
         PERFORM pg_notify(
-            'zke_agent_connection_revocations',
+            'yce_agent_connection_revocations',
             json_build_object(
                 'tenant_id', NEW.id,
                 'reason', 'scope_suspended'
@@ -591,7 +606,7 @@ LANGUAGE plpgsql
 AS $$
 BEGIN
     PERFORM pg_notify(
-        'zke_agent_connection_revocations',
+        'yce_agent_connection_revocations',
         json_build_object('agent_id', OLD.id)::text
     );
     RETURN OLD;
@@ -843,7 +858,7 @@ BEFORE INSERT ON audit_events
 FOR EACH ROW
 EXECUTE FUNCTION fill_audit_event_names();
 
--- ZKE records idempotency in two shapes, and which one applies is decided by
+-- YCE records idempotency in two shapes, and which one applies is decided by
 -- one question: can the created object hold the key itself?
 --
 -- When it can, the key lives on the object as an `idempotency_key` column --

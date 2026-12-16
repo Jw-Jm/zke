@@ -13,9 +13,9 @@ import (
 )
 
 const (
-	enrollmentSecretName = "zke-agent-enrollment"
+	enrollmentSecretName = "yce-agent-enrollment"
 	enrollmentTokenKey   = "token"
-	trustSecretName      = "zke-agent-trust"
+	trustSecretName      = "yce-agent-trust"
 	listenerCAKey        = "agent-listener-ca.crt"
 	registrationCAKey    = "registration-ca.crt"
 )

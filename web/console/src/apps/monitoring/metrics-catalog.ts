@@ -2852,7 +2852,7 @@ export const GPU_VIEWS: MetricsViews = [
     id: "gpu-device",
     label: "GPU 设备明细",
     description:
-      "自动发现集群中已有的 NVIDIA DCGM Exporter；ZKE 不会在没有 GPU 的集群安装额外组件。",
+      "自动发现集群中已有的 NVIDIA DCGM Exporter；YCE 不会在没有 GPU 的集群安装额外组件。",
     top: true,
     namespace: false,
     panels: [

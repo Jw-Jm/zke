@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/togettoyou/zke/pkg/server/airuntime"
-	"github.com/togettoyou/zke/pkg/server/metricsquery"
+	"yce/pkg/server/airuntime"
+	"yce/pkg/server/metricsquery"
 )
 
 type catalogueMetricsStub struct {

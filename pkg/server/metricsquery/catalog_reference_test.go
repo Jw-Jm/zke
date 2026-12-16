@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/VictoriaMetrics/metricsql"
-	"github.com/togettoyou/zke/pkg/server/metricsqlguard"
+	"yce/pkg/server/metricsqlguard"
 )
 
 func TestExpandedCatalogIsUniqueAndBuildsCleanExpressions(t *testing.T) {
@@ -21,7 +21,7 @@ func TestExpandedCatalogIsUniqueAndBuildsCleanExpressions(t *testing.T) {
 			t.Fatalf("duplicate query name %q", definition.Name)
 		}
 		seen[definition.Name] = struct{}{}
-		expression := definition.build(`zke_cluster_id="cluster"`, buildParams{
+		expression := definition.build(`yce_cluster_id="cluster"`, buildParams{
 			Namespace: "default",
 			Top:       10,
 			Window:    "5m",
@@ -32,11 +32,11 @@ func TestExpandedCatalogIsUniqueAndBuildsCleanExpressions(t *testing.T) {
 		if _, err := metricsql.Parse(expression); err != nil {
 			t.Fatalf("query %q built an unparseable expression %q: %v", definition.Name, expression, err)
 		}
-		display, err := metricsqlguard.WithoutLabel(expression, "zke_cluster_id")
+		display, err := metricsqlguard.WithoutLabel(expression, "yce_cluster_id")
 		if err != nil {
 			t.Fatalf("query %q has no portable expression: %v", definition.Name, err)
 		}
-		if strings.Contains(display, "zke_cluster_id") {
+		if strings.Contains(display, "yce_cluster_id") {
 			t.Fatalf("query %q portable expression leaks cluster label: %s", definition.Name, display)
 		}
 	}

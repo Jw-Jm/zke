@@ -8,9 +8,9 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
-	"github.com/togettoyou/zke/pkg/server/clusteroverview"
-	httpmiddleware "github.com/togettoyou/zke/pkg/server/httpapi/middleware"
-	"github.com/togettoyou/zke/pkg/server/kubernetesresource"
+	"yce/pkg/server/clusteroverview"
+	httpmiddleware "yce/pkg/server/httpapi/middleware"
+	"yce/pkg/server/kubernetesresource"
 )
 
 type clusterOverviewService interface {

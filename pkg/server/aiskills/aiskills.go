@@ -13,11 +13,11 @@
 // operator or a cluster could write would be exactly the prompt injection the
 // rest of Phase 4 is built to refuse. Tenant-authored playbooks are a later
 // question and would need their own trust marking; this package answers the
-// first one, which is whether a procedure ZKE itself vouches for makes the
+// first one, which is whether a procedure YCE itself vouches for makes the
 // agent better at the investigations it already does.
 package aiskills
 
-import "github.com/togettoyou/zke/pkg/server/airuntime"
+import "yce/pkg/server/airuntime"
 
 // Library is the shipped catalogue.
 //
@@ -224,7 +224,7 @@ WaitForFirstConsumer 造成的 Pending 要说明它是预期行为，并转去�
 			Body: `# 接入自定义指标采集
 
 ## 何时使用
-用户想让自己工作负载暴露的指标（业务指标、中间件 exporter、Sidecar exporter）进入 ZKE 的图表与
+用户想让自己工作负载暴露的指标（业务指标、中间件 exporter、Sidecar exporter）进入 YCE 的图表与
 query_custom_metrics，或者已经加了注解却查不到数据。
 
 内置采集会读取 kubelet、kube-state-metrics、node-exporter，并自动发现标准控制面、CoreDNS、kube-proxy 与
@@ -245,12 +245,12 @@ Kubernetes 的 mirroring controller 复制到它的 EndpointSlice 上。但你�
 
 | 注解 | 作用 | 取值 |
 | --- | --- | --- |
-| zke-metrics-collector.io/scrape | 唯一的开关 | true |
-| zke-metrics-collector.io/scheme | 抓取协议 | 省略（默认 http）、http、https |
-| zke-metrics-collector.io/path | 指标路径 | 省略（默认 /metrics）或以 / 开头 |
-| zke-metrics-collector.io/port | 覆盖端口 | 1-65535 |
-| zke-metrics-collector.io/auth | 认证模式 | 省略或 none；service-account |
-| zke-metrics-collector.io/tls-insecure-skip-verify | 跳过证书校验 | 省略或 false；true |
+| yce-metrics-collector.io/scrape | 唯一的开关 | true |
+| yce-metrics-collector.io/scheme | 抓取协议 | 省略（默认 http）、http、https |
+| yce-metrics-collector.io/path | 指标路径 | 省略（默认 /metrics）或以 / 开头 |
+| yce-metrics-collector.io/port | 覆盖端口 | 1-65535 |
+| yce-metrics-collector.io/auth | 认证模式 | 省略或 none；service-account |
+| yce-metrics-collector.io/tls-insecure-skip-verify | 跳过证书校验 | 省略或 false；true |
 
 规则，写错会直接导致抓不到而不是报错：
 - 同名 Service 与 Endpoints 上的同一个注解以 **Endpoints 为准**，Endpoints 没写的沿用 Service 的值。
@@ -369,7 +369,7 @@ EndpointSlice 的名字带控制器生成的后缀、会随重建变化，因此
 
 ## 边界
 - 一次只做一件事。把伸缩、镜像更新和删除混在一步里，出问题时无法判断是哪一步造成的。
-- 不要提交 Secret 清单。AIOps 会拒绝，Secret 只能从 ZKE 的 Secret 专用入口修改。
+- 不要提交 Secret 清单。AIOps 会拒绝，Secret 只能从 YCE 的 Secret 专用入口修改。
 - 被用户拒绝的调用不是失败：说明为什么建议它，然后在不执行的前提下继续或停下。
 - 结论里要写明回退方式：伸缩回原副本数、回滚到原 revision，或删除刚创建的对象。`,
 		},
@@ -411,7 +411,7 @@ EndpointSlice 的名字带控制器生成的后缀、会随重建变化，因此
 6. 验证。重新读 Release 的 revision 与状态，必要时再看具体对象和它的 Event。「提交成功」不等于「应用已经正常」。
 
 ## 边界
-- 不要自己编写包含密码、Token 或证书的 values。它会进入轨迹并发送到模型端点；需要凭证的安装让用户在 ZKE 的
+- 不要自己编写包含密码、Token 或证书的 values。它会进入轨迹并发送到模型端点；需要凭证的安装让用户在 YCE 的
   Helm 应用里做。
 - values 只在确实要改配置时提交；只换版本就用 reuse_values。
 - 卸载前先确认用户要不要保留历史：keep_history=false 之后就没有可回滚的 revision 了。

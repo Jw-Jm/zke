@@ -4,10 +4,10 @@ import (
 	"context"
 	"testing"
 
-	"github.com/togettoyou/zke/pkg/server/kubernetesresource"
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/types"
+	"yce/pkg/server/kubernetesresource"
 )
 
 func TestDescribePersistentVolumeClaimExplainsPendingBinding(t *testing.T) {

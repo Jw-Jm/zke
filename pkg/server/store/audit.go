@@ -10,7 +10,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/togettoyou/zke/pkg/server/auditaction"
+	"yce/pkg/server/auditaction"
 )
 
 const auditFilterSQL = `
@@ -39,7 +39,7 @@ WHERE (
 `
 
 // ListRecords pages audit events with the same offset contract as every other
-// ZKE list. Audit events are append-only and ordered newest first, so a page
+// YCE list. Audit events are append-only and ordered newest first, so a page
 // boundary can shift as new events arrive; the trade is accepted to keep one
 // paging model across the API.
 func (store *AuditStore) ListRecords(
@@ -296,7 +296,7 @@ func (store *AuditStore) RecordGlobalEvent(
 		strings.TrimSpace(input.Action) == "" ||
 		strings.TrimSpace(input.TargetType) == "" ||
 		strings.TrimSpace(input.RequestID) == "" ||
-		(input.Result != "failed" && input.Result != "denied") {
+		(input.Result != "succeeded" && input.Result != "failed" && input.Result != "denied") {
 		return errors.New("global audit event fields are invalid")
 	}
 
@@ -341,6 +341,52 @@ VALUES (
 		auditDetail(input.Detail),
 	); err != nil {
 		return fmt.Errorf("record global audit event: %w", err)
+	}
+	return nil
+}
+
+// RecordSystemGlobalEvent records an action the Server took on its own. It is
+// global scope because the subjects it covers -- the trail itself, its archive
+// and its retention window -- are not owned by a Tenant.
+func (store *AuditStore) RecordSystemGlobalEvent(
+	ctx context.Context,
+	input SystemAuditEvent,
+) error {
+	if strings.TrimSpace(input.Action) == "" ||
+		strings.TrimSpace(input.TargetType) == "" ||
+		strings.TrimSpace(input.RequestID) == "" ||
+		(input.Result != "succeeded" && input.Result != "failed") {
+		return errors.New("system audit event fields are invalid")
+	}
+	if _, err := store.pool.Exec(ctx, `
+INSERT INTO audit_events (
+    id,
+    actor_type,
+    scope_type,
+    action,
+    target_type,
+    target_id,
+    target_name,
+    result,
+    request_id,
+    detail
+)
+VALUES (
+    gen_random_uuid(),
+    'system',
+    'global',
+    $1,
+    $2,
+    NULLIF($3, '')::uuid,
+    NULLIF($4, ''),
+    $5,
+    $6,
+    $7::jsonb
+)
+`, input.Action, input.TargetType, input.TargetID, input.TargetName,
+		input.Result, input.RequestID, auditDetail(input.Detail),
+	); err != nil {
+		return fmt.Errorf("record system audit event: %w", err)
 	}
 	return nil
 }
@@ -489,8 +535,8 @@ func validClusterAuditResult(result string) bool {
 
 // auditActorIP normalizes a client address for the `inet` column.
 //
-// An address PostgreSQL would reject is dropped rather than allowed to fail the
-// statement: the address arrives from a proxy header that ZKE does not control,
+// An address the database would reject is dropped rather than allowed to fail the
+// statement: the address arrives from a proxy header that YCE does not control,
 // and losing one field of an audit row is a far smaller loss than losing the row
 // that records what happened. A host:port pair is reduced to the host, because
 // that is the form gin hands back on some listeners.

@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"github.com/gin-gonic/gin"
-	"github.com/togettoyou/zke/pkg/server/rbac"
+	"yce/pkg/server/rbac"
 )
 
 // Every generic write that can reach a Node object answers to
@@ -104,7 +104,7 @@ func TestEffectiveClusterPermissionUsesNodeGrantForNodeObjects(t *testing.T) {
 			router := gin.New()
 			var got rbac.Permission
 			router.Handle(testCase.method, testCase.route, func(c *gin.Context) {
-				got = authorization.effectiveClusterPermission(c, testCase.requested, "zke-system")
+				got = authorization.effectiveClusterPermission(c, testCase.requested, "yce-system")
 			})
 			router.ServeHTTP(recorder, httptest.NewRequest(testCase.method, testCase.path, nil))
 			if got != testCase.permission {

@@ -4,7 +4,7 @@
 // They are shared because two sides have to agree on them without talking: the
 // Server renders the Agent's Service and RBAC from them, and the Agent builds
 // the collector's remote write URL and object set from them. A second copy of
-// "zke-agent-metrics-ingest" in either place would be a silent misconfiguration
+// "yce-agent-metrics-ingest" in either place would be a silent misconfiguration
 // rather than a build failure.
 package observability
 
@@ -12,33 +12,41 @@ const (
 	// IngestSecretName holds the credential the in-cluster collector presents.
 	// It lives in the Agent Namespace and is created by the Agent itself, so
 	// the value never leaves the Cluster.
-	IngestSecretName = "zke-agent-metrics-ingest"
+	IngestSecretName = "yce-agent-metrics-ingest"
 	// IngestTokenKey and IngestPreviousTokenKey let a rotation apply the new
 	// value before every collector Pod has picked it up.
 	IngestTokenKey         = "token"
 	IngestPreviousTokenKey = "previous-token"
+	// IngestTLSCertificateKey, IngestTLSPrivateKeyKey and IngestTLSCAKey hold
+	// the self-signed pair the Agent serves the collector endpoint with. The
+	// certificate is self-signed so no external PKI is required; the collector
+	// trusts exactly that certificate through the mounted CA file. Only the CA
+	// file is projected into the collector Pod, never the private key.
+	IngestTLSCertificateKey = "tls.crt"
+	IngestTLSPrivateKeyKey  = "tls.key"
+	IngestTLSCAKey          = "ca.crt"
 
 	// IngestServiceName is the ClusterIP Service in front of the Agent's
 	// collector-facing endpoint. It is reachable inside the Cluster only.
-	IngestServiceName = "zke-agent-metrics-ingest"
+	IngestServiceName = "yce-agent-metrics-ingest"
 	IngestPortName    = "metrics-ingest"
 	IngestPort        = 8429
 	IngestWritePath   = "/api/v1/write"
 
-	CollectorName          = "zke-metrics-collector"
-	CollectorConfigMapName = "zke-metrics-collector-config"
+	CollectorName          = "yce-metrics-collector"
+	CollectorConfigMapName = "yce-metrics-collector-config"
 	CollectorConfigKey     = "scrape.yaml"
 	CollectorContainerName = "vmagent"
 
 	// ScrapeAnnotation opts a Service or Endpoints object into the collector's
 	// Kubernetes service discovery. The remaining annotations customize the
 	// target without allowing an annotation to inject arbitrary vmagent YAML.
-	ScrapeAnnotation            = "zke-metrics-collector.io/scrape"
-	ScrapeSchemeAnnotation      = "zke-metrics-collector.io/scheme"
-	ScrapePathAnnotation        = "zke-metrics-collector.io/path"
-	ScrapePortAnnotation        = "zke-metrics-collector.io/port"
-	ScrapeAuthAnnotation        = "zke-metrics-collector.io/auth"
-	ScrapeInsecureTLSAnnotation = "zke-metrics-collector.io/tls-insecure-skip-verify"
+	ScrapeAnnotation            = "yce-metrics-collector.io/scrape"
+	ScrapeSchemeAnnotation      = "yce-metrics-collector.io/scheme"
+	ScrapePathAnnotation        = "yce-metrics-collector.io/path"
+	ScrapePortAnnotation        = "yce-metrics-collector.io/port"
+	ScrapeAuthAnnotation        = "yce-metrics-collector.io/auth"
+	ScrapeInsecureTLSAnnotation = "yce-metrics-collector.io/tls-insecure-skip-verify"
 
 	ScrapeAuthNone           = "none"
 	ScrapeAuthServiceAccount = "service-account"
@@ -47,11 +55,11 @@ const (
 	// the collector rather than separately: a target nothing scrapes is waste,
 	// and a scrape configuration pointing at something that was never installed
 	// only produces failing targets. One operation, one set of objects.
-	KubeStateName          = "zke-metrics-kube-state"
+	KubeStateName          = "yce-metrics-kube-state"
 	KubeStateContainerName = "kube-state-metrics"
 	KubeStatePort          = 8080
 
-	NodeExporterName          = "zke-metrics-node-exporter"
+	NodeExporterName          = "yce-metrics-node-exporter"
 	NodeExporterContainerName = "node-exporter"
 	NodeExporterPort          = 9100
 )
@@ -110,7 +118,7 @@ func ComponentLabels(component string) map[string]string {
 // ManagedByLabel is the single label the ownership check reads.
 const (
 	ManagedByLabel = "app.kubernetes.io/managed-by"
-	ManagedByAgent = "zke-agent"
+	ManagedByAgent = "yce-agent"
 )
 
 // The container states the pipeline carries, and the only ones it carries.

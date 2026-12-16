@@ -5,11 +5,11 @@ import (
 	"strings"
 	"testing"
 
-	agentv1 "github.com/togettoyou/zke/api/agent/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/runtime/schema"
 	"k8s.io/apimachinery/pkg/util/validation/field"
+	agentv1 "yce/api/agent/v1"
 )
 
 // The API Server rejecting the submitted object is the one failure whose text

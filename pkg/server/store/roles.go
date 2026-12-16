@@ -11,7 +11,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 
-	"github.com/togettoyou/zke/pkg/server/auditaction"
+	"yce/pkg/server/auditaction"
 )
 
 // Roles as rows.
@@ -204,6 +204,9 @@ func (store *AccessManagementStore) CreateRole(
 	if err := lockAuthorizationMutation(ctx, transaction); err != nil {
 		return ManagedRole{}, err
 	}
+	if err := ensureAuthorizationManager(ctx, transaction, input.ActorUserID); err != nil {
+		return ManagedRole{}, err
+	}
 	actorPermissions, err := readActorGlobalPermissions(ctx, transaction, input.ActorUserID)
 	if err != nil {
 		return ManagedRole{}, err
@@ -266,6 +269,9 @@ func (store *AccessManagementStore) UpdateRole(
 	if err := lockAuthorizationMutation(ctx, transaction); err != nil {
 		return ManagedRole{}, err
 	}
+	if err := ensureAuthorizationManager(ctx, transaction, input.ActorUserID); err != nil {
+		return ManagedRole{}, err
+	}
 	// Captured before the write, because the write is what may remove one.
 	actorPermissions, err := readActorGlobalPermissions(ctx, transaction, input.ActorUserID)
 	if err != nil {
@@ -288,6 +294,15 @@ func (store *AccessManagementStore) UpdateRole(
 	}
 	if err := ensureActorMayChange(
 		current, input.Permissions, actorPermissions,
+	); err != nil {
+		return ManagedRole{}, err
+	}
+	// The ceiling above asks whether the editor may move these permissions. This
+	// asks whether moving them through *this* role is allowed at all: a role
+	// already bound at global scope is a live grant, so widening it hands the
+	// new authority to everybody holding it without an approved binding.
+	if err := ensureBoundRoleKeepsPrivilegeStable(
+		ctx, transaction, input.RoleID, current, input.Permissions,
 	); err != nil {
 		return ManagedRole{}, err
 	}
@@ -357,6 +372,12 @@ func (store *AccessManagementStore) DeleteRole(
 		return ManagedRole{}, fmt.Errorf("begin role deletion: %w", err)
 	}
 	defer rollbackTransaction(transaction)
+	if err := lockAuthorizationMutation(ctx, transaction); err != nil {
+		return ManagedRole{}, err
+	}
+	if err := ensureAuthorizationManager(ctx, transaction, input.ActorUserID); err != nil {
+		return ManagedRole{}, err
+	}
 	item, err := scanManagedRole(transaction.QueryRow(ctx,
 		"SELECT"+roleColumnsSQL+"FROM roles WHERE roles.id = $1 FOR UPDATE OF roles",
 		input.RoleID,
@@ -411,6 +432,7 @@ CROSS JOIN LATERAL unnest(roles.permissions) AS permission
 WHERE role_bindings.subject_id = $1
   AND role_bindings.scope_type = 'global'
   AND users.status = 'active'
+  AND (role_bindings.expires_at IS NULL OR role_bindings.expires_at > clock_timestamp())
 `
 
 // Refuses a role edit that reaches outside the actor's own authority.
@@ -451,6 +473,100 @@ func ensureActorMayChange(current []string, submitted []string, held []string) e
 	}
 	if removed := outside(current, submitted); len(removed) > 0 {
 		return &roleChangeError{target: ErrRoleRevokeForbidden, permissions: removed}
+	}
+	return nil
+}
+
+// Management authority is what the approval workflow exists to hand out. Kept
+// as literals for the same reason requiresSecondApproval does: this file sits
+// below the authorization package.
+var managementPermissions = []string{"rbac.manage", "user.manage"}
+
+func isManagementPermission(permission string) bool {
+	return slices.Contains(managementPermissions, permission)
+}
+
+func hasManagementPermission(permissions []string) bool {
+	for _, permission := range permissions {
+		if isManagementPermission(permission) {
+			return true
+		}
+	}
+	return false
+}
+
+// Approval requests and decisions are specifically `rbac.manage` operations,
+// not either half of the management pair: a role carrying only `user.manage`
+// does not authorize making or deciding one.
+func hasRBACManagePermission(permissions []string) bool {
+	return slices.Contains(permissions, "rbac.manage")
+}
+
+// permissionsOnlyIn is the difference direction every role edit is judged by:
+// what the submitted set contains that the stored one did not.
+func permissionsOnlyIn(submitted []string, current []string) []string {
+	result := make([]string, 0, len(submitted))
+	for _, permission := range submitted {
+		if !slices.Contains(current, permission) {
+			result = append(result, permission)
+		}
+	}
+	slices.Sort(result)
+	return result
+}
+
+// Refuses widening a role that is already a live global grant.
+//
+// Editing a role changes what its holders can do without creating a binding, so
+// the approval workflow never sees it. Without this rule, a role bound at global
+// scope could be given `rbac.manage` or `user.manage` directly — the exact grant
+// that needs a second administrator — and a role that already carries one could
+// be widened to anything its editor holds. Both are the approved-binding path's
+// decision. Shrinking is deliberately not refused: removing authority cannot
+// hand anybody anything, and it remains covered by the ceiling and self-lockout
+// rules above. A display-name-only edit changes no permissions and is not here.
+func ensureBoundRoleKeepsPrivilegeStable(
+	ctx context.Context,
+	transaction pgx.Tx,
+	roleID string,
+	current []string,
+	submitted []string,
+) error {
+	var bound bool
+	if err := transaction.QueryRow(ctx, `
+SELECT EXISTS (
+    SELECT 1
+    FROM role_bindings
+    WHERE role_bindings.role = (SELECT name FROM roles WHERE id = $1)
+      AND role_bindings.scope_type = 'global'
+      AND (role_bindings.expires_at IS NULL OR role_bindings.expires_at > now())
+)
+`, roleID).Scan(&bound); err != nil {
+		return fmt.Errorf("check role global bindings: %w", err)
+	}
+	if !bound {
+		return nil
+	}
+	added := permissionsOnlyIn(submitted, current)
+	if len(added) == 0 {
+		return nil
+	}
+	// A role that already carries management authority is held to every
+	// addition: widening it is the same grant the approval workflow would have
+	// reviewed, whichever permission the widening names.
+	if hasManagementPermission(current) {
+		return &roleChangeError{target: ErrRoleBoundPrivilege, permissions: added}
+	}
+	addedManagement := make([]string, 0, len(added))
+	for _, permission := range added {
+		if isManagementPermission(permission) {
+			addedManagement = append(addedManagement, permission)
+		}
+	}
+	if len(addedManagement) > 0 {
+		return &roleChangeError{
+			target: ErrRoleBoundPrivilege, permissions: addedManagement,
+		}
 	}
 	return nil
 }
@@ -581,6 +697,12 @@ func ensureActorLosesNoPermission(
 }
 
 // readActorGlobalPermissions captures the set the check above compares against.
+//
+// Expiry is evaluated with clock_timestamp() rather than now(): now() is the
+// transaction start time, so a write that queued on the authorization lock
+// would keep reading a short-lived grant as valid for as long as the lock was
+// held. The permission that authorized the write has to still be valid when the
+// write actually runs.
 func readActorGlobalPermissions(
 	ctx context.Context,
 	transaction pgx.Tx,
@@ -593,6 +715,44 @@ func readActorGlobalPermissions(
 		return nil, fmt.Errorf("read actor permissions before role update: %w", err)
 	}
 	return permissions, nil
+}
+
+// ensureAuthorizationManager revalidates the authority behind a direct role or
+// binding write after the authorization lock has been acquired.
+//
+// The router admits these endpoints on global `rbac.manage`, but that decision
+// can be overtaken while the request waits for the lock: a concurrent role edit
+// or a short-lived binding can remove the permission before the write begins.
+// The permission ceiling only asks whether the actor holds what is being handed
+// out, which is why an actor who kept a role's ordinary permissions but lost
+// `rbac.manage` would otherwise still be allowed to write.
+func ensureAuthorizationManager(
+	ctx context.Context,
+	transaction pgx.Tx,
+	actorUserID string,
+) error {
+	var status string
+	err := transaction.QueryRow(ctx,
+		"SELECT status FROM users WHERE id = $1 FOR SHARE",
+		actorUserID,
+	).Scan(&status)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return ErrManagerRequired
+	}
+	if err != nil {
+		return fmt.Errorf("check access management actor status: %w", err)
+	}
+	if status != "active" {
+		return ErrManagerRequired
+	}
+	permissions, err := readActorGlobalPermissions(ctx, transaction, actorUserID)
+	if err != nil {
+		return err
+	}
+	if !hasRBACManagePermission(permissions) {
+		return ErrManagerRequired
+	}
+	return nil
 }
 
 // selfLockoutError names the permissions the actor would not get back.

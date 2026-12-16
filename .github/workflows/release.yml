@@ -53,7 +53,7 @@ jobs:
         id: meta-server
         uses: docker/metadata-action@v5
         with:
-          images: ${{ env.REGISTRY }}/togettoyou/zke-server
+          images: ${{ env.REGISTRY }}/${{ github.repository_owner }}/yce-server
           tags: |
             type=raw,value=latest,enable={{is_default_branch}}
             type=ref,event=tag
@@ -73,15 +73,15 @@ jobs:
           # One scope for both images: they share every stage that costs
           # anything, so caching them apart stored the same layers twice and
           # restored them twice.
-          cache-from: type=gha,scope=zke-server-images
-          cache-to: type=gha,mode=max,scope=zke-server-images
+          cache-from: type=gha,scope=yce-server-images
+          cache-to: type=gha,mode=max,scope=yce-server-images
           provenance: ${{ env.PROVENANCE }}
           sbom: ${{ env.SBOM }}
       - name: Generate all-in-one Server image metadata
         id: meta-server-all
         uses: docker/metadata-action@v5
         with:
-          images: ${{ env.REGISTRY }}/togettoyou/zke-server-all
+          images: ${{ env.REGISTRY }}/${{ github.repository_owner }}/yce-server-all
           tags: |
             type=raw,value=latest,enable={{is_default_branch}}
             type=ref,event=tag
@@ -98,8 +98,8 @@ jobs:
             VERSION=${{ steps.version.outputs.version }}
           tags: ${{ steps.meta-server-all.outputs.tags }}
           labels: ${{ steps.meta-server-all.outputs.labels }}
-          cache-from: type=gha,scope=zke-server-images
-          cache-to: type=gha,mode=max,scope=zke-server-images
+          cache-from: type=gha,scope=yce-server-images
+          cache-to: type=gha,mode=max,scope=yce-server-images
           provenance: ${{ env.PROVENANCE }}
           sbom: ${{ env.SBOM }}
 
@@ -129,7 +129,7 @@ jobs:
         id: meta
         uses: docker/metadata-action@v5
         with:
-          images: ${{ env.REGISTRY }}/togettoyou/zke-agent
+          images: ${{ env.REGISTRY }}/${{ github.repository_owner }}/yce-agent
           tags: |
             type=raw,value=latest,enable={{is_default_branch}}
             type=ref,event=tag
@@ -146,8 +146,8 @@ jobs:
             VERSION=${{ steps.version.outputs.version }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
-          cache-from: type=gha,scope=zke-agent
-          cache-to: type=gha,mode=max,scope=zke-agent
+          cache-from: type=gha,scope=yce-agent
+          cache-to: type=gha,mode=max,scope=yce-agent
           provenance: ${{ env.PROVENANCE }}
           sbom: ${{ env.SBOM }}
 
@@ -168,13 +168,23 @@ jobs:
       - name: Lint chart
         run: >
           helm lint deploy/chart
-          --set server.image.repository=registry.example.com/zke-server
-          --set server.workloadImages.agent=registry.example.com/zke-agent:test
+          --set server.image.repository=registry.example.com/yce-server
+          --set server.workloadImages.agent=registry.example.com/yce-agent:test
+          --set server.tls.existingSecret=yce-server-tls
+          --set server.tls.registrationCA=true
+          --set metrics.tls.existingSecret=yce-metrics-tls
+          --set networkPolicy.databaseEgressCIDRs='{10.0.0.0/8}'
+          --set database.url='postgres://yce:change_me@database.example.internal:5432/yce?sslmode=verify-full'
       - name: Render chart
         run: >
-          helm template zke deploy/chart --namespace zke-system
-          --set server.image.repository=registry.example.com/zke-server
-          --set server.workloadImages.agent=registry.example.com/zke-agent:test
+          helm template yce deploy/chart --namespace yce-system
+          --set server.image.repository=registry.example.com/yce-server
+          --set server.workloadImages.agent=registry.example.com/yce-agent:test
+          --set server.tls.existingSecret=yce-server-tls
+          --set server.tls.registrationCA=true
+          --set metrics.tls.existingSecret=yce-metrics-tls
+          --set networkPolicy.databaseEgressCIDRs='{10.0.0.0/8}'
+          --set database.url='postgres://yce:change_me@database.example.internal:5432/yce?sslmode=verify-full'
           > /dev/null
       - name: Resolve chart and image versions
         if: github.event_name == 'push'
@@ -205,5 +215,5 @@ jobs:
             --destination dist \
             --version "${{ steps.version.outputs.chart_version }}" \
             --app-version "${{ steps.version.outputs.image_tag }}"
-          helm push "dist/zke-${{ steps.version.outputs.chart_version }}.tgz" \
-            oci://ghcr.io/togettoyou/charts
+          helm push "dist/yce-${{ steps.version.outputs.chart_version }}.tgz" \
+            oci://ghcr.io/${{ github.repository_owner }}/charts

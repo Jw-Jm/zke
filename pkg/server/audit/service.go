@@ -6,16 +6,17 @@ import (
 	"strings"
 	"time"
 
-	"github.com/togettoyou/zke/pkg/server/auditaction"
-	"github.com/togettoyou/zke/pkg/server/rbac"
-	"github.com/togettoyou/zke/pkg/server/store"
-	"github.com/togettoyou/zke/pkg/shared/pagination"
-	"github.com/togettoyou/zke/pkg/shared/validation"
+	"yce/pkg/server/auditaction"
+	"yce/pkg/server/rbac"
+	"yce/pkg/server/store"
+	"yce/pkg/shared/pagination"
+	"yce/pkg/shared/validation"
 )
 
 type Service struct {
 	store         Store
 	authorization *rbac.Service
+	archiver      *Archiver
 }
 
 // Event mirrors the store record, names included: an audit trail that outlives
@@ -69,7 +70,13 @@ type QueryResult struct {
 	Page   pagination.Result
 }
 
-var ErrInvalidQuery = errors.New("invalid audit query")
+var (
+	ErrInvalidQuery = errors.New("invalid audit query")
+	// ErrExportTooLarge is a refusal, not a truncation. An export that silently
+	// stopped at the limit would look complete in its manifest and in the file
+	// the recipient keeps.
+	ErrExportTooLarge = errors.New("audit export exceeds the requested event limit")
+)
 
 // ActorIP and Detail are optional on every event input. ActorIP is the client
 // address of the request behind the event; Detail is the structured reason for
@@ -145,6 +152,14 @@ type ClusterEventInput struct {
 // surfacing as a rejected query at runtime.
 func NewService(auditStore Store, authorization *rbac.Service) *Service {
 	return &Service{store: auditStore, authorization: authorization}
+}
+
+// WithArchiver attaches the delivery worker. It is optional so every existing
+// caller that only records and queries keeps its constructor; a Server with
+// archiving disabled simply never sets it and the status API reports that.
+func (service *Service) WithArchiver(archiver *Archiver) *Service {
+	service.archiver = archiver
+	return service
 }
 
 // Query returns one page of the audit events the caller may read. Visibility
@@ -472,4 +487,177 @@ func validAuditTargetID(value string) string {
 		return value
 	}
 	return ""
+}
+
+// SystemEventInput is a Server-initiated event: retention, archive health.
+// It has no user id because there is no user; the actor shape in the table has
+// a 'system' case precisely so a scheduled action is not misattributed.
+type SystemEventInput struct {
+	Action     string
+	TargetType string
+	TargetID   string
+	TargetName string
+	Result     string
+	RequestID  string
+	Detail     map[string]string
+}
+
+func (service *Service) RecordSystemEvent(
+	ctx context.Context,
+	input SystemEventInput,
+) error {
+	if strings.TrimSpace(input.Action) == "" ||
+		strings.TrimSpace(input.TargetType) == "" ||
+		strings.TrimSpace(input.RequestID) == "" ||
+		(input.Result != "succeeded" && input.Result != "failed") {
+		return errors.New("audit event fields are invalid")
+	}
+	return service.store.RecordSystemGlobalEvent(ctx, store.SystemAuditEvent{
+		Action:     input.Action,
+		TargetType: input.TargetType,
+		TargetID:   validAuditTargetID(input.TargetID),
+		TargetName: input.TargetName,
+		Result:     input.Result,
+		RequestID:  input.RequestID,
+		Detail:     input.Detail,
+	})
+}
+
+// Export bounds. An export is a copy that outlives the Server's retention, so
+// it is deliberately smaller than the trail: a month at a time and ten thousand
+// events, which is enough for an investigation and small enough that the
+// response, its digest and the audit row describing it stay tractable.
+const (
+	MaxExportEvents     = 10_000
+	maxExportWindow     = 31 * 24 * time.Hour
+	defaultExportWindow = 7 * 24 * time.Hour
+)
+
+type ExportInput struct {
+	UserID     string
+	ActorType  string
+	Result     string
+	Action     string
+	TargetType string
+	RequestID  string
+	TenantID   string
+	ProjectID  string
+	ClusterID  string
+	From       time.Time
+	To         time.Time
+	Limit      int
+	Now        time.Time
+}
+
+type ExportResult struct {
+	Events []Event
+	From   time.Time
+	To     time.Time
+}
+
+// Export returns a closed time window of events the caller may read. It reuses
+// the same visibility resolution as Query rather than a second permission
+// check: an export that could reach further than the list would turn a read
+// permission into a bulk disclosure.
+func (service *Service) Export(
+	ctx context.Context,
+	input ExportInput,
+) (ExportResult, error) {
+	if !validation.IsUUID(input.UserID) ||
+		input.Limit < 1 || input.Limit > MaxExportEvents ||
+		!validOptionalUUID(input.TenantID) ||
+		!validOptionalUUID(input.ProjectID) ||
+		!validOptionalUUID(input.ClusterID) ||
+		!validAuditEnum(input.ActorType, "", "user", "agent", "system") ||
+		!validAuditEnum(input.Result, "", "succeeded", "failed", "denied") {
+		return ExportResult{}, ErrInvalidQuery
+	}
+	to := input.To
+	if to.IsZero() {
+		to = input.Now
+	}
+	from := input.From
+	if from.IsZero() {
+		from = to.Add(-defaultExportWindow)
+	}
+	if to.IsZero() || !from.Before(to) || to.Sub(from) > maxExportWindow {
+		return ExportResult{}, ErrInvalidQuery
+	}
+	visibility, err := service.authorization.ResolveVisibility(
+		ctx,
+		input.UserID,
+		rbac.PermissionAuditRead,
+	)
+	if err != nil {
+		return ExportResult{}, err
+	}
+	if !visibility.HasAny() {
+		return ExportResult{}, rbac.ErrDenied
+	}
+	records, err := service.store.ListAuditRecordsForExport(ctx, store.ListAuditRecordsParams{
+		GlobalVisible: visibility.IsGlobal(),
+		TenantIDs:     visibility.TenantIDs(),
+		ProjectIDs:    visibility.ProjectIDs(),
+		ActorType:     input.ActorType,
+		Result:        input.Result,
+		Action:        input.Action,
+		TargetType:    input.TargetType,
+		RequestID:     input.RequestID,
+		TenantID:      input.TenantID,
+		ProjectID:     input.ProjectID,
+		ClusterID:     input.ClusterID,
+		Since:         from,
+		Until:         to,
+	}, input.Limit+1)
+	if err != nil {
+		return ExportResult{}, err
+	}
+	if len(records) > input.Limit {
+		return ExportResult{}, ErrExportTooLarge
+	}
+	events := make([]Event, 0, len(records))
+	for _, item := range records {
+		events = append(events, eventFromStore(item))
+	}
+	return ExportResult{Events: events, From: from, To: to}, nil
+}
+
+// ArchiveStatus returns archive health after checking that the caller holds
+// audit.read at global scope. Archive state and verification are system-wide
+// facts, and the route cannot express that with RequireGlobal without changing
+// the permission's minimum scope, which would make tenant-scoped audit bindings
+// invalid.
+func (service *Service) ArchiveStatus(
+	ctx context.Context,
+	userID string,
+	verify bool,
+) (ArchiveStatus, error) {
+	if err := service.requireGlobalAuditRead(ctx, userID); err != nil {
+		return ArchiveStatus{}, err
+	}
+	if service.archiver == nil {
+		return ArchiveStatus{}, nil
+	}
+	return service.archiver.Status(ctx, verify)
+}
+
+func (service *Service) requireGlobalAuditRead(
+	ctx context.Context,
+	userID string,
+) error {
+	if !validation.IsUUID(userID) {
+		return ErrInvalidQuery
+	}
+	visibility, err := service.authorization.ResolveVisibility(
+		ctx,
+		userID,
+		rbac.PermissionAuditRead,
+	)
+	if err != nil {
+		return err
+	}
+	if !visibility.IsGlobal() {
+		return rbac.ErrDenied
+	}
+	return nil
 }

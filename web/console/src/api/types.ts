@@ -17,6 +17,7 @@ export type PermissionDescriptor = Schemas["PermissionDescriptor"];
 export type ScopeType = Capability["scope_type"];
 
 export type RoleBinding = Schemas["RoleBinding"];
+export type RoleBindingApproval = Schemas["RoleBindingApproval"];
 export type Pagination = Schemas["Pagination"];
 
 export type Tenant = Schemas["Tenant"];
@@ -32,6 +33,7 @@ export type PlatformSettings = Schemas["PlatformSettings"];
 export type PlatformSettingsUpdate = Schemas["PlatformSettingsUpdate"];
 export type WorkloadSettings = Schemas["WorkloadSettings"];
 export type AIModelSettings = Schemas["AIModelSettings"];
+export type AuditArchiveStatus = Schemas["AuditArchiveStatus"];
 export type AIModelSettingsUpdate = Schemas["AIModelSettingsUpdate"];
 export type AIModelTestResult = Schemas["AIModelTestResult"];
 export type AISession = Schemas["AISession"];

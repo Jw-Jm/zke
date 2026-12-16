@@ -8,9 +8,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/togettoyou/zke/pkg/server/aimodel"
-	"github.com/togettoyou/zke/pkg/server/aisession"
-	"github.com/togettoyou/zke/pkg/server/rbac"
+	"yce/pkg/server/aimodel"
+	"yce/pkg/server/aisession"
+	"yce/pkg/server/rbac"
 )
 
 // toolRunSubtasks delegates independent evidence gathering to bounded branches.

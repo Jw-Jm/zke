@@ -3,7 +3,7 @@
 // It exists as its own package so the runtime can stay free of Kubernetes: the
 // runtime owns authorization, budgets, approvals and the trail, and this owns
 // what a tool actually does and how large its answer is allowed to be. Every
-// tool here goes through a service ZKE already has, which means it goes through
+// tool here goes through a service YCE already has, which means it goes through
 // the target Cluster Agent and inherits that path bounds; none of them holds a
 // credential of its own and none of them can address a Cluster other than the
 // one the runtime passes in.
@@ -24,17 +24,17 @@ import (
 	"sync"
 	"time"
 
-	"github.com/togettoyou/zke/pkg/server/airuntime"
-	"github.com/togettoyou/zke/pkg/server/audit"
-	"github.com/togettoyou/zke/pkg/server/clusteroverview"
-	"github.com/togettoyou/zke/pkg/server/clusterterminal"
-	"github.com/togettoyou/zke/pkg/server/kubernetesdescribe"
-	"github.com/togettoyou/zke/pkg/server/kubernetesmanifest"
-	"github.com/togettoyou/zke/pkg/server/kubernetesresource"
-	"github.com/togettoyou/zke/pkg/server/metricsquery"
-	"github.com/togettoyou/zke/pkg/server/podlogs"
-	"github.com/togettoyou/zke/pkg/server/rbac"
-	"github.com/togettoyou/zke/pkg/shared/kubernetescatalog"
+	"yce/pkg/server/airuntime"
+	"yce/pkg/server/audit"
+	"yce/pkg/server/clusteroverview"
+	"yce/pkg/server/clusterterminal"
+	"yce/pkg/server/kubernetesdescribe"
+	"yce/pkg/server/kubernetesmanifest"
+	"yce/pkg/server/kubernetesresource"
+	"yce/pkg/server/metricsquery"
+	"yce/pkg/server/podlogs"
+	"yce/pkg/server/rbac"
+	"yce/pkg/shared/kubernetescatalog"
 )
 
 // What one tool answer may occupy in the model context, in Unicode code points.
@@ -482,7 +482,7 @@ func (catalogue *Catalogue) build() []airuntime.ToolSpec {
 	if catalogue.dependencies.Describe != nil {
 		specs = append(specs, airuntime.ToolSpec{
 			Name: toolDescribeResource,
-			Description: "诊断单个对象：返回它的关键状态、ZKE 归纳出的问题点，以及指向它的 Kubernetes Event。" +
+			Description: "诊断单个对象：返回它的关键状态、YCE 归纳出的问题点，以及指向它的 Kubernetes Event。" +
 				"定位“为什么这个对象不正常”时，优先用它而不是 get_resource。",
 			Schema: objectSchema(map[string]any{
 				"api_version": stringProperty("对象的 apiVersion。"),
@@ -517,7 +517,7 @@ func (catalogue *Catalogue) build() []airuntime.ToolSpec {
 	if catalogue.dependencies.Logs != nil {
 		specs = append(specs, airuntime.ToolSpec{
 			Name: toolPodLogs,
-			Description: "读取某个 Pod 容器的日志尾部。日志可能包含敏感内容，属于 ZKE 的敏感能力，" +
+			Description: "读取某个 Pod 容器的日志尾部。日志可能包含敏感内容，属于 YCE 的敏感能力，" +
 				"在需要用户批准的模式下会先停下来等待批准。",
 			Schema: objectSchema(map[string]any{
 				"namespace":  stringProperty("Pod 所在 Namespace。"),
@@ -787,7 +787,7 @@ func (catalogue *Catalogue) build() []airuntime.ToolSpec {
 		valuesProperty := stringProperty(
 			"values YAML 文档，最多 3 KiB；留空表示使用 Chart 自带默认值。" +
 				"绝不能包含密码、Token、证书或其他凭证明文——它会进入 AIOps 轨迹并发送到模型端点；" +
-				"需要凭证或更长配置的 Chart 请让用户在 ZKE 的 Helm 应用中完成。")
+				"需要凭证或更长配置的 Chart 请让用户在 YCE 的 Helm 应用中完成。")
 		repositoryProperty := stringProperty(
 			"Chart 仓库 ID，来自平台维护的仓库目录；不接受任意地址。")
 		chartProperty := stringProperty("Chart 名称。")

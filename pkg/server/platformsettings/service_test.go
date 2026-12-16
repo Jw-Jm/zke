@@ -16,7 +16,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/togettoyou/zke/pkg/server/store"
+	"yce/pkg/server/store"
 )
 
 const testUserID = "11111111-1111-4111-8111-111111111111"
@@ -99,10 +99,10 @@ func storedSettings() store.PlatformSettings {
 		DefaultEndpointProfileID: testProfileID,
 		Workloads: map[string]store.WorkloadSettings{
 			WorkloadAgent: {
-				Image: "registry.example.com/zke-agent:v1", ImagePullPolicy: "IfNotPresent",
+				Image: "registry.example.com/yce-agent:v1", ImagePullPolicy: "IfNotPresent",
 			},
 			WorkloadClusterTerminal: {
-				Image: "registry.example.com/zke-terminal:v1", ImagePullPolicy: "IfNotPresent",
+				Image: "registry.example.com/yce-terminal:v1", ImagePullPolicy: "IfNotPresent",
 			},
 			WorkloadMetricsCollector: {
 				Image: "registry.example.com/vmagent:v1", ImagePullPolicy: "IfNotPresent",
@@ -155,7 +155,7 @@ func TestPlatformSettingsSaveLeavesUnnamedWorkloadsAlone(t *testing.T) {
 		t.Fatalf("collector = %+v", collector)
 	}
 	agent := updated.Workload(WorkloadAgent)
-	if agent.Image != "registry.example.com/zke-agent:v1" || agent.ImagePullPolicy != "IfNotPresent" {
+	if agent.Image != "registry.example.com/yce-agent:v1" || agent.ImagePullPolicy != "IfNotPresent" {
 		t.Fatalf("Agent workload changed by a metrics save: %+v", agent)
 	}
 	if updated.ClusterTerminalSessionTTL != 15*time.Minute {
@@ -163,7 +163,7 @@ func TestPlatformSettingsSaveLeavesUnnamedWorkloadsAlone(t *testing.T) {
 	}
 }
 
-// Every workload ZKE installs takes a budget, including the two whose sizes
+// Every workload YCE installs takes a budget, including the two whose sizes
 // used to be constants somewhere else: the Agent's, which the manifest never
 // set at all, and the Cluster Terminal's, which the Agent held.
 func TestPlatformSettingsAcceptBudgetsForEveryWorkload(t *testing.T) {
@@ -171,11 +171,11 @@ func TestPlatformSettingsAcceptBudgetsForEveryWorkload(t *testing.T) {
 	input := collectorInput()
 	input.Workloads = map[string]WorkloadSettings{
 		WorkloadAgent: {
-			Image: "registry.example.com/zke-agent:v1", ImagePullPolicy: "IfNotPresent",
+			Image: "registry.example.com/yce-agent:v1", ImagePullPolicy: "IfNotPresent",
 			CPURequest: "100m", MemoryRequest: "256Mi", MemoryLimit: "512Mi",
 		},
 		WorkloadClusterTerminal: {
-			Image: "registry.example.com/zke-terminal:v1", ImagePullPolicy: "IfNotPresent",
+			Image: "registry.example.com/yce-terminal:v1", ImagePullPolicy: "IfNotPresent",
 			CPURequest: "25m", MemoryRequest: "64Mi",
 			CPULimit: "500m", MemoryLimit: "512Mi",
 		},
@@ -197,21 +197,21 @@ func TestPlatformSettingsAcceptBudgetsForEveryWorkload(t *testing.T) {
 // issue time: an operator resizing the Agent afterwards must not change what an
 // already issued token installs.
 func TestEnrollmentSnapshotCarriesTheAgentBudget(t *testing.T) {
-	certificateFile := listenerCertificate(t, []string{"zke.example.com"})
+	certificateFile := listenerCertificate(t, []string{"yce.example.com"})
 	settings := storedSettings()
 	settings.Workloads[WorkloadAgent] = store.WorkloadSettings{
-		Image: "registry.example.com/zke-agent:v1", ImagePullPolicy: "IfNotPresent",
+		Image: "registry.example.com/yce-agent:v1", ImagePullPolicy: "IfNotPresent",
 		CPURequest: "100m", MemoryLimit: "512Mi",
 	}
 	memory := &memoryStore{
 		profiles: map[string]store.AgentEndpointProfile{testProfileID: {
-			ID: testProfileID, Name: "Public", RegistrationURL: "https://zke.example.com",
-			QUICAddress: "zke.example.com:8443", Enabled: true, Revision: 1,
+			ID: testProfileID, Name: "Public", RegistrationURL: "https://yce.example.com",
+			QUICAddress: "yce.example.com:8443", Enabled: true, Revision: 1,
 		}},
 		settings: settings,
 	}
 	snapshot, err := NewService(memory, certificateFile, nil).
-		ResolveEnrollmentSnapshot(context.Background(), "", "zke-system")
+		ResolveEnrollmentSnapshot(context.Background(), "", "yce-system")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -252,9 +252,9 @@ func TestPlatformSettingsKeepAgentAndTerminalPullPoliciesIndependent(t *testing.
 	memory := &memoryStore{settings: storedSettings()}
 	input := collectorInput()
 	input.Workloads = map[string]WorkloadSettings{
-		WorkloadAgent: {Image: "registry.example.com/zke-agent:v1", ImagePullPolicy: "Never"},
+		WorkloadAgent: {Image: "registry.example.com/yce-agent:v1", ImagePullPolicy: "Never"},
 		WorkloadClusterTerminal: {
-			Image: "registry.example.com/zke-terminal:v2", ImagePullPolicy: "Always",
+			Image: "registry.example.com/yce-terminal:v2", ImagePullPolicy: "Always",
 		},
 	}
 	updated, err := NewService(memory, "", nil).UpdateSettings(context.Background(), input)
@@ -346,28 +346,30 @@ func TestCollectorResourcesRejectQuantitiesKubernetesWouldRefuse(t *testing.T) {
 	}
 }
 
-func TestHTTPRegistrationEndpointDoesNotRequireLocalOptIn(t *testing.T) {
+func TestPlaintextRegistrationEndpointIsRefused(t *testing.T) {
 	now := time.Now().UTC()
 	base := ProfileInput{Name: "Docker Desktop", RegistrationURL: "http://host.docker.internal:8080", QUICAddress: "host.docker.internal:8443", Enabled: true, ActorUserID: testUserID, Now: now}
-	if err := validateProfileInput(base, false); err != nil {
-		t.Fatalf("local HTTP endpoint: %v", err)
-	}
-	base.RegistrationURL = "http://zke.example.com:8080"
-	if err := validateProfileInput(base, false); err != nil {
-		t.Fatalf("remote HTTP endpoint: %v", err)
+	for _, registrationURL := range []string{
+		"http://host.docker.internal:8080",
+		"http://yce.example.com:8080",
+	} {
+		base.RegistrationURL = registrationURL
+		if err := validateProfileInput(base, false); !errors.Is(err, ErrInvalidInput) {
+			t.Fatalf("plaintext endpoint %q error = %v, want ErrInvalidInput", registrationURL, err)
+		}
 	}
 }
 
 func TestListenerSANsAreDerivedOnlyFromEnabledEndpointProfiles(t *testing.T) {
 	dnsNames, ipAddresses, err := listenerSANs([]store.AgentEndpointProfile{
-		{ID: "1", QUICAddress: "zke.example.com:8443", Enabled: true},
+		{ID: "1", QUICAddress: "yce.example.com:8443", Enabled: true},
 		{ID: "2", QUICAddress: "127.0.0.1:8443", Enabled: true},
 		{ID: "3", QUICAddress: "disabled.example.com:8443", Enabled: false},
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !reflect.DeepEqual(dnsNames, []string{"zke.example.com"}) ||
+	if !reflect.DeepEqual(dnsNames, []string{"yce.example.com"}) ||
 		!reflect.DeepEqual(ipAddresses, []string{"127.0.0.1"}) {
 		t.Fatalf("unexpected Listener SANs: DNS=%v IP=%v", dnsNames, ipAddresses)
 	}
@@ -390,8 +392,8 @@ func TestPlatformDefaultEndpointIsListedFirst(t *testing.T) {
 
 func TestInvalidEndpointExplainsTheRejectedField(t *testing.T) {
 	err := validateProfileInput(ProfileInput{
-		Name: "Broken", RegistrationURL: "http://zke.example.com:8080",
-		QUICAddress: "zke.example.com", ActorUserID: testUserID, Now: time.Now().UTC(),
+		Name: "Broken", RegistrationURL: "https://yce.example.com:8080",
+		QUICAddress: "yce.example.com", ActorUserID: testUserID, Now: time.Now().UTC(),
 	}, false)
 	if !errors.Is(err, ErrInvalidInput) {
 		t.Fatalf("error = %v, want ErrInvalidInput", err)
@@ -403,20 +405,20 @@ func TestInvalidEndpointExplainsTheRejectedField(t *testing.T) {
 }
 
 func TestResolveEnrollmentSnapshotCopiesProfileAndDefaults(t *testing.T) {
-	certificateFile := listenerCertificate(t, []string{"zke.example.com"})
-	memory := &memoryStore{profiles: map[string]store.AgentEndpointProfile{testProfileID: {ID: testProfileID, Name: "Public", RegistrationURL: "https://zke.example.com", QUICAddress: "zke.example.com:8443", Enabled: true, Revision: 3}}, settings: storedSettings()}
+	certificateFile := listenerCertificate(t, []string{"yce.example.com"})
+	memory := &memoryStore{profiles: map[string]store.AgentEndpointProfile{testProfileID: {ID: testProfileID, Name: "Public", RegistrationURL: "https://yce.example.com", QUICAddress: "yce.example.com:8443", Enabled: true, Revision: 3}}, settings: storedSettings()}
 	snapshot, err := NewService(memory, certificateFile, nil).ResolveEnrollmentSnapshot(context.Background(), "", "custom-system")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if snapshot.EndpointProfileRevision != 3 || snapshot.RegistrationURL != "https://zke.example.com" || snapshot.AgentWorkload.Image != "registry.example.com/zke-agent:v1" || snapshot.AgentNamespace != "custom-system" {
+	if snapshot.EndpointProfileRevision != 3 || snapshot.RegistrationURL != "https://yce.example.com" || snapshot.AgentWorkload.Image != "registry.example.com/yce-agent:v1" || snapshot.AgentNamespace != "custom-system" {
 		t.Fatalf("unexpected snapshot: %+v", snapshot)
 	}
 }
 
 func TestEnabledEndpointCertificateIsReconciledWithoutRestart(t *testing.T) {
-	certificateFile := listenerCertificate(t, []string{"zke.example.com"})
-	memory := &memoryStore{profiles: map[string]store.AgentEndpointProfile{testProfileID: {ID: testProfileID, Name: "Public", RegistrationURL: "https://zke.example.com", QUICAddress: "zke.example.com:8443", Enabled: true, Revision: 1}}, settings: store.PlatformSettings{DefaultEndpointProfileID: "33333333-3333-4333-8333-333333333333"}}
+	certificateFile := listenerCertificate(t, []string{"yce.example.com"})
+	memory := &memoryStore{profiles: map[string]store.AgentEndpointProfile{testProfileID: {ID: testProfileID, Name: "Public", RegistrationURL: "https://yce.example.com", QUICAddress: "yce.example.com:8443", Enabled: true, Revision: 1}}, settings: store.PlatformSettings{DefaultEndpointProfileID: "33333333-3333-4333-8333-333333333333"}}
 	var reconciledDNSNames []string
 	service := NewService(memory, certificateFile, func(_ context.Context, dnsNames, _ []string, _ time.Time) error {
 		reconciledDNSNames = append([]string(nil), dnsNames...)
@@ -437,7 +439,7 @@ func TestDeletingEndpointRemovesItsListenerSANWithoutRestart(t *testing.T) {
 	memory := &memoryStore{
 		profiles: map[string]store.AgentEndpointProfile{
 			testProfileID: {ID: testProfileID, Name: "Old", RegistrationURL: "https://old.example.com", QUICAddress: "old.example.com:8443", Enabled: true, Revision: 1},
-			defaultID:     {ID: defaultID, Name: "Default", RegistrationURL: "https://zke.example.com", QUICAddress: "zke.example.com:8443", Enabled: true, Revision: 1},
+			defaultID:     {ID: defaultID, Name: "Default", RegistrationURL: "https://yce.example.com", QUICAddress: "yce.example.com:8443", Enabled: true, Revision: 1},
 		},
 		settings: store.PlatformSettings{DefaultEndpointProfileID: defaultID},
 	}
@@ -449,7 +451,7 @@ func TestDeletingEndpointRemovesItsListenerSANWithoutRestart(t *testing.T) {
 	if err := service.DeleteProfile(context.Background(), testProfileID); err != nil {
 		t.Fatal(err)
 	}
-	if !reflect.DeepEqual(reconciledDNSNames, []string{"zke.example.com"}) {
+	if !reflect.DeepEqual(reconciledDNSNames, []string{"yce.example.com"}) {
 		t.Fatalf("reconciled DNS names = %v", reconciledDNSNames)
 	}
 	if _, exists := memory.profiles[testProfileID]; exists {
@@ -488,13 +490,13 @@ func TestEndpointUpdateRestoresListenerSANsWhenDatabaseWriteFails(t *testing.T) 
 func TestPlatformDefaultEndpointCannotBeUpdated(t *testing.T) {
 	memory := &memoryStore{
 		profiles: map[string]store.AgentEndpointProfile{testProfileID: {
-			ID: testProfileID, Name: "Default", RegistrationURL: "http://127.0.0.1:8080",
+			ID: testProfileID, Name: "Default", RegistrationURL: "https://127.0.0.1:8080",
 			QUICAddress: "127.0.0.1:8443", Enabled: true, Revision: 1,
 		}},
 		settings: store.PlatformSettings{DefaultEndpointProfileID: testProfileID},
 	}
 	_, err := NewService(memory, "", nil).UpdateProfile(context.Background(), ProfileInput{
-		ID: testProfileID, Name: "Changed", RegistrationURL: "http://127.0.0.1:8080",
+		ID: testProfileID, Name: "Changed", RegistrationURL: "https://127.0.0.1:8080",
 		QUICAddress: "127.0.0.1:8443", Enabled: true, ExpectedRevision: 1,
 		ActorUserID: testUserID, Now: time.Now().UTC(),
 	})
@@ -504,7 +506,7 @@ func TestPlatformDefaultEndpointCannotBeUpdated(t *testing.T) {
 }
 
 func TestProfileIsNotPersistedWhenCertificateReconciliationFails(t *testing.T) {
-	certificateFile := listenerCertificate(t, []string{"zke.example.com"})
+	certificateFile := listenerCertificate(t, []string{"yce.example.com"})
 	memory := &memoryStore{
 		profiles: map[string]store.AgentEndpointProfile{},
 		settings: store.PlatformSettings{DefaultEndpointProfileID: testProfileID},

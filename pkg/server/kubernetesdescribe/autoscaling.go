@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/togettoyou/zke/pkg/server/kubernetesresource"
+	"yce/pkg/server/kubernetesresource"
 )
 
 type HorizontalPodAutoscalerInput struct {

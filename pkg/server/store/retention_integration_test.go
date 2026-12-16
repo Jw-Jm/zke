@@ -7,7 +7,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/togettoyou/zke/pkg/server/store"
+	"yce/pkg/server/store"
 )
 
 // TestSweepReclaimsOnlyFinishedRows covers the half of retention that is easy to
@@ -148,7 +148,7 @@ func seedRetentionFixture(
 		          $1, '00000000-0000-0000-0000-000000000010', 1, 'http://localhost',
 		          'localhost:8443', '',
 		          '{"image": "image", "image_pull_policy": "IfNotPresent", "cpu_request": "", "memory_request": "", "cpu_limit": "", "memory_limit": ""}',
-		          'zke-system', $1)`,
+		          'yce-system', $1)`,
 			[]any{longAgo}},
 		{`INSERT INTO enrollment_attempts (id, enrollment_id, idempotency_key,
 		      csr_fingerprint, status)
@@ -168,7 +168,7 @@ func seedRetentionFixture(
 		          $1, '00000000-0000-0000-0000-000000000010', 1, 'http://localhost',
 		          'localhost:8443', '',
 		          '{"image": "image", "image_pull_policy": "IfNotPresent", "cpu_request": "", "memory_request": "", "cpu_limit": "", "memory_limit": ""}',
-		          'zke-system')`,
+		          'yce-system')`,
 			[]any{now.Add(24 * time.Hour)}},
 
 		// An Agent holding one superseded credential and one it is connected

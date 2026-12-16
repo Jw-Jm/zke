@@ -11,7 +11,7 @@ const DEFAULT_TIMEOUT_MS = 30_000;
 const LONG_REQUEST_TIMEOUT_MS = 5 * 60_000 + 10_000;
 
 /**
- * Server-side double-submit CSRF: the `zke_csrf` cookie is readable by scripts
+ * Server-side double-submit CSRF: the `yce_csrf` cookie is readable by scripts
  * and must be echoed in `X-CSRF-Token` on every state-changing request. The
  * session cookie itself is HttpOnly and travels automatically because the
  * Console is served same-origin with the API.
@@ -82,7 +82,7 @@ function notifyUnauthenticated(): void {
 }
 
 /**
- * Every ZKE Server response is an envelope: `{ code, message, data }` on
+ * Every YCE Server response is an envelope: `{ code, message, data }` on
  * success, and `{ code, message, data: { error_code, request_id } }` on failure.
  * The payload the Console actually wants is always one level down, in `data`.
  */

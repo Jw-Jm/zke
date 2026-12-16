@@ -154,7 +154,7 @@ CREATE TABLE ai_sessions (
     --
     -- `ask` stops for a person before every write and before a Secret's values
     -- are read. `assisted` runs ordinary changes on its own and stops only at
-    -- what ZKE already calls a sensitive operation — deletion, Secrets, RBAC,
+    -- what YCE already calls a sensitive operation — deletion, Secrets, RBAC,
     -- draining a Node, the protected Namespaces. `full` does everything the
     -- operator's permissions allow without stopping.
     --

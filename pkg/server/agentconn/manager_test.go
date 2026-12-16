@@ -13,10 +13,10 @@ import (
 	"time"
 
 	"github.com/quic-go/quic-go"
-	agentv1 "github.com/togettoyou/zke/api/agent/v1"
-	"github.com/togettoyou/zke/pkg/server/store"
-	"github.com/togettoyou/zke/pkg/shared/agentprotocol"
-	"github.com/togettoyou/zke/pkg/shared/requestctx"
+	agentv1 "yce/api/agent/v1"
+	"yce/pkg/server/store"
+	"yce/pkg/shared/agentprotocol"
+	"yce/pkg/shared/requestctx"
 )
 
 func TestCredentialProxyTerminalSessionRequiresCommandCapability(t *testing.T) {
@@ -123,7 +123,7 @@ func TestIdentityFromCertificate(t *testing.T) {
 	t.Parallel()
 
 	identityURI, err := url.Parse(
-		"zke://agent/tenants/" + testTenantID +
+		"yce://agent/tenants/" + testTenantID +
 			"/projects/" + testProjectID +
 			"/clusters/" + testClusterID +
 			"/agents/" + testAgentID,

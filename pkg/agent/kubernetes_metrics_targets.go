@@ -5,8 +5,6 @@ import (
 	"strconv"
 	"strings"
 
-	agentv1 "github.com/togettoyou/zke/api/agent/v1"
-	"github.com/togettoyou/zke/pkg/shared/observability"
 	appsv1 "k8s.io/api/apps/v1"
 	corev1 "k8s.io/api/core/v1"
 	rbacv1 "k8s.io/api/rbac/v1"
@@ -14,6 +12,8 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/util/intstr"
 	"k8s.io/client-go/kubernetes"
+	agentv1 "yce/api/agent/v1"
+	"yce/pkg/shared/observability"
 )
 
 // The scrape targets installed beside the collector.
@@ -141,7 +141,7 @@ var kubeStateMetricFamilies = []string{
 // nodeExporterCollectors are the only collectors enabled.
 //
 // node-exporter ships around forty by default, most of which describe hardware
-// nobody asks ZKE about, and each one multiplies its series by the number of
+// nobody asks YCE about, and each one multiplies its series by the number of
 // Nodes. Defaults are switched off and these are switched back on, so adding
 // one later is a visible decision rather than a version bump.
 var nodeExporterCollectors = []string{
@@ -239,6 +239,7 @@ func applyKubeStateMetrics(
 	client kubernetes.Interface,
 	namespace string,
 	component *agentv1.MetricsCollectorComponent,
+	tlsMaterial collectorTLSMaterial,
 ) error {
 	labels := observability.ComponentLabels(observability.ComponentKubeState)
 	name := observability.KubeStateName
@@ -414,6 +415,7 @@ func applyKubeStateMetrics(
 	if err != nil {
 		return err
 	}
+	readinessProbe, livenessProbe := exporterProbes("/healthz", "/healthz")
 	replicas := int32(1)
 	deployment := &appsv1.Deployment{
 		ObjectMeta: metav1.ObjectMeta{Name: name, Namespace: namespace, Labels: labels},
@@ -425,7 +427,12 @@ func applyKubeStateMetrics(
 				MatchLabels: map[string]string{"app.kubernetes.io/name": name},
 			},
 			Template: corev1.PodTemplateSpec{
-				ObjectMeta: metav1.ObjectMeta{Labels: labels},
+				ObjectMeta: metav1.ObjectMeta{
+					Labels: labels,
+					Annotations: map[string]string{
+						collectorTLSFingerprintAnnotation: tlsMaterial.KubeStateFingerprint,
+					},
+				},
 				Spec: corev1.PodSpec{
 					ServiceAccountName:           name,
 					AutomountServiceAccountToken: pointerTo(true),
@@ -444,6 +451,9 @@ func applyKubeStateMetrics(
 							"--port=" + strconv.Itoa(observability.KubeStatePort),
 							"--resources=" + kubeStateResources,
 							"--metric-allowlist=" + strings.Join(kubeStateMetricFamilies, ","),
+							// exporter-toolkit web configuration, so the
+							// endpoint is HTTPS with TLS 1.2 as the floor.
+							"--tls-config=" + collectorTLSWebConfigPath,
 						},
 						Ports: []corev1.ContainerPort{{
 							Name:          "metrics",
@@ -455,8 +465,15 @@ func applyKubeStateMetrics(
 							ReadOnlyRootFilesystem:   pointerTo(true),
 							Capabilities:             &corev1.Capabilities{Drop: []corev1.Capability{"ALL"}},
 						},
-						Resources: resources,
+						Resources:      resources,
+						VolumeMounts:   exporterTLSVolumeMounts(),
+						ReadinessProbe: readinessProbe,
+						LivenessProbe:  livenessProbe,
 					}},
+					Volumes: []corev1.Volume{
+						exporterTLSVolume(kubeStateCertificateKey, kubeStatePrivateKeyKey),
+						exporterWebConfigVolume(),
+					},
 				},
 			},
 		},
@@ -488,7 +505,7 @@ func applyKubeStateMetrics(
 // It is the only component that needs the host: its numbers come from /proc,
 // /sys and the root filesystem, and there is no version of it that reads disk
 // or network without them. A Namespace under a restrictive Pod Security level
-// refuses exactly that, and ZKE does not relabel somebody's Namespace to get
+// refuses exactly that, and YCE does not relabel somebody's Namespace to get
 // around it — changing a Cluster's security posture is not a side effect an
 // install is allowed to have.
 func applyNodeExporter(
@@ -496,6 +513,7 @@ func applyNodeExporter(
 	client kubernetes.Interface,
 	namespace string,
 	component *agentv1.MetricsCollectorComponent,
+	tlsMaterial collectorTLSMaterial,
 ) (string, string) {
 	labels := observability.ComponentLabels(observability.ComponentNodeExporter)
 	name := observability.NodeExporterName
@@ -534,7 +552,7 @@ func applyNodeExporter(
 	if err != nil {
 		return nodeExporterUnavailable, "node metrics exporter resource budget is not a valid Kubernetes quantity"
 	}
-	daemonSet := renderNodeExporterDaemonSet(namespace, name, labels, component, resources)
+	daemonSet := renderNodeExporterDaemonSet(namespace, name, labels, component, resources, tlsMaterial)
 	if err := applyCollectorObject(
 		ctx,
 		"node-exporter DaemonSet",
@@ -565,12 +583,15 @@ func renderNodeExporterDaemonSet(
 	labels map[string]string,
 	component *agentv1.MetricsCollectorComponent,
 	resources corev1.ResourceRequirements,
+	tlsMaterial collectorTLSMaterial,
 ) *appsv1.DaemonSet {
 	args := []string{
 		"--path.procfs=/host/proc",
 		"--path.sysfs=/host/sys",
 		"--path.rootfs=/host/root",
 		"--web.listen-address=:" + strconv.Itoa(observability.NodeExporterPort),
+		// exporter-toolkit web configuration: HTTPS with TLS 1.2 as the floor.
+		"--web.config.file=" + collectorTLSWebConfigPath,
 		"--collector.disable-defaults",
 		"--collector.filesystem.mount-points-exclude=" + nodeExporterMountPointsExclude,
 		"--collector.filesystem.fs-types-exclude=" +
@@ -589,6 +610,7 @@ func renderNodeExporterDaemonSet(
 		args = append(args, "--collector."+collector)
 	}
 	hostPathDirectory := corev1.HostPathDirectory
+	readinessProbe, livenessProbe := exporterProbes("/", "/")
 	return &appsv1.DaemonSet{
 		ObjectMeta: metav1.ObjectMeta{Name: name, Namespace: namespace, Labels: labels},
 		Spec: appsv1.DaemonSetSpec{
@@ -596,7 +618,12 @@ func renderNodeExporterDaemonSet(
 				MatchLabels: map[string]string{"app.kubernetes.io/name": name},
 			},
 			Template: corev1.PodTemplateSpec{
-				ObjectMeta: metav1.ObjectMeta{Labels: labels},
+				ObjectMeta: metav1.ObjectMeta{
+					Labels: labels,
+					Annotations: map[string]string{
+						collectorTLSFingerprintAnnotation: tlsMaterial.NodeExporterFingerprint,
+					},
+				},
 				Spec: corev1.PodSpec{
 					ServiceAccountName:           name,
 					AutomountServiceAccountToken: pointerTo(false),
@@ -633,9 +660,9 @@ func renderNodeExporterDaemonSet(
 							Capabilities:             &corev1.Capabilities{Drop: []corev1.Capability{"ALL"}},
 						},
 						Resources: resources,
-						VolumeMounts: []corev1.VolumeMount{
-							{Name: "proc", MountPath: "/host/proc", ReadOnly: true},
-							{Name: "sys", MountPath: "/host/sys", ReadOnly: true},
+						VolumeMounts: append(exporterTLSVolumeMounts(),
+							corev1.VolumeMount{Name: "proc", MountPath: "/host/proc", ReadOnly: true},
+							corev1.VolumeMount{Name: "sys", MountPath: "/host/sys", ReadOnly: true},
 							// The host's root, and deliberately without mount
 							// propagation.
 							//
@@ -663,10 +690,12 @@ func renderNodeExporterDaemonSet(
 							// operator mounting a new filesystem on the Node —
 							// corrects itself the next time this Pod is
 							// recreated.
-							{Name: "root", MountPath: "/host/root", ReadOnly: true},
-						},
+							corev1.VolumeMount{Name: "root", MountPath: "/host/root", ReadOnly: true},
+						),
+						ReadinessProbe: readinessProbe,
+						LivenessProbe:  livenessProbe,
 					}},
-					Volumes: []corev1.Volume{
+					Volumes: append([]corev1.Volume{
 						{Name: "proc", VolumeSource: corev1.VolumeSource{
 							HostPath: &corev1.HostPathVolumeSource{Path: "/proc", Type: &hostPathDirectory},
 						}},
@@ -677,6 +706,9 @@ func renderNodeExporterDaemonSet(
 							HostPath: &corev1.HostPathVolumeSource{Path: "/", Type: &hostPathDirectory},
 						}},
 					},
+						exporterTLSVolume(nodeExporterCertKey, nodeExporterPrivKeyKey),
+						exporterWebConfigVolume(),
+					),
 				},
 			},
 		},

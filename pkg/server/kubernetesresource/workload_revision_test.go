@@ -7,8 +7,8 @@ import (
 	"strconv"
 	"testing"
 
-	agentv1 "github.com/togettoyou/zke/api/agent/v1"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
+	agentv1 "yce/api/agent/v1"
 )
 
 const (
@@ -208,7 +208,7 @@ func TestServiceRollsDeploymentBackToRecordedTemplateOnly(t *testing.T) {
 		t.Fatalf("rollback changed replicas to %d", replicas)
 	}
 	description, _, _ := unstructured.NestedString(
-		written, "metadata", "annotations", "zke.io/description",
+		written, "metadata", "annotations", "yce.io/description",
 	)
 	if description != "推理服务" {
 		t.Fatalf("rollback changed the object annotations: %q", description)
@@ -425,7 +425,7 @@ func testDeployment(cpu string) map[string]any {
 			"namespace":       testRevisionNamespace,
 			"uid":             testWorkloadUID,
 			"resourceVersion": "512",
-			"annotations":     map[string]any{"zke.io/description": "推理服务"},
+			"annotations":     map[string]any{"yce.io/description": "推理服务"},
 		},
 		"spec": map[string]any{
 			"replicas": int64(3),

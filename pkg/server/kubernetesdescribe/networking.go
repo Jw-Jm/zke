@@ -5,11 +5,11 @@ import (
 	"sort"
 	"strconv"
 
-	"github.com/togettoyou/zke/pkg/server/kubernetesresource"
 	discoveryv1 "k8s.io/api/discovery/v1"
 	"k8s.io/apimachinery/pkg/labels"
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/apimachinery/pkg/selection"
+	"yce/pkg/server/kubernetesresource"
 )
 
 const maxIngressBackends = 20
@@ -200,7 +200,7 @@ func (service *Service) DescribeGateway(
 // DescribeGatewayRoute reports the parent-specific Conditions written by the
 // Gateway controller. They are authoritative for attachment and for backend
 // reference authorization, including cross-namespace ReferenceGrant checks;
-// ZKE deliberately does not widen the caller's Namespace by following those
+// YCE deliberately does not widen the caller's Namespace by following those
 // references itself.
 func (service *Service) DescribeGatewayRoute(
 	ctx context.Context,

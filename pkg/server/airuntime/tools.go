@@ -4,8 +4,8 @@ import (
 	"context"
 	"encoding/json"
 
-	"github.com/togettoyou/zke/pkg/server/aisession"
-	"github.com/togettoyou/zke/pkg/server/rbac"
+	"yce/pkg/server/aisession"
+	"yce/pkg/server/rbac"
 )
 
 // ToolSpec is one tool the model may choose to call.
@@ -38,7 +38,7 @@ type ToolSpec struct {
 	// are not all required at once.
 	ConditionalPermissions []rbac.Permission
 	// Sensitive marks a tool that stops for a person unless the session runs in
-	// full mode. It mirrors what ZKE already makes an operator confirm rather
+	// full mode. It mirrors what YCE already makes an operator confirm rather
 	// than inventing a second notion of risky.
 	Sensitive bool
 	// SensitiveWhen upgrades a particular call to sensitive from its arguments.
@@ -77,7 +77,7 @@ type ToolInvocation struct {
 // ToolResult is what one call produced.
 //
 // Text is cluster content and therefore untrusted data. Evidence is what makes
-// the result checkable: each item resolves to a view ZKE already has, so a
+// the result checkable: each item resolves to a view YCE already has, so a
 // reader can go and look at the same object rather than take the summary on
 // trust.
 type ToolResult struct {

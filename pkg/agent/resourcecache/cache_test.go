@@ -9,7 +9,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/togettoyou/zke/pkg/shared/resourcesummary"
 	corev1 "k8s.io/api/core/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	"k8s.io/apimachinery/pkg/api/resource"
@@ -24,6 +23,7 @@ import (
 	dynamicfake "k8s.io/client-go/dynamic/fake"
 	k8stesting "k8s.io/client-go/testing"
 	"k8s.io/client-go/tools/cache"
+	"yce/pkg/shared/resourcesummary"
 )
 
 var (

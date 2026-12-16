@@ -15,7 +15,7 @@ import { create } from "zustand";
  * screen, and the same operator on a wall display and on a laptop is reasonably
  * answering the question differently.
  */
-export const AGENT_OPEN_STORAGE_KEY = "zke.desktop.agent-open";
+export const AGENT_OPEN_STORAGE_KEY = "yce.desktop.agent-open";
 
 function readInitial(): boolean {
   try {

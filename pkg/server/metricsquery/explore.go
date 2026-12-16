@@ -10,9 +10,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/togettoyou/zke/pkg/server/metricsingest"
-	"github.com/togettoyou/zke/pkg/server/metricsqlguard"
-	"github.com/togettoyou/zke/pkg/shared/validation"
+	"yce/pkg/server/metricsingest"
+	"yce/pkg/server/metricsqlguard"
+	"yce/pkg/shared/validation"
 )
 
 // Explore runs expressions an operator wrote, against one Cluster.
@@ -25,7 +25,7 @@ import (
 //   - Scope. Every selector is rewritten to name the target Cluster before the
 //     expression leaves this process, and the storage is told the same filter
 //     again through `extra_label`. Neither depends on what the author wrote;
-//     a `zke_cluster_id` they typed themselves is replaced, not intersected.
+//     a `yce_cluster_id` they typed themselves is replaced, not intersected.
 //   - Cost. The window, the step and the point count are bounded by exactly
 //     the arithmetic the catalogue is bounded by; the series ceiling is the
 //     same; the number of expressions in one request is capped; and a caller

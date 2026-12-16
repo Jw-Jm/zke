@@ -7,8 +7,8 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
-	"github.com/togettoyou/zke/pkg/server/rbac"
-	"github.com/togettoyou/zke/pkg/server/store"
+	"yce/pkg/server/rbac"
+	"yce/pkg/server/store"
 )
 
 func TestRBACServiceScopesAndRoles(t *testing.T) {
@@ -269,6 +269,38 @@ func TestRBACServiceScopesAndRoles(t *testing.T) {
 	); !errors.Is(err, rbac.ErrDenied) {
 		t.Fatalf("missing cluster error = %v, want ErrDenied", err)
 	}
+
+	// Cluster authorization follows the Cluster's current Project. Moving it
+	// takes the old Project's grant with it: the next check resolves the new
+	// owner and denies, rather than honoring a scope the Cluster no longer has.
+	if _, err := pool.Exec(ctx,
+		"UPDATE clusters SET project_id = $2 WHERE id = $1",
+		clusterA1, projectA2,
+	); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := service.AuthorizeCluster(
+		ctx, projectViewer, rbac.PermissionClusterRead, clusterA1,
+	); !errors.Is(err, rbac.ErrDenied) {
+		t.Fatalf("cluster after project transfer error = %v, want ErrDenied", err)
+	}
+	if _, err := service.AuthorizeCluster(
+		ctx, globalAdmin, rbac.PermissionClusterRead, clusterA1,
+	); err != nil {
+		t.Fatalf("global admin after project transfer error = %v", err)
+	}
+	if _, err := pool.Exec(ctx,
+		"UPDATE clusters SET project_id = $2 WHERE id = $1",
+		clusterA1, projectA1,
+	); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := service.AuthorizeCluster(
+		ctx, projectViewer, rbac.PermissionClusterRead, clusterA1,
+	); err != nil {
+		t.Fatalf("cluster after transfer back error = %v", err)
+	}
+
 	if _, err := pool.Exec(
 		ctx,
 		"UPDATE users SET status = 'disabled' WHERE id = $1",

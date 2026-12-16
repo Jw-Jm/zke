@@ -10,8 +10,6 @@ import (
 	"testing"
 	"time"
 
-	agentv1 "github.com/togettoyou/zke/api/agent/v1"
-	"github.com/togettoyou/zke/pkg/shared/kubernetescatalog"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
@@ -21,13 +19,15 @@ import (
 	"k8s.io/client-go/dynamic"
 	dynamicfake "k8s.io/client-go/dynamic/fake"
 	k8stesting "k8s.io/client-go/testing"
+	agentv1 "yce/api/agent/v1"
+	"yce/pkg/shared/kubernetescatalog"
 )
 
 func TestKubernetesResourceHandlerMutatesGenericResources(t *testing.T) {
 	t.Parallel()
 
 	client := dynamicfake.NewSimpleDynamicClient(runtime.NewScheme())
-	handler := newKubernetesResourceHandler(client, nil, 1024*1024, 0, "zke-system")
+	handler := newKubernetesResourceHandler(client, nil, 1024*1024, 0, "yce-system")
 	resource := &agentv1.GroupVersionResource{
 		Group:    "example.io",
 		Version:  "v1alpha1",
@@ -495,7 +495,7 @@ func TestKubernetesResourceHandlerDiscoversBuiltInAndCustomResources(
 			},
 		},
 	}
-	handler := newKubernetesResourceHandler(nil, fakeDiscovery, 1024*1024, 0, "zke-system")
+	handler := newKubernetesResourceHandler(nil, fakeDiscovery, 1024*1024, 0, "yce-system")
 	response, body, err := handler(
 		context.Background(),
 		&agentv1.ResourceRequest{
@@ -546,7 +546,7 @@ func TestKubernetesResourceHandlerListsAndGetsCustomResources(t *testing.T) {
 		"spec": map[string]any{"size": "large"},
 	}}
 	client := dynamicfake.NewSimpleDynamicClient(runtime.NewScheme(), widget)
-	handler := newKubernetesResourceHandler(client, nil, 1024*1024, 0, "zke-system")
+	handler := newKubernetesResourceHandler(client, nil, 1024*1024, 0, "yce-system")
 	resource := &agentv1.GroupVersionResource{
 		Group:    "example.io",
 		Version:  "v1alpha1",
@@ -622,7 +622,7 @@ func TestKubernetesResourceHandlerListsAndGetsNodes(t *testing.T) {
 		first,
 		second,
 	)
-	handler := newKubernetesResourceHandler(client, nil, 1024*1024, 0, "zke-system")
+	handler := newKubernetesResourceHandler(client, nil, 1024*1024, 0, "yce-system")
 
 	response, body, err := handler(
 		context.Background(),
@@ -702,7 +702,7 @@ func TestKubernetesResourceHandlerMapsKubernetesErrors(t *testing.T) {
 			nil,
 		)
 	})
-	handler := newKubernetesResourceHandler(client, nil, 1024, 0, "zke-system")
+	handler := newKubernetesResourceHandler(client, nil, 1024, 0, "yce-system")
 	response, body, err := handler(
 		context.Background(),
 		&agentv1.ResourceRequest{
@@ -737,7 +737,7 @@ func TestKubernetesResourceHandlerRejectsUnsupportedRepresentationAndLargeBody(
 		"large": "value-that-does-not-fit",
 	})
 	client := dynamicfake.NewSimpleDynamicClient(runtime.NewScheme(), node)
-	handler := newKubernetesResourceHandler(client, nil, 8, 0, "zke-system")
+	handler := newKubernetesResourceHandler(client, nil, 8, 0, "yce-system")
 
 	response, body, err := handler(
 		context.Background(),
@@ -875,7 +875,7 @@ func TestKubernetesResourceDiscoveryMarksCustomResourceDefinitions(t *testing.T)
 			},
 		},
 	}
-	handler := newKubernetesResourceHandler(client, fakeDiscovery, 1024*1024, 0, "zke-system")
+	handler := newKubernetesResourceHandler(client, fakeDiscovery, 1024*1024, 0, "yce-system")
 	response, body, err := handler(
 		context.Background(),
 		&agentv1.ResourceRequest{Verb: agentv1.ResourceVerb_RESOURCE_VERB_DISCOVER},
@@ -921,7 +921,7 @@ func TestKubernetesResourceDiscoveryWithoutCustomResourceAccess(t *testing.T) {
 			}},
 		},
 	}
-	handler := newKubernetesResourceHandler(nil, fakeDiscovery, 1024*1024, 0, "zke-system")
+	handler := newKubernetesResourceHandler(nil, fakeDiscovery, 1024*1024, 0, "yce-system")
 	_, body, err := handler(
 		context.Background(),
 		&agentv1.ResourceRequest{Verb: agentv1.ResourceVerb_RESOURCE_VERB_DISCOVER},
@@ -963,13 +963,13 @@ func TestSecretRequestsRequireTheDedicatedFlag(t *testing.T) {
 			SecretAccess: access,
 		}
 	}
-	if refuseKubernetesResourceRequest(secret("default", false), "zke-system") != refusalNotEnabled {
+	if refuseKubernetesResourceRequest(secret("default", false), "yce-system") != refusalNotEnabled {
 		t.Fatal("a Secret request without the Secret API flag was allowed")
 	}
-	if refuseKubernetesResourceRequest(secret("zke-system", true), "zke-system") != nil {
+	if refuseKubernetesResourceRequest(secret("yce-system", true), "yce-system") != nil {
 		t.Fatal("the dedicated Secret API was refused in the Agent namespace")
 	}
-	if refuseKubernetesResourceRequest(secret("default", true), "zke-system") != nil {
+	if refuseKubernetesResourceRequest(secret("default", true), "yce-system") != nil {
 		t.Fatal("a Secret request from the Secret API was refused")
 	}
 	// The flag says nothing about anything else: it is not a general override.
@@ -981,7 +981,7 @@ func TestSecretRequestsRequireTheDedicatedFlag(t *testing.T) {
 		Namespace:    "default",
 		SecretAccess: true,
 	}
-	if refuseKubernetesResourceRequest(events, "zke-system") == nil {
+	if refuseKubernetesResourceRequest(events, "yce-system") == nil {
 		t.Fatal("the Secret flag allowed an Event request")
 	}
 }
@@ -1000,16 +1000,16 @@ func TestPodEvictionIsTheOnlyAllowedResourceSubresource(t *testing.T) {
 		}
 	}
 	eviction := request("pods", "eviction", true)
-	if refusal := refuseKubernetesResourceRequest(eviction, "zke-system"); refusal != nil {
+	if refusal := refuseKubernetesResourceRequest(eviction, "yce-system"); refusal != nil {
 		t.Fatalf("dedicated Pod eviction was refused: %+v", refusal)
 	}
-	if refuseKubernetesResourceRequest(request("pods", "eviction", false), "zke-system") != refusalNotEnabled {
+	if refuseKubernetesResourceRequest(request("pods", "eviction", false), "yce-system") != refusalNotEnabled {
 		t.Fatal("Pod eviction without the dedicated flag was allowed")
 	}
-	if refuseKubernetesResourceRequest(request("services", "eviction", true), "zke-system") != refusalNotEnabled {
+	if refuseKubernetesResourceRequest(request("services", "eviction", true), "yce-system") != refusalNotEnabled {
 		t.Fatal("eviction flag widened another resource subresource")
 	}
-	if refuseKubernetesResourceRequest(request("pods", "exec", true), "zke-system") != refusalNotEnabled {
+	if refuseKubernetesResourceRequest(request("pods", "exec", true), "yce-system") != refusalNotEnabled {
 		t.Fatal("eviction flag widened another Pod subresource")
 	}
 	validBody := []byte(`{"apiVersion":"policy/v1","kind":"Eviction","metadata":{"name":"api-123","namespace":"default"},"deleteOptions":{"preconditions":{"uid":"pod-uid"}}}`)

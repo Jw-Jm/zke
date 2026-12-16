@@ -9,7 +9,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/togettoyou/zke/pkg/server/auditaction"
+	"yce/pkg/server/auditaction"
 )
 
 func (store *AuthStore) RecordLoginAudit(
@@ -176,10 +176,27 @@ WITH administrators AS (
     WHERE users.status = 'active'
       AND role_bindings.scope_type = 'global'
       AND role_bindings.role = $5
+      AND (role_bindings.expires_at IS NULL OR role_bindings.expires_at > $2)
+), permanent_administrators AS (
+    SELECT DISTINCT users.id
+    FROM users
+    JOIN role_bindings ON role_bindings.subject_id = users.id
+    WHERE users.status = 'active'
+      AND role_bindings.scope_type = 'global'
+      AND role_bindings.role = $5
+      AND role_bindings.expires_at IS NULL
 ), lockable AS (
     SELECT (
         NOT EXISTS (SELECT 1 FROM administrators WHERE id = $1)
-        OR (SELECT count(*) FROM administrators) > 1
+        OR (
+            (SELECT count(*) FROM administrators) > 1
+            AND (
+                NOT EXISTS (
+                    SELECT 1 FROM permanent_administrators WHERE id = $1
+                )
+                OR (SELECT count(*) FROM permanent_administrators) > 1
+            )
+        )
     ) AS allowed
 )
 UPDATE users

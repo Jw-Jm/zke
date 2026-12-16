@@ -11,8 +11,8 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
-	"github.com/togettoyou/zke/pkg/server/auth"
-	apiresponse "github.com/togettoyou/zke/pkg/server/httpapi/response"
+	"yce/pkg/server/auth"
+	apiresponse "yce/pkg/server/httpapi/response"
 )
 
 func TestLoginSetsProtectedAuthenticationCookies(t *testing.T) {
@@ -125,7 +125,7 @@ func TestLoginRejectsCrossOriginRequest(t *testing.T) {
 	response := httptest.NewRecorder()
 	request := httptest.NewRequest(
 		http.MethodPost,
-		"https://zke.example/api/v1/auth/login",
+		"https://yce.example/api/v1/auth/login",
 		strings.NewReader(`{"username":"admin","password":"password"}`),
 	)
 	request.Header.Set("Origin", "https://attacker.example")

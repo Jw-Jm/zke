@@ -361,7 +361,7 @@ export function WorkloadCreateView({
                   >
                     <button
                       type="button"
-                      className="zke-focus rounded-inline"
+                      className="yce-focus rounded-inline"
                       title={problems.get(item.id)}
                       onClick={() => setActiveContainer(index)}
                     >
@@ -375,7 +375,7 @@ export function WorkloadCreateView({
                       <button
                         type="button"
                         aria-label={`移除容器 ${item.name}`}
-                        className="zke-focus text-subtle-foreground hover:text-danger rounded-inline"
+                        className="yce-focus text-subtle-foreground hover:text-danger rounded-inline"
                         onClick={() => {
                           patch({
                             containers: draft.containers.filter(
@@ -790,7 +790,7 @@ function ContainerPanel({
                   id={id}
                   value={container.command.join("\n")}
                   spellCheck={false}
-                  className="zke-mono min-h-20 text-xs"
+                  className="yce-mono min-h-20 text-xs"
                   onChange={(event) => onChange({ command: event.target.value.split("\n") })}
                 />
               )}
@@ -801,7 +801,7 @@ function ContainerPanel({
                   id={id}
                   value={container.args.join("\n")}
                   spellCheck={false}
-                  className="zke-mono min-h-20 text-xs"
+                  className="yce-mono min-h-20 text-xs"
                   onChange={(event) => onChange({ args: event.target.value.split("\n") })}
                 />
               )}
@@ -943,7 +943,7 @@ function ProbeEditor({
               aria-label="检查命令"
               spellCheck={false}
               placeholder="每行一条，例如 cat /tmp/healthy"
-              className="zke-mono min-h-9 text-xs @2xl:col-span-2"
+              className="yce-mono min-h-9 text-xs @2xl:col-span-2"
               onChange={(event) => onChange({ ...probe, command: event.target.value })}
             />
           ) : (
@@ -1035,7 +1035,7 @@ function HookEditor({ hook, onChange }: { hook: HookDraft; onChange: (hook: Hook
               aria-label="执行命令"
               spellCheck={false}
               placeholder="每行一条"
-              className="zke-mono min-h-9 text-xs @2xl:col-span-2"
+              className="yce-mono min-h-9 text-xs @2xl:col-span-2"
               onChange={(event) => onChange({ ...hook, command: event.target.value })}
             />
           ) : (
@@ -1854,8 +1854,8 @@ function createImpacts(
   ];
   impacts.push(
     resource === "deployments" || resource === "statefulsets" || resource === "daemonsets"
-      ? "Server 会写入不可覆盖的 zke.io/workload-id 选择器标签，避免控制器选中其他工作负载的 Pod。"
-      : "Server 会写入不可覆盖的 zke.io/workload-id 标识标签；Job 的 Pod 选择器仍由 Kubernetes 按控制器 UID 生成。",
+      ? "Server 会写入不可覆盖的 yce.io/workload-id 选择器标签，避免控制器选中其他工作负载的 Pod。"
+      : "Server 会写入不可覆盖的 yce.io/workload-id 标识标签；Job 的 Pod 选择器仍由 Kubernetes 按控制器 UID 生成。",
   );
   if (spec.containers.some((container) => container.privileged)) {
     impacts.push("存在特权级容器：它将拥有宿主机的 root 权限。");

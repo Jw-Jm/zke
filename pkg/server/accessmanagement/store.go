@@ -3,11 +3,11 @@ package accessmanagement
 import (
 	"context"
 
-	"github.com/togettoyou/zke/pkg/server/store"
+	"yce/pkg/server/store"
 )
 
 // Store is the persistence surface access management needs. Depending on an
-// interface rather than the concrete PostgreSQL store lets the service's
+// interface rather than the concrete database store lets the service's
 // validation, self-disable guard and last-administrator rules be unit tested
 // without a database.
 type Store interface {
@@ -29,4 +29,9 @@ type Store interface {
 	GetRoleBinding(ctx context.Context, bindingID string) (store.ManagedRoleBinding, error)
 	CreateRoleBinding(ctx context.Context, input store.CreateManagedRoleBindingParams) (store.ManagedRoleBinding, bool, error)
 	DeleteRoleBinding(ctx context.Context, input store.DeleteManagedRoleBindingParams) (store.ManagedRoleBinding, error)
+	RequestRoleBindingApproval(ctx context.Context, input store.RequestRoleBindingApprovalParams) (store.RoleBindingApproval, bool, error)
+	ListRoleBindingApprovals(ctx context.Context, params store.ListRoleBindingApprovalsParams) ([]store.RoleBindingApproval, int, error)
+	GetRoleBindingApproval(ctx context.Context, approvalID string) (store.RoleBindingApproval, error)
+	ApproveRoleBindingApproval(ctx context.Context, input store.ApproveRoleBindingApprovalParams) (store.ManagedRoleBinding, store.RoleBindingApproval, error)
+	RejectRoleBindingApproval(ctx context.Context, input store.RejectRoleBindingApprovalParams) (store.RoleBindingApproval, error)
 }

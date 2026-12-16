@@ -9,7 +9,7 @@ import { createPermissionChecker } from "./capabilities";
 import { SessionContext, type SessionContextValue, type SessionStatus } from "./session-context";
 
 /**
- * Owns the browser's view of the ZKE session.
+ * Owns the browser's view of the YCE session.
  *
  * The session itself lives in an HttpOnly cookie, so the Console never holds a
  * token: it asks the Server who it is and drops all cached data as soon as the

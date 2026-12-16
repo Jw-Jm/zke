@@ -6,8 +6,8 @@ import (
 	"errors"
 	"strings"
 
-	agentv1 "github.com/togettoyou/zke/api/agent/v1"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
+	agentv1 "yce/api/agent/v1"
 )
 
 // ErrManifestForbidden is a document the caller's permissions do not cover.
@@ -18,7 +18,7 @@ import (
 // changes the answer.
 var ErrManifestForbidden = errors.New("manifest document is not covered by the caller's permissions")
 
-// ErrManifestResourceRefused is a document naming a resource ZKE does not write
+// ErrManifestResourceRefused is a document naming a resource YCE does not write
 // through any API, whatever the caller holds. Events are the whole set: they have
 // a dedicated read-only surface and their own permission, and a manifest that
 // wrote them would be writing a stream nothing reads back.

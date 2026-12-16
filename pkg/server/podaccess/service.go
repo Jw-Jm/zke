@@ -20,21 +20,21 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/togettoyou/zke/pkg/server/audit"
-	"github.com/togettoyou/zke/pkg/server/auditaction"
-	"github.com/togettoyou/zke/pkg/server/auth"
-	"github.com/togettoyou/zke/pkg/server/podportforward"
-	"github.com/togettoyou/zke/pkg/server/rbac"
-	"github.com/togettoyou/zke/pkg/shared/agentprotocol"
-	"github.com/togettoyou/zke/pkg/shared/identifier"
-	"github.com/togettoyou/zke/pkg/shared/requestctx"
-	"github.com/togettoyou/zke/pkg/shared/validation"
 	k8svalidation "k8s.io/apimachinery/pkg/util/validation"
+	"yce/pkg/server/audit"
+	"yce/pkg/server/auditaction"
+	"yce/pkg/server/auth"
+	"yce/pkg/server/podportforward"
+	"yce/pkg/server/rbac"
+	"yce/pkg/shared/agentprotocol"
+	"yce/pkg/shared/identifier"
+	"yce/pkg/shared/requestctx"
+	"yce/pkg/shared/validation"
 )
 
 const (
-	activationPathPrefix   = "/.zke-pod-access/open/"
-	accessCookieName       = "zke_pod_access"
+	activationPathPrefix   = "/.yce-pod-access/open/"
+	accessCookieName       = "yce_pod_access"
 	opaqueTokenBytes       = 32
 	proxyBufferBytes       = 32 * 1024
 	maxResponseHeaderBytes = 1024 * 1024
@@ -158,7 +158,7 @@ body {
  * Sign-in puts its form straight onto the field with no card. This one keeps a
  * bounded surface, and the reason is the origin: the address in the bar belongs
  * to a proxy in front of somebody's Pod, so the page has to read unmistakably as
- * a ZKE system surface rather than as something the Pod returned. A defined edge
+ * a YCE system surface rather than as something the Pod returned. A defined edge
  * is what says that. It is the Console's own surface, at dialog measure — no
  * backdrop blur, which over a smooth gradient buys a compositing layer and
  * returns very nearly the same image.
@@ -253,11 +253,11 @@ h1 { margin: 0 0 6px; font-size: 22px; font-weight: 600; line-height: 1.25; lett
   .primary-button { width: 100%; }
 }
 </style>`
-	// The product's own mark, drawn exactly as `components/brand/zke-mark.tsx`
+	// The product's own mark, drawn exactly as `components/brand/yce-mark.tsx`
 	// draws it: a Z whose base is cut into three segments — one plane to observe
 	// from, execution split across clusters — as white ink on a blue tile. The
-	// cube this used to show is not the ZKE mark and appears nowhere else.
-	podAccessBrand = `<div class="brand"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 64 64" focusable="false"><path d="M19 20H45L19 44" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><g fill="currentColor"><rect x="15.5" y="40.5" width="8.87" height="7" rx="2.6"/><rect x="27.57" y="40.5" width="8.87" height="7" rx="2.6"/><rect x="39.63" y="40.5" width="8.87" height="7" rx="2.6"/></g></svg></span><span>ZKE Pod Access</span></div>`
+	// cube this used to show is not the YCE mark and appears nowhere else.
+	podAccessBrand = `<div class="brand"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 64 64" focusable="false"><path d="M19 20H45L19 44" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><g fill="currentColor"><rect x="15.5" y="40.5" width="8.87" height="7" rx="2.6"/><rect x="27.57" y="40.5" width="8.87" height="7" rx="2.6"/><rect x="39.63" y="40.5" width="8.87" height="7" rx="2.6"/></g></svg></span><span>YCE Pod Access</span></div>`
 )
 
 var (
@@ -629,7 +629,7 @@ func (service *Service) serveActivation(writer http.ResponseWriter, request *htt
 func (service *Service) writeReplacementRequired(writer http.ResponseWriter, activationPath string) {
 	setPodAccessPageHeaders(writer)
 	writer.WriteHeader(http.StatusConflict)
-	_, _ = io.WriteString(writer, podAccessPageStart+`<title>当前已有 Pod 访问会话 · ZKE</title>
+	_, _ = io.WriteString(writer, podAccessPageStart+`<title>当前已有 Pod 访问会话 · YCE</title>
 </head>
 <body>
 <main class="status-card">`+podAccessBrand+`
@@ -693,7 +693,7 @@ func (service *Service) activate(ctx context.Context, token string, now time.Tim
 			ClusterID: pending.ClusterID, Namespace: pending.Namespace, PodName: pending.PodName,
 			PodUID: pending.PodUID, Port: pending.Port, CreatedAt: now, ExpiresAt: now.Add(pending.SessionTTL)},
 		expiresAt:    now.Add(pending.SessionTTL),
-		cookiePrefix: "zke_pa_" + base64.RawURLEncoding.EncodeToString(prefixBytes) + "_",
+		cookiePrefix: "yce_pa_" + base64.RawURLEncoding.EncodeToString(prefixBytes) + "_",
 		ctx:          sessionContext, cancel: cancel,
 		connections: make(chan struct{}, service.config.MaxConnectionsPerSession),
 	}
@@ -1007,14 +1007,14 @@ func accessErrorStatus(err error) int {
 func (service *Service) writeAccessRequired(writer http.ResponseWriter, status int, err error) {
 	title := "此 Pod 访问地址已失效"
 	lead := "该地址无法继续访问，可能已经使用、过期，或当前登录与权限已被收回。"
-	noticeTitle := "请返回 ZKE Console"
+	noticeTitle := "请返回 YCE Console"
 	noticeBody := "关闭此页面，在原 Pod 详情中重新创建访问地址。出于安全考虑，失效地址不能恢复或重复激活。"
 	footnote := "如果访问权限刚刚发生变化，请刷新 Console 并确认当前账号仍具有 Pod 端口转发权限。"
 	switch {
 	case errors.Is(err, ErrAccessReplaced):
 		title = "此 Pod 访问会话已被替换"
 		lead = "已为同一个 Pod 创建新的访问地址，当前旧入口已主动结束。"
-		noticeBody = "请关闭此页面，改用 ZKE Console 中最近创建的 Pod 访问地址。"
+		noticeBody = "请关闭此页面，改用 YCE Console 中最近创建的 Pod 访问地址。"
 		footnote = "同一个 Pod 同时只保留一个待激活地址或访问会话，避免多个入口长期占用连接与权限。"
 	case errors.Is(err, ErrByteLimit):
 		title = "此 Pod 访问会话已达到流量上限"
@@ -1024,17 +1024,17 @@ func (service *Service) writeAccessRequired(writer http.ResponseWriter, status i
 	case errors.Is(err, ErrAccessRevoked):
 		title = "此 Pod 访问权限已被收回"
 		lead = "当前登录 Session 已失效，或账号不再具有该集群的 Pod 端口转发权限。"
-		noticeBody = "请返回 ZKE Console，重新登录或确认权限后再创建访问地址。"
+		noticeBody = "请返回 YCE Console，重新登录或确认权限后再创建访问地址。"
 		footnote = "权限由 Server 周期复核，已建立的连接也会在权限收回后关闭。"
 	case errors.Is(err, ErrAccessFailed):
 		title = "Pod 服务连接已中断"
 		lead = "Pod 已被替换、Agent 连接中断，或上游端口转发无法继续。"
-		noticeBody = "请返回 ZKE Console，确认 Pod 状态和端口后重新创建访问地址。"
-		footnote = "ZKE 不会把已中断的入口静默切换到同名新建的 Pod。"
+		noticeBody = "请返回 YCE Console，确认 Pod 状态和端口后重新创建访问地址。"
+		footnote = "YCE 不会把已中断的入口静默切换到同名新建的 Pod。"
 	}
 	setPodAccessPageHeaders(writer)
 	writer.WriteHeader(status)
-	_, _ = io.WriteString(writer, podAccessPageStart+`<title>`+html.EscapeString(title)+` · ZKE</title>
+	_, _ = io.WriteString(writer, podAccessPageStart+`<title>`+html.EscapeString(title)+` · YCE</title>
 </head>
 <body>
 <main class="status-card">`+podAccessBrand+`

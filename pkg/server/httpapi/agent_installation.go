@@ -10,12 +10,12 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
-	"github.com/togettoyou/zke/pkg/server/agentinstall"
-	"github.com/togettoyou/zke/pkg/server/audit"
-	"github.com/togettoyou/zke/pkg/server/auditaction"
-	"github.com/togettoyou/zke/pkg/server/enrollment"
-	httpmiddleware "github.com/togettoyou/zke/pkg/server/httpapi/middleware"
-	"github.com/togettoyou/zke/pkg/server/platformsettings"
+	"yce/pkg/server/agentinstall"
+	"yce/pkg/server/audit"
+	"yce/pkg/server/auditaction"
+	"yce/pkg/server/enrollment"
+	httpmiddleware "yce/pkg/server/httpapi/middleware"
+	"yce/pkg/server/platformsettings"
 )
 
 const maxCreateAgentInstallationRequestBytes = 16 * 1024
@@ -182,7 +182,7 @@ func (handler *agentInstallationHandler) manifest(c *gin.Context) {
 	}
 	token, ok := bearerToken(c.GetHeader("Authorization"))
 	if !ok {
-		c.Header("WWW-Authenticate", `Bearer realm="zke-agent-install"`)
+		c.Header("WWW-Authenticate", `Bearer realm="yce-agent-install"`)
 		writeError(c, http.StatusUnauthorized, "token_rejected", "installation token rejected")
 		return
 	}
@@ -195,7 +195,7 @@ func (handler *agentInstallationHandler) manifest(c *gin.Context) {
 	cancel()
 	switch {
 	case errors.Is(err, agentinstall.ErrTokenRejected):
-		c.Header("WWW-Authenticate", `Bearer realm="zke-agent-install"`)
+		c.Header("WWW-Authenticate", `Bearer realm="yce-agent-install"`)
 		writeError(c, http.StatusUnauthorized, "token_rejected", "installation token rejected")
 	case errors.Is(err, context.DeadlineExceeded):
 		writeError(c, http.StatusGatewayTimeout, "timeout", "request timed out")

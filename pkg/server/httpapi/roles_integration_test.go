@@ -3,14 +3,16 @@ package httpapi
 import (
 	"context"
 	"net/http"
+	"net/http/httptest"
 	"testing"
 	"time"
 
-	"github.com/togettoyou/zke/pkg/server/accessmanagement"
-	"github.com/togettoyou/zke/pkg/server/audit"
-	"github.com/togettoyou/zke/pkg/server/auth"
-	"github.com/togettoyou/zke/pkg/server/rbac"
-	"github.com/togettoyou/zke/pkg/server/store"
+	"github.com/jackc/pgx/v5/pgxpool"
+	"yce/pkg/server/accessmanagement"
+	"yce/pkg/server/audit"
+	"yce/pkg/server/auth"
+	"yce/pkg/server/rbac"
+	"yce/pkg/server/store"
 )
 
 // The role lifecycle over HTTP, and the wall around it.
@@ -84,8 +86,8 @@ func TestRoleHTTPFlowEnforcesThePermissionCeiling(t *testing.T) {
 	if err := decodeSuccessResponse(roles, &rolePage); err != nil {
 		t.Fatal(err)
 	}
-	if len(rolePage.Roles) != 2 {
-		t.Fatalf("builtin role count = %d, want 2", len(rolePage.Roles))
+	if len(rolePage.Roles) != 3 {
+		t.Fatalf("builtin role count = %d, want 3", len(rolePage.Roles))
 	}
 	for _, role := range rolePage.Roles {
 		if !role.Builtin {
@@ -247,6 +249,74 @@ func TestRoleHTTPFlowEnforcesThePermissionCeiling(t *testing.T) {
 		)
 	}
 
+	// An administrator who does hold the permissions still cannot widen the
+	// delegate's role: it is already a live global grant, so the approved
+	// binding workflow is the only way to add authority.
+	var deniedBefore int
+	if err := pool.QueryRow(ctx, `
+SELECT count(*) FROM audit_events
+WHERE action = 'role.update' AND result = 'failed'
+`).Scan(&deniedBefore); err != nil {
+		t.Fatal(err)
+	}
+	boundWiden := accessAPIRequest(
+		router,
+		http.MethodPut,
+		"/api/v1/roles/"+delegateRole.ID,
+		`{"display_name":"授权代理",`+
+			`"permissions":["rbac.read","rbac.manage","user.manage"],"confirm":true}`,
+		adminLogin,
+	)
+	if boundWiden.Code != http.StatusConflict {
+		t.Fatalf(
+			"administrator widened a bound role: status = %d: %s",
+			boundWiden.Code,
+			boundWiden.Body,
+		)
+	}
+	assertErrorCode(t, boundWiden, "role_bound_privilege")
+	var deniedAfter int
+	if err := pool.QueryRow(ctx, `
+SELECT count(*) FROM audit_events
+WHERE action = 'role.update' AND result = 'failed'
+`).Scan(&deniedAfter); err != nil {
+		t.Fatal(err)
+	}
+	if deniedAfter <= deniedBefore {
+		t.Fatal("refused widening wrote no denied audit")
+	}
+	privilegedExpand := accessAPIRequest(
+		router,
+		http.MethodPut,
+		"/api/v1/roles/"+delegateRole.ID,
+		`{"display_name":"授权代理",`+
+			`"permissions":["rbac.read","rbac.manage","tenant.read"],"confirm":true}`,
+		adminLogin,
+	)
+	if privilegedExpand.Code != http.StatusConflict {
+		t.Fatalf(
+			"administrator widened a privileged bound role: status = %d: %s",
+			privilegedExpand.Code,
+			privilegedExpand.Body,
+		)
+	}
+	assertErrorCode(t, privilegedExpand, "role_bound_privilege")
+	renameBound := accessAPIRequest(
+		router,
+		http.MethodPut,
+		"/api/v1/roles/"+delegateRole.ID,
+		`{"display_name":"授权代理（改名）",`+
+			`"permissions":["rbac.read","rbac.manage"],"confirm":true}`,
+		adminLogin,
+	)
+	if renameBound.Code != http.StatusOK {
+		t.Fatalf(
+			"rename of a bound role status = %d: %s",
+			renameBound.Code,
+			renameBound.Body,
+		)
+	}
+
 	// What the delegate can do: hand out what it holds.
 	permittedRole := accessAPIRequest(
 		router,
@@ -275,4 +345,98 @@ func TestRoleHTTPFlowEnforcesThePermissionCeiling(t *testing.T) {
 	if boundDelete.Code != http.StatusConflict {
 		t.Fatalf("delete bound role status = %d: %s", boundDelete.Code, boundDelete.Body)
 	}
+
+	// The route's `rbac.manage` check can be overtaken while the write waits for
+	// the authorization lock. The delegate keeps `rbac.read` here, so the role
+	// ceiling still passes; only the management recheck can refuse it.
+	var lockDeniedBefore int
+	if err := pool.QueryRow(ctx, `
+SELECT count(*) FROM audit_events
+WHERE action = 'role.create' AND result = 'failed'
+`).Scan(&lockDeniedBefore); err != nil {
+		t.Fatal(err)
+	}
+	lockTransaction, err := pool.Begin(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = lockTransaction.Rollback(context.Background()) }()
+	if _, err := lockTransaction.Exec(
+		ctx, "SELECT pg_advisory_xact_lock($1)", int64(0x5a4b45415554484f),
+	); err != nil {
+		t.Fatal(err)
+	}
+	responseChannel := make(chan *httptest.ResponseRecorder, 1)
+	go func() {
+		responseChannel <- accessAPIRequest(
+			router,
+			http.MethodPost,
+			"/api/v1/roles",
+			`{"name":"rbac-reader-lock","display_name":"授权查看锁",`+
+				`"permissions":["rbac.read"],"confirm":true}`,
+			delegateLogin,
+		)
+	}()
+	waitForHTTPAuthorizationLockWaiter(t, ctx, pool)
+	if _, err := pool.Exec(ctx, `
+UPDATE roles SET permissions = ARRAY['rbac.read'] WHERE id = $1
+`, delegateRole.ID); err != nil {
+		t.Fatal(err)
+	}
+	if err := lockTransaction.Commit(ctx); err != nil {
+		t.Fatal(err)
+	}
+	managerLost := <-responseChannel
+	if managerLost.Code != http.StatusForbidden {
+		t.Fatalf(
+			"delegate write after losing rbac.manage status = %d: %s",
+			managerLost.Code,
+			managerLost.Body,
+		)
+	}
+	assertErrorCode(t, managerLost, "rbac_manager_required")
+	var lockRoleExists bool
+	if err := pool.QueryRow(ctx,
+		"SELECT EXISTS (SELECT 1 FROM roles WHERE name = 'rbac-reader-lock')",
+	).Scan(&lockRoleExists); err != nil {
+		t.Fatal(err)
+	}
+	if lockRoleExists {
+		t.Fatal("the refused write created the role")
+	}
+	var lockDeniedAfter int
+	if err := pool.QueryRow(ctx, `
+SELECT count(*) FROM audit_events
+WHERE action = 'role.create' AND result = 'failed'
+`).Scan(&lockDeniedAfter); err != nil {
+		t.Fatal(err)
+	}
+	if lockDeniedAfter <= lockDeniedBefore {
+		t.Fatal("the refused write wrote no failed audit")
+	}
+}
+
+func waitForHTTPAuthorizationLockWaiter(
+	t *testing.T,
+	ctx context.Context,
+	pool *pgxpool.Pool,
+) {
+	t.Helper()
+	deadline := time.Now().Add(5 * time.Second)
+	for time.Now().Before(deadline) {
+		var waiting int
+		if err := pool.QueryRow(ctx, `
+SELECT count(*)
+FROM pg_stat_activity
+WHERE application_name = current_setting('application_name')
+  AND wait_event_type = 'Lock'
+`).Scan(&waiting); err != nil {
+			t.Fatal(err)
+		}
+		if waiting > 0 {
+			return
+		}
+		time.Sleep(5 * time.Millisecond)
+	}
+	t.Fatal("write never queued on the authorization lock")
 }

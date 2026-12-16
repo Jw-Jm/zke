@@ -18,29 +18,29 @@ import (
 	"k8s.io/apimachinery/pkg/runtime/serializer/json"
 	"k8s.io/apimachinery/pkg/util/intstr"
 
-	"github.com/togettoyou/zke/pkg/server/enrollment"
-	"github.com/togettoyou/zke/pkg/server/store"
-	"github.com/togettoyou/zke/pkg/shared/observability"
-	"github.com/togettoyou/zke/pkg/shared/workloadbudget"
+	"yce/pkg/server/enrollment"
+	"yce/pkg/server/store"
+	"yce/pkg/shared/observability"
+	"yce/pkg/shared/workloadbudget"
 )
 
 const (
-	ConfigMapName        = "zke-agent-config"
-	EnrollmentSecretName = "zke-agent-enrollment"
-	TrustSecretName      = "zke-agent-trust"
-	IdentitySecretName   = "zke-agent-identity"
-	ServiceAccountName   = "zke-agent"
-	// BaseClusterRoleName holds the permissions ZKE itself decided the Agent
+	ConfigMapName        = "yce-agent-config"
+	EnrollmentSecretName = "yce-agent-enrollment"
+	TrustSecretName      = "yce-agent-trust"
+	IdentitySecretName   = "yce-agent-identity"
+	ServiceAccountName   = "yce-agent"
+	// BaseClusterRoleName holds the permissions YCE itself decided the Agent
 	// needs. The role the Agent is actually bound to is an aggregate, and this
 	// one is its first member.
 	BaseClusterRoleName = ServiceAccountName + "-base"
 	// AggregationLabel is how a Cluster operator widens what the Agent may do
-	// without ZKE handing out a blanket grant it cannot justify.
+	// without YCE handing out a blanket grant it cannot justify.
 	//
 	// It exists because of Helm. A chart installs whatever kinds it declares,
-	// and the base role below is an explicit allow-list of the kinds ZKE's own
+	// and the base role below is an explicit allow-list of the kinds YCE's own
 	// features address — so a chart that ships a CustomResourceDefinition, or
-	// creates an instance of one, is refused by Kubernetes rather than by ZKE.
+	// creates an instance of one, is refused by Kubernetes rather than by YCE.
 	// Widening the base role to cover every chart would mean granting the Agent
 	// everything, permanently, in every Cluster, whether or not anyone installs
 	// a chart.
@@ -50,8 +50,8 @@ const (
 	// kinds their charts need, labels it with this, and Kubernetes merges it in.
 	// The grant is then theirs, written down in their Cluster, visible to
 	// `kubectl get clusterrole -l`, and removable without reinstalling anything.
-	AggregationLabel = "zke.io/aggregate-to-agent"
-	DeploymentName   = "zke-agent"
+	AggregationLabel = "yce.io/aggregate-to-agent"
+	DeploymentName   = "yce-agent"
 )
 
 var (
@@ -161,13 +161,13 @@ func renderManifest(
 	token string,
 ) ([]byte, error) {
 	labels := map[string]string{
-		"app.kubernetes.io/name":       "zke-agent",
-		"app.kubernetes.io/managed-by": "zke-server",
+		"app.kubernetes.io/name":       "yce-agent",
+		"app.kubernetes.io/managed-by": "yce-server",
 	}
 	annotations := map[string]string{
-		"zke.io/enrollment-id": active.ID,
-		"zke.io/project-id":    active.ProjectID,
-		"zke.io/cluster-name":  active.ClusterName,
+		"yce.io/enrollment-id": active.ID,
+		"yce.io/project-id":    active.ProjectID,
+		"yce.io/cluster-name":  active.ClusterName,
 	}
 	agentConfig, err := renderAgentConfig(config)
 	if err != nil {
@@ -189,7 +189,7 @@ func renderManifest(
 	_, _ = configHash.Write([]byte(agentConfig))
 	_, _ = configHash.Write(config.ListenerCACertificatePEM)
 	_, _ = configHash.Write(config.RegistrationCACertificatePEM)
-	annotations["zke.io/config-hash"] = fmt.Sprintf("%x", configHash.Sum(nil))
+	annotations["yce.io/config-hash"] = fmt.Sprintf("%x", configHash.Sum(nil))
 	namespace := &corev1.Namespace{
 		TypeMeta:   metav1.TypeMeta{APIVersion: "v1", Kind: "Namespace"},
 		ObjectMeta: metav1.ObjectMeta{Name: config.Namespace, Labels: labels},
@@ -229,7 +229,7 @@ func renderManifest(
 			Namespace: config.Namespace,
 			Labels:    labels,
 		},
-		Data: map[string]string{"zke-agent.yaml": agentConfig},
+		Data: map[string]string{"yce-agent.yaml": agentConfig},
 	}
 	serviceAccount := &corev1.ServiceAccount{
 		TypeMeta: metav1.TypeMeta{APIVersion: "v1", Kind: "ServiceAccount"},
@@ -578,7 +578,7 @@ func renderManifest(
 			Replicas: &replicas,
 			Strategy: appsv1.DeploymentStrategy{Type: appsv1.RecreateDeploymentStrategyType},
 			Selector: &metav1.LabelSelector{MatchLabels: map[string]string{
-				"app.kubernetes.io/name": "zke-agent",
+				"app.kubernetes.io/name": "yce-agent",
 			}},
 			Template: corev1.PodTemplateSpec{
 				ObjectMeta: metav1.ObjectMeta{Labels: labels, Annotations: annotations},
@@ -587,11 +587,11 @@ func renderManifest(
 					AutomountServiceAccountToken:  pointer(true),
 					TerminationGracePeriodSeconds: &terminationGracePeriod,
 					Containers: []corev1.Container{{
-						Name:            "zke-agent",
+						Name:            "yce-agent",
 						Image:           config.Workload.Image,
 						ImagePullPolicy: corev1.PullPolicy(config.Workload.ImagePullPolicy),
 						Resources:       agentResources,
-						Args:            []string{"--config", "/etc/zke-agent/zke-agent.yaml"},
+						Args:            []string{"--config", "/etc/yce-agent/yce-agent.yaml"},
 						Ports: []corev1.ContainerPort{{
 							Name:          observability.IngestPortName,
 							ContainerPort: observability.IngestPort,
@@ -605,7 +605,7 @@ func renderManifest(
 							},
 						},
 						VolumeMounts: []corev1.VolumeMount{
-							{Name: "config", MountPath: "/etc/zke-agent", ReadOnly: true},
+							{Name: "config", MountPath: "/etc/yce-agent", ReadOnly: true},
 						},
 					}},
 					Volumes: []corev1.Volume{
@@ -652,7 +652,7 @@ func renderManifest(
 		},
 		Spec: corev1.ServiceSpec{
 			Type:     corev1.ServiceTypeClusterIP,
-			Selector: map[string]string{"app.kubernetes.io/name": "zke-agent"},
+			Selector: map[string]string{"app.kubernetes.io/name": "yce-agent"},
 			Ports: []corev1.ServicePort{{
 				Name:       observability.IngestPortName,
 				Port:       observability.IngestPort,

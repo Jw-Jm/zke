@@ -6,7 +6,7 @@ import type { CapabilityScope, PermissionChecker } from "@/auth/capabilities";
  *
  * The Agent Namespace is fixed per Cluster when the Agent first enrolls, so
  * which name is protected is a property of the target Cluster and not a
- * constant: `zke-system` is only the default offered when a credential is
+ * constant: `yce-system` is only the default offered when a credential is
  * created. The two names travel together in one object because both are plain
  * strings — passing them as adjacent parameters would let a swapped pair
  * type-check and silently protect the wrong Namespace.

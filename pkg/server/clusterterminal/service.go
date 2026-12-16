@@ -13,12 +13,12 @@ import (
 	"sync"
 	"time"
 
-	agentv1 "github.com/togettoyou/zke/api/agent/v1"
-	"github.com/togettoyou/zke/pkg/server/agentconn"
-	"github.com/togettoyou/zke/pkg/server/podexec"
-	"github.com/togettoyou/zke/pkg/server/store"
-	"github.com/togettoyou/zke/pkg/shared/agentprotocol"
-	"github.com/togettoyou/zke/pkg/shared/permissionname"
+	agentv1 "yce/api/agent/v1"
+	"yce/pkg/server/agentconn"
+	"yce/pkg/server/podexec"
+	"yce/pkg/server/store"
+	"yce/pkg/shared/agentprotocol"
+	"yce/pkg/shared/permissionname"
 )
 
 var (

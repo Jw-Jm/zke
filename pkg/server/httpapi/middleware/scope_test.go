@@ -8,8 +8,8 @@ import (
 	"testing"
 
 	"github.com/gin-gonic/gin"
-	"github.com/togettoyou/zke/pkg/server/auth"
-	"github.com/togettoyou/zke/pkg/server/rbac"
+	"yce/pkg/server/auth"
+	"yce/pkg/server/rbac"
 )
 
 // A Cluster route names only the Cluster in its path. The Tenant and Project

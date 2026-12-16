@@ -8,8 +8,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/togettoyou/zke/pkg/server/store"
-	"github.com/togettoyou/zke/pkg/shared/auditctx"
+	"yce/pkg/server/store"
+	"yce/pkg/shared/auditctx"
 )
 
 const dummyPasswordHash = "$argon2id$v=19$m=65536,t=3,p=4$MDEyMzQ1Njc4OWFiY2RlZg$MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY"
@@ -206,9 +206,10 @@ func (service *Service) Authenticate(
 			Username:    storedIdentity.User.UsernameNormalized,
 			DisplayName: storedIdentity.User.DisplayName,
 		},
-		SessionID:       storedIdentity.Session.ID,
-		ExpiresAt:       storedIdentity.Session.ExpiresAt,
-		csrfTokenDigest: storedIdentity.Session.CSRFTokenDigest,
+		SessionID:         storedIdentity.Session.ID,
+		ExpiresAt:         storedIdentity.Session.ExpiresAt,
+		PasswordChangedAt: storedIdentity.User.PasswordChangedAt,
+		csrfTokenDigest:   storedIdentity.Session.CSRFTokenDigest,
 	}, nil
 }
 

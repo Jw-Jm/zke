@@ -133,7 +133,7 @@ export function TopBar({
               <span className="text-foreground block text-[13px] font-medium">
                 {session?.user.display_name}
               </span>
-              <span className="zke-mono text-subtle-foreground block text-xs">
+              <span className="yce-mono text-subtle-foreground block text-xs">
                 {session?.user.username}
               </span>
             </DropdownMenuLabel>
@@ -154,7 +154,7 @@ export function TopBar({
               <Tag className="mt-0.5" />
               <span className="grid min-w-0 gap-0.5">
                 Server 版本
-                <span className="zke-mono text-subtle-foreground text-[11px] break-all">
+                <span className="yce-mono text-subtle-foreground text-[11px] break-all">
                   {session?.server_version || "—"}
                 </span>
               </span>

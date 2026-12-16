@@ -18,7 +18,7 @@ const ITEM_PATH = "/api/v1/clusters/{cluster_id}/namespaces/{namespace_name}/sec
  *
  * The list carries key names and sizes but no values: a credential is read one
  * object at a time, through the detail endpoint, by someone who asked for that
- * object. Secrets belonging to the ZKE installation are not in the list at all,
+ * object. Secrets belonging to the YCE installation are not in the list at all,
  * so a page can be shorter than the requested limit.
  *
  * These calls require `cluster.secret.read` and `cluster.secret.manage` rather

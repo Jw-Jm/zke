@@ -22,12 +22,12 @@ import (
 	"sort"
 	"time"
 
-	agentv1 "github.com/togettoyou/zke/api/agent/v1"
-	"github.com/togettoyou/zke/pkg/server/kubernetesresource"
-	"github.com/togettoyou/zke/pkg/server/resourcewatch"
-	"github.com/togettoyou/zke/pkg/shared/agentprotocol"
 	corev1 "k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
+	agentv1 "yce/api/agent/v1"
+	"yce/pkg/server/kubernetesresource"
+	"yce/pkg/server/resourcewatch"
+	"yce/pkg/shared/agentprotocol"
 )
 
 // DefaultEventLimit is the Event window one describe carries.

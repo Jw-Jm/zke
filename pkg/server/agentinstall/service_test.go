@@ -14,8 +14,8 @@ import (
 	"k8s.io/apimachinery/pkg/runtime"
 	k8syaml "k8s.io/apimachinery/pkg/util/yaml"
 
-	"github.com/togettoyou/zke/pkg/server/enrollment"
-	"github.com/togettoyou/zke/pkg/server/store"
+	"yce/pkg/server/enrollment"
+	"yce/pkg/server/store"
 )
 
 func TestRenderManifestCreatesBootstrapResourcesWithoutIdentitySecretOrPV(t *testing.T) {
@@ -23,13 +23,13 @@ func TestRenderManifestCreatesBootstrapResourcesWithoutIdentitySecretOrPV(t *tes
 
 	manifest, err := renderManifest(
 		manifestConfig{
-			PublicHTTPURL:     "https://zke.example.com",
-			PublicQUICAddress: "zke.example.com:8443",
+			PublicHTTPURL:     "https://yce.example.com",
+			PublicQUICAddress: "yce.example.com:8443",
 			Workload: store.WorkloadSettings{
-				Image: "registry.example.com/zke-agent:test", ImagePullPolicy: "IfNotPresent",
+				Image: "registry.example.com/yce-agent:test", ImagePullPolicy: "IfNotPresent",
 				CPURequest: "50m", MemoryLimit: "512Mi",
 			},
-			Namespace:                    "zke-system",
+			Namespace:                    "yce-system",
 			ListenerCACertificatePEM:     []byte("listener-ca"),
 			RegistrationCACertificatePEM: []byte("registration-ca"),
 		},
@@ -47,21 +47,21 @@ func TestRenderManifestCreatesBootstrapResourcesWithoutIdentitySecretOrPV(t *tes
 	output := string(manifest)
 	for _, required := range []string{
 		"kind: Namespace",
-		"name: zke-agent-enrollment",
-		"name: zke-agent-trust",
-		"name: zke-agent-config",
+		"name: yce-agent-enrollment",
+		"name: yce-agent-trust",
+		"name: yce-agent-config",
 		"kind: ServiceAccount",
 		"kind: Role",
 		"kind: RoleBinding",
 		"kind: ClusterRole",
 		"kind: ClusterRoleBinding",
 		"kind: Deployment",
-		"server_url: https://zke.example.com",
-		"server_address: zke.example.com:8443",
+		"server_url: https://yce.example.com",
+		"server_address: yce.example.com:8443",
 		"agent-listener-ca.crt",
 		"registration-ca.crt",
-		"- zke-agent-enrollment",
-		"- zke-agent-trust",
+		"- yce-agent-enrollment",
+		"- yce-agent-trust",
 		"- nodes",
 		"- namespaces",
 		"- pods",
@@ -106,7 +106,7 @@ func TestRenderManifestCreatesBootstrapResourcesWithoutIdentitySecretOrPV(t *tes
 	if strings.Contains(output, "token_file:") {
 		t.Fatal("manifest configures a local Enrollment Token file")
 	}
-	if strings.Contains(output, "/var/run/secrets/zke-") {
+	if strings.Contains(output, "/var/run/secrets/yce-") {
 		t.Fatal("manifest mounts Agent credentials as local files")
 	}
 	// The budget is what the enrollment snapshot froze, not a constant in this
@@ -133,12 +133,12 @@ func TestRenderManifestOmitsAnEmptyAgentBudget(t *testing.T) {
 
 	manifest, err := renderManifest(
 		manifestConfig{
-			PublicHTTPURL:     "https://zke.example.com",
-			PublicQUICAddress: "zke.example.com:8443",
+			PublicHTTPURL:     "https://yce.example.com",
+			PublicQUICAddress: "yce.example.com:8443",
 			Workload: store.WorkloadSettings{
-				Image: "registry.example.com/zke-agent:test", ImagePullPolicy: "IfNotPresent",
+				Image: "registry.example.com/yce-agent:test", ImagePullPolicy: "IfNotPresent",
 			},
-			Namespace:                "zke-system",
+			Namespace:                "yce-system",
 			ListenerCACertificatePEM: []byte("listener-ca"),
 		},
 		enrollment.ManifestEnrollment{
@@ -167,13 +167,13 @@ func TestRenderManifestRejectsAnUnusableAgentQuantity(t *testing.T) {
 
 	_, err := renderManifest(
 		manifestConfig{
-			PublicHTTPURL:     "https://zke.example.com",
-			PublicQUICAddress: "zke.example.com:8443",
+			PublicHTTPURL:     "https://yce.example.com",
+			PublicQUICAddress: "yce.example.com:8443",
 			Workload: store.WorkloadSettings{
-				Image: "registry.example.com/zke-agent:test", ImagePullPolicy: "IfNotPresent",
+				Image: "registry.example.com/yce-agent:test", ImagePullPolicy: "IfNotPresent",
 				CPURequest: "half a core",
 			},
-			Namespace:                "zke-system",
+			Namespace:                "yce-system",
 			ListenerCACertificatePEM: []byte("listener-ca"),
 		},
 		enrollment.ManifestEnrollment{
@@ -194,12 +194,12 @@ func TestRenderManifestGrantsOnlyEnabledClusterResources(t *testing.T) {
 
 	manifest, err := renderManifest(
 		manifestConfig{
-			PublicHTTPURL:     "https://zke.example.com",
-			PublicQUICAddress: "zke.example.com:8443",
+			PublicHTTPURL:     "https://yce.example.com",
+			PublicQUICAddress: "yce.example.com:8443",
 			Workload: store.WorkloadSettings{
-				Image: "registry.example.com/zke-agent:test", ImagePullPolicy: "IfNotPresent",
+				Image: "registry.example.com/yce-agent:test", ImagePullPolicy: "IfNotPresent",
 			},
-			Namespace:                "zke-system",
+			Namespace:                "yce-system",
 			ListenerCACertificatePEM: []byte("listener-ca"),
 		},
 		enrollment.ManifestEnrollment{
@@ -216,7 +216,7 @@ func TestRenderManifestGrantsOnlyEnabledClusterResources(t *testing.T) {
 
 	decoder := k8syaml.NewYAMLOrJSONDecoder(bytes.NewReader(manifest), 4096)
 	// Two ClusterRoles: the one the Agent is bound to, which carries no rules
-	// and aggregates, and the base one that carries what ZKE itself grants.
+	// and aggregates, and the base one that carries what YCE itself grants.
 	var clusterRole *rbacv1.ClusterRole
 	var aggregateClusterRole *rbacv1.ClusterRole
 	for {
@@ -244,10 +244,10 @@ func TestRenderManifestGrantsOnlyEnabledClusterResources(t *testing.T) {
 		}
 	}
 	if clusterRole == nil {
-		t.Fatal("manifest has no ZKE Agent base ClusterRole")
+		t.Fatal("manifest has no YCE Agent base ClusterRole")
 	}
 	if aggregateClusterRole == nil {
-		t.Fatal("manifest has no ZKE Agent aggregate ClusterRole")
+		t.Fatal("manifest has no YCE Agent aggregate ClusterRole")
 	}
 	// The bound role must aggregate and must carry nothing itself: rules
 	// written on it would be overwritten by the aggregation controller, so a

@@ -12,11 +12,11 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
-	"github.com/togettoyou/zke/pkg/server/audit"
-	"github.com/togettoyou/zke/pkg/server/auditaction"
-	"github.com/togettoyou/zke/pkg/server/auth"
-	httpmiddleware "github.com/togettoyou/zke/pkg/server/httpapi/middleware"
-	"github.com/togettoyou/zke/pkg/server/podlogs"
+	"yce/pkg/server/audit"
+	"yce/pkg/server/auditaction"
+	"yce/pkg/server/auth"
+	httpmiddleware "yce/pkg/server/httpapi/middleware"
+	"yce/pkg/server/podlogs"
 )
 
 type fakePodLogsService struct {
@@ -91,8 +91,8 @@ func TestKubernetesPodLogsHandlerStreamsSnapshotAndFollowWithoutJSONEnvelope(t *
 			if response.Code != http.StatusOK ||
 				response.Body.String() != "secret-log-line\n" ||
 				result.Header.Get("Content-Type") != "text/plain; charset=utf-8" ||
-				result.Trailer.Get("X-ZKE-Log-Result") != "succeeded" ||
-				result.Trailer.Get("X-ZKE-Log-Bytes") != "16" ||
+				result.Trailer.Get("X-YCE-Log-Result") != "succeeded" ||
+				result.Trailer.Get("X-YCE-Log-Bytes") != "16" ||
 				service.input.Follow != follow || service.input.TailLines == nil ||
 				*service.input.TailLines != 25 || !service.input.Timestamps {
 				t.Fatalf(

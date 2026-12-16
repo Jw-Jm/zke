@@ -7,9 +7,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/togettoyou/zke/pkg/server/aimodel"
-	"github.com/togettoyou/zke/pkg/server/aisession"
-	"github.com/togettoyou/zke/pkg/server/rbac"
+	"yce/pkg/server/aimodel"
+	"yce/pkg/server/aisession"
+	"yce/pkg/server/rbac"
 )
 
 func opening(arguments map[string]any) aimodel.Completion {

@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/togettoyou/zke/pkg/server/store"
+	"yce/pkg/server/store"
 )
 
 // watchAttempt is one scripted outcome of a revocation watch.
@@ -20,7 +20,7 @@ type watchAttempt struct {
 }
 
 // scriptedConnectionStore plays a fixed sequence of revocation watch outcomes
-// so the supervisor's retry policy can be exercised without PostgreSQL.
+// so the supervisor's retry policy can be exercised without a database.
 type scriptedConnectionStore struct {
 	mutex    sync.Mutex
 	attempts []watchAttempt
@@ -104,7 +104,7 @@ func TestSuperviseRevocationsFailsWhenTheFirstWatchNeverStarts(t *testing.T) {
 	}
 }
 
-// Once the watch has run, losing the PostgreSQL connection is an ordinary
+// Once the watch has run, losing the database connection is an ordinary
 // event. Ending the listener there would take the whole Server down, so it
 // must be retried instead.
 func TestSuperviseRevocationsRetriesAfterAnEstablishedWatchDrops(t *testing.T) {

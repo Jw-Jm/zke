@@ -12,14 +12,14 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
-	"github.com/togettoyou/zke/pkg/server/aimodel"
-	"github.com/togettoyou/zke/pkg/server/airuntime"
-	"github.com/togettoyou/zke/pkg/server/aisession"
-	"github.com/togettoyou/zke/pkg/server/audit"
-	"github.com/togettoyou/zke/pkg/server/auditaction"
-	"github.com/togettoyou/zke/pkg/server/auth"
-	httpmiddleware "github.com/togettoyou/zke/pkg/server/httpapi/middleware"
-	"github.com/togettoyou/zke/pkg/shared/validation"
+	"yce/pkg/server/aimodel"
+	"yce/pkg/server/airuntime"
+	"yce/pkg/server/aisession"
+	"yce/pkg/server/audit"
+	"yce/pkg/server/auditaction"
+	"yce/pkg/server/auth"
+	httpmiddleware "yce/pkg/server/httpapi/middleware"
+	"yce/pkg/shared/validation"
 )
 
 const (
@@ -507,7 +507,7 @@ func (handler *aiRuntimeHandler) exportSession(c *gin.Context) {
 		handler.respondError(c, "encode AIOps session export", marshalErr)
 		return
 	}
-	c.Data(http.StatusOK, "application/vnd.zke.ai-session+json; charset=utf-8", payload)
+	c.Data(http.StatusOK, "application/vnd.yce.ai-session+json; charset=utf-8", payload)
 }
 
 func (handler *aiRuntimeHandler) cancelTurn(c *gin.Context) {

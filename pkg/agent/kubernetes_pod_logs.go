@@ -5,10 +5,10 @@ import (
 	"io"
 	"net/http"
 
-	agentv1 "github.com/togettoyou/zke/api/agent/v1"
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/client-go/kubernetes"
+	agentv1 "yce/api/agent/v1"
 )
 
 func newKubernetesPodLogsHandler(client kubernetes.Interface) func(

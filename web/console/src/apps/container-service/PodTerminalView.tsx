@@ -401,7 +401,7 @@ function TerminalSession({
       if (index >= frames.length) {
         replayTimerRef.current = null;
         setState("closed");
-        setExit({ text: `[ZKE] 回放结束 · ${item.result}`, failed: item.result === "failed" });
+        setExit({ text: `[YCE] 回放结束 · ${item.result}`, failed: item.result === "failed" });
         return;
       }
       const frame = frames[index];
@@ -636,7 +636,7 @@ function exitNotice(message: Extract<PodExecServerMessage, { type: "exit" }>): E
   if (message.output_limit_reached) {
     parts.push("已达到输出上限");
   }
-  return { text: `[ZKE] ${parts.join(" · ")}`, failed };
+  return { text: `[YCE] ${parts.join(" · ")}`, failed };
 }
 
 function ConnectionBadge({ state }: { state: ConnectionState }) {

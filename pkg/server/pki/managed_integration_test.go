@@ -11,16 +11,16 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
-	"github.com/togettoyou/zke/pkg/server/store/migrations"
+	"yce/pkg/server/store/migrations"
 )
 
 func TestEnsurePinsManagedPKIAndRejectsLostPV(t *testing.T) {
-	databaseURL := os.Getenv("ZKE_TEST_DATABASE_URL")
+	databaseURL := os.Getenv("YCE_TEST_DATABASE_URL")
 	if databaseURL == "" {
 		if os.Getenv("CI") != "" {
-			t.Fatal("ZKE_TEST_DATABASE_URL is required in CI")
+			t.Fatal("YCE_TEST_DATABASE_URL is required in CI")
 		}
-		t.Skip("ZKE_TEST_DATABASE_URL is not configured")
+		t.Skip("YCE_TEST_DATABASE_URL is not configured")
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -33,7 +33,7 @@ func TestEnsurePinsManagedPKIAndRejectsLostPV(t *testing.T) {
 	if _, err := rand.Read(randomValue[:]); err != nil {
 		t.Fatal(err)
 	}
-	schemaName := "zke_pki_test_" + hex.EncodeToString(randomValue[:])
+	schemaName := "yce_pki_test_" + hex.EncodeToString(randomValue[:])
 	quotedSchema := pgx.Identifier{schemaName}.Sanitize()
 	if _, err := adminPool.Exec(ctx, "CREATE SCHEMA "+quotedSchema); err != nil {
 		adminPool.Close()
@@ -104,7 +104,7 @@ func TestEnsurePinsManagedPKIAndRejectsLostPV(t *testing.T) {
 		third.State.AgentListenerCertificateFingerprint {
 		t.Fatal("removing a Listener SAN did not reissue the Agent Listener certificate")
 	}
-	loaded, err := loadAndValidate(third, time.Now().UTC())
+	loaded, err := loadAndValidate(third, time.Now().UTC(), nil)
 	if err != nil {
 		t.Fatal(err)
 	}

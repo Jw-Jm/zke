@@ -7,11 +7,11 @@ import (
 	"io"
 	"testing"
 
-	agentv1 "github.com/togettoyou/zke/api/agent/v1"
-	"github.com/togettoyou/zke/pkg/shared/kubernetescatalog"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	"k8s.io/apimachinery/pkg/runtime"
+	agentv1 "yce/api/agent/v1"
+	"yce/pkg/shared/kubernetescatalog"
 )
 
 func TestServiceMutatesGenericCustomResources(t *testing.T) {

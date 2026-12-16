@@ -1,4 +1,4 @@
--- Project-scoped links that become first-class applications on the ZKE desktop.
+-- Project-scoped links that become first-class applications on the YCE desktop.
 --
 -- The Server stores metadata only. It never fetches either URL, which keeps an
 -- administrator-provided icon or application address from becoming an SSRF

@@ -6,9 +6,9 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
-	"github.com/togettoyou/zke/pkg/server/agentstatus"
-	"github.com/togettoyou/zke/pkg/server/auth"
-	"github.com/togettoyou/zke/pkg/server/rbac"
+	"yce/pkg/server/agentstatus"
+	"yce/pkg/server/auth"
+	"yce/pkg/server/rbac"
 )
 
 type agentStatusHandler struct {

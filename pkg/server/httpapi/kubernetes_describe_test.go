@@ -12,10 +12,10 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
-	httpmiddleware "github.com/togettoyou/zke/pkg/server/httpapi/middleware"
-	"github.com/togettoyou/zke/pkg/server/kubernetesdescribe"
-	"github.com/togettoyou/zke/pkg/server/kubernetesresource"
-	"github.com/togettoyou/zke/pkg/server/rbac"
+	httpmiddleware "yce/pkg/server/httpapi/middleware"
+	"yce/pkg/server/kubernetesdescribe"
+	"yce/pkg/server/kubernetesresource"
+	"yce/pkg/server/rbac"
 )
 
 type fakeDescribeService struct {

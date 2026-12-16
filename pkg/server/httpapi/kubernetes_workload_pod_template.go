@@ -1,7 +1,7 @@
 package httpapi
 
 import (
-	"github.com/togettoyou/zke/pkg/server/kubernetesresource"
+	"yce/pkg/server/kubernetesresource"
 )
 
 // Request shapes for the Pod template a typed workload create writes, and the

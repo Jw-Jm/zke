@@ -2,11 +2,17 @@ package aimodel
 
 import (
 	"context"
+	"crypto/tls"
+	"crypto/x509"
 	"encoding/json"
+	"errors"
+	"fmt"
 	"io"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"syscall"
 	"testing"
 	"time"
 )
@@ -123,10 +129,10 @@ func TestProbeClassifiesStatusCodes(t *testing.T) {
 			if outcome.Status != testCase.status {
 				t.Fatalf("status %d not reported, got %d", testCase.status, outcome.Status)
 			}
-			// The endpoint's body is outside ZKE and may quote the request.
+			// The endpoint's body is outside YCE and may quote the request.
 			// Nothing from it reaches the operator.
 			if outcome.Detail == "" || strings.Contains(outcome.Detail, "sk-test") {
-				t.Fatalf("detail must be written by ZKE: %q", outcome.Detail)
+				t.Fatalf("detail must be written by YCE: %q", outcome.Detail)
 			}
 		})
 	}
@@ -144,6 +150,133 @@ func TestProbeRefusesANonCompletionBody(t *testing.T) {
 
 	if outcome.Succeeded || outcome.Failure != FailureUnexpectedResponse {
 		t.Fatalf("unexpected outcome: %+v", outcome)
+	}
+}
+
+func TestOutcomeFromTransportErrorClassifiesWrappedCauses(t *testing.T) {
+	t.Parallel()
+
+	const secret = "sk-secret https://user:pass@model.example.test/v1 203.0.113.10 /private/path"
+	cases := []struct {
+		name       string
+		err        error
+		wantDetail string
+	}{
+		{
+			name: "连接被拒绝",
+			err: fmt.Errorf("%s: %w", secret, &net.OpError{
+				Op:  "dial",
+				Net: "tcp",
+				Err: fmt.Errorf("dial tcp: %w", syscall.ECONNREFUSED),
+			}),
+			wantDetail: "连接被拒绝",
+		},
+		{
+			name: "DNS 解析失败",
+			err: fmt.Errorf("%s: %w", secret, &net.DNSError{
+				Err: "no such host", Name: "model.example.test", Server: "203.0.113.53",
+			}),
+			wantDetail: "无法解析模型端点域名",
+		},
+		{
+			name: "TLS 证书校验失败",
+			err: fmt.Errorf("%s: %w", secret, &tls.CertificateVerificationError{
+				Err: x509.HostnameError{Certificate: &x509.Certificate{}, Host: "model.example.test"},
+			}),
+			wantDetail: "证书校验失败",
+		},
+		{
+			name:       "未知证书错误包装",
+			err:        fmt.Errorf("%s: %w", secret, x509.UnknownAuthorityError{}),
+			wantDetail: "证书校验失败",
+		},
+		{
+			name:       "无法识别的传输错误",
+			err:        fmt.Errorf("%s: %w", secret, errors.New("unexpected transport failure")),
+			wantDetail: "无法连接到模型端点，请检查接入地址、网络与证书",
+		},
+	}
+	for _, testCase := range cases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			outcome := outcomeFromTransportError(context.Background(), context.Background(), testCase.err)
+			if outcome.Succeeded || outcome.Failure != FailureUnreachable || outcome.Status != 0 {
+				t.Fatalf("unexpected outcome: %+v", outcome)
+			}
+			if !strings.Contains(outcome.Detail, testCase.wantDetail) {
+				t.Fatalf("detail %q does not contain %q", outcome.Detail, testCase.wantDetail)
+			}
+			for _, fragment := range []string{
+				"sk-secret", "user:pass", "model.example.test", "203.0.113.10", "203.0.113.53", "/private/path",
+			} {
+				if strings.Contains(outcome.Detail, fragment) {
+					t.Fatalf("detail leaked %q: %q", fragment, outcome.Detail)
+				}
+			}
+		})
+	}
+}
+
+type timeoutTestError struct {
+	err error
+}
+
+func (err timeoutTestError) Error() string { return err.err.Error() }
+func (err timeoutTestError) Unwrap() error { return err.err }
+func (timeoutTestError) Timeout() bool     { return true }
+func (timeoutTestError) Temporary() bool   { return false }
+
+func TestOutcomeFromTransportErrorKeepsCancelAndTimeoutPriority(t *testing.T) {
+	t.Parallel()
+
+	canceledCtx, cancel := context.WithCancel(context.Background())
+	cancel()
+	expiredCtx, expire := context.WithDeadline(context.Background(), time.Now().Add(-time.Second))
+	defer expire()
+
+	refused := fmt.Errorf("dial: %w", syscall.ECONNREFUSED)
+	cases := []struct {
+		name       string
+		requestCtx context.Context
+		callerCtx  context.Context
+		err        error
+		wantDetail string
+	}{
+		{
+			name:       "调用方取消优先于连接拒绝",
+			requestCtx: context.Background(),
+			callerCtx:  canceledCtx,
+			err:        refused,
+			wantDetail: "取消",
+		},
+		{
+			name:       "请求超时优先于连接拒绝",
+			requestCtx: expiredCtx,
+			callerCtx:  context.Background(),
+			err:        refused,
+			wantDetail: "请求超时",
+		},
+		{
+			name:       "传输层超时优先于连接拒绝",
+			requestCtx: context.Background(),
+			callerCtx:  context.Background(),
+			err:        fmt.Errorf("wrapped: %w", timeoutTestError{err: refused}),
+			wantDetail: "请求超时",
+		},
+	}
+	for _, testCase := range cases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			outcome := outcomeFromTransportError(testCase.requestCtx, testCase.callerCtx, testCase.err)
+			if outcome.Succeeded || outcome.Failure != FailureTimeout || outcome.Status != 0 {
+				t.Fatalf("unexpected outcome: %+v", outcome)
+			}
+			if !strings.Contains(outcome.Detail, testCase.wantDetail) {
+				t.Fatalf("detail %q does not contain %q", outcome.Detail, testCase.wantDetail)
+			}
+		})
 	}
 }
 
@@ -180,8 +313,11 @@ func TestProbeReportsAnUnreachableEndpoint(t *testing.T) {
 		BaseURL: address + "/v1", Model: "qwen2.5-32b-instruct",
 		APIProtocol: APIProtocolChatCompletions, Timeout: 5 * time.Second,
 	})
-	if outcome.Succeeded || outcome.Failure != FailureUnreachable {
+	if outcome.Succeeded || outcome.Failure != FailureUnreachable || outcome.Status != 0 {
 		t.Fatalf("unexpected outcome: %+v", outcome)
+	}
+	if strings.Contains(outcome.Detail, strings.TrimPrefix(address, "http://")) {
+		t.Fatalf("detail leaked endpoint address: %q", outcome.Detail)
 	}
 }
 

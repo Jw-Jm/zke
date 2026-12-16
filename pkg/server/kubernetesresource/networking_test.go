@@ -9,14 +9,14 @@ import (
 	"strings"
 	"testing"
 
-	agentv1 "github.com/togettoyou/zke/api/agent/v1"
-	"github.com/togettoyou/zke/pkg/shared/kubernetescatalog"
 	corev1 "k8s.io/api/core/v1"
 	networkingv1 "k8s.io/api/networking/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/apimachinery/pkg/types"
+	agentv1 "yce/api/agent/v1"
+	"yce/pkg/shared/kubernetescatalog"
 )
 
 func TestCreateNetworkingObjectsCoversServiceIngressAndGateway(t *testing.T) {
@@ -176,8 +176,8 @@ func TestNetworkingUpdateReplacesMetadataOnlyWhenItIsSent(t *testing.T) {
 		Resource: NetworkingServices, Service: spec,
 		Labels: map[string]string{"app": "api", "tier": "edge"},
 		Annotations: map[string]string{
-			"zke-metrics-collector.io/scrape": "true",
-			"zke-metrics-collector.io/path":   "/metrics",
+			"yce-metrics-collector.io/scrape": "true",
+			"yce-metrics-collector.io/path":   "/metrics",
 		},
 	})
 	if err != nil {
@@ -185,7 +185,7 @@ func TestNetworkingUpdateReplacesMetadataOnlyWhenItIsSent(t *testing.T) {
 	}
 	metadata = &unstructured.Unstructured{Object: replaced}
 	if metadata.GetLabels()["tier"] != "edge" ||
-		metadata.GetAnnotations()["zke-metrics-collector.io/scrape"] != "true" ||
+		metadata.GetAnnotations()["yce-metrics-collector.io/scrape"] != "true" ||
 		metadata.GetAnnotations()["team"] != "" {
 		t.Fatalf("metadata was not replaced: %+v", metadata.Object)
 	}
@@ -212,7 +212,7 @@ func TestNetworkingUpdateRejectsInvalidMetadata(t *testing.T) {
 		t.Fatal("an annotation key that is not a qualified name was accepted")
 	}
 	if !validNetworkingMetadata("default", "api", nil, map[string]string{
-		"zke-metrics-collector.io/scrape": "true",
+		"yce-metrics-collector.io/scrape": "true",
 	}) {
 		t.Fatal("the collector scrape annotation was rejected")
 	}

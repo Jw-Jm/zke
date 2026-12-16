@@ -9,18 +9,18 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
-	"github.com/togettoyou/zke/pkg/server/auditaction"
-	"github.com/togettoyou/zke/pkg/server/store"
-	"github.com/togettoyou/zke/pkg/shared/pagination"
+	"yce/pkg/server/auditaction"
+	"yce/pkg/server/store"
+	"yce/pkg/shared/pagination"
 )
 
 func TestAgentConnectionStoreActivationAndHeartbeat(t *testing.T) {
-	databaseURL := os.Getenv("ZKE_TEST_DATABASE_URL")
+	databaseURL := os.Getenv("YCE_TEST_DATABASE_URL")
 	if databaseURL == "" {
 		if os.Getenv("CI") != "" {
-			t.Fatal("ZKE_TEST_DATABASE_URL is required in CI")
+			t.Fatal("YCE_TEST_DATABASE_URL is required in CI")
 		}
-		t.Skip("ZKE_TEST_DATABASE_URL is not configured")
+		t.Skip("YCE_TEST_DATABASE_URL is not configured")
 	}
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)

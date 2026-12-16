@@ -7,11 +7,11 @@ import (
 	"net/http"
 	"testing"
 
-	agentv1 "github.com/togettoyou/zke/api/agent/v1"
 	autoscalingv2 "k8s.io/api/autoscaling/v2"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/apimachinery/pkg/types"
+	agentv1 "yce/api/agent/v1"
 )
 
 func TestVPAInputValidationAndRecommendationParsing(t *testing.T) {

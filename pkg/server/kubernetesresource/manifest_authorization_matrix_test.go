@@ -6,10 +6,10 @@ import (
 	"io"
 	"testing"
 
-	agentv1 "github.com/togettoyou/zke/api/agent/v1"
+	agentv1 "yce/api/agent/v1"
 )
 
-// errManifestProbeAgent marks a request that got past every ZKE check and went
+// errManifestProbeAgent marks a request that got past every YCE check and went
 // looking for an Agent. These tests are about the checks, not about the Cluster,
 // so reaching this is the positive result.
 var errManifestProbeAgent = errors.New("test Agent is not connected")
@@ -106,7 +106,7 @@ var manifestAuthorizationMatrix = []manifestAuthorizationCase{
 		remove:   ManifestRequirementResourceDelete,
 	},
 	{
-		// A CustomResource is generic: ZKE does not know its semantics, and no
+		// A CustomResource is generic: YCE does not know its semantics, and no
 		// permission of its own guards it.
 		name: "custom resource",
 		resource: ResourceIdentity{

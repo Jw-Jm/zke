@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
-	"github.com/togettoyou/zke/pkg/server/store"
+	"yce/pkg/server/store"
 )
 
 const (
@@ -219,6 +219,170 @@ VALUES ($1, $2, 'release-engineer', 'global')
 	}
 }
 
+func TestUpdateRoleRefusesWideningAGloballyBoundRole(t *testing.T) {
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+	pool := roleTestPool(t, ctx)
+	accessStore := store.NewAccessManagementStore(pool)
+	now := time.Now().UTC().Truncate(time.Microsecond)
+
+	const (
+		boundRoleID    = "73000000-0000-4000-8000-000000000030"
+		managerRoleID  = "73000000-0000-4000-8000-000000000031"
+		expiredRoleID  = "73000000-0000-4000-8000-000000000032"
+		boundBindID    = "73000000-0000-4000-8000-000000000033"
+		managerBindID  = "73000000-0000-4000-8000-000000000034"
+		expiredBindID  = "73000000-0000-4000-8000-000000000035"
+		editRequestID  = "73000000-0000-4000-8000-000000000036"
+		otherRequestID = "73000000-0000-4000-8000-000000000037"
+	)
+
+	if _, err := accessStore.CreateRole(ctx, store.CreateManagedRoleParams{
+		ID:          boundRoleID,
+		Name:        "bound-operator",
+		DisplayName: "全局运维",
+		Permissions: []string{"cluster.read", "rbac.read"},
+		ActorUserID: roleActorID,
+		RequestID:   "73000000-0000-4000-8000-000000000038",
+		Now:         now,
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `
+INSERT INTO role_bindings (id, subject_id, role, scope_type)
+VALUES ($1, $2, 'bound-operator', 'global')
+`, boundBindID, roleSubject); err != nil {
+		t.Fatal(err)
+	}
+
+	// Directly adding management authority to the live grant is the approved
+	// binding workflow's decision, not this edit's.
+	_, err := accessStore.UpdateRole(ctx, store.UpdateManagedRoleParams{
+		RoleID:      boundRoleID,
+		DisplayName: "全局运维",
+		Permissions: []string{"cluster.read", "rbac.read", "rbac.manage"},
+		ActorUserID: roleActorID,
+		RequestID:   editRequestID,
+		Now:         now,
+	})
+	if !errors.Is(err, store.ErrRoleBoundPrivilege) {
+		t.Fatalf("UpdateRole(adding rbac.manage) error = %v, want ErrRoleBoundPrivilege", err)
+	}
+	var detailed interface{ Detail() string }
+	if !errors.As(err, &detailed) || detailed.Detail() != "rbac.manage" {
+		t.Fatalf("refusal detail = %v, want rbac.manage", err)
+	}
+	role, err := accessStore.GetRole(ctx, boundRoleID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(role.Permissions) != 2 {
+		t.Fatalf("permissions after refused widening = %v", role.Permissions)
+	}
+
+	// No permission change: renaming the role is still ordinary work.
+	if _, err := accessStore.UpdateRole(ctx, store.UpdateManagedRoleParams{
+		RoleID:      boundRoleID,
+		DisplayName: "全局运维（改名）",
+		Description: "权限不变",
+		Permissions: []string{"cluster.read", "rbac.read"},
+		ActorUserID: roleActorID,
+		RequestID:   otherRequestID,
+		Now:         now,
+	}); err != nil {
+		t.Fatalf("UpdateRole(rename only) error = %v", err)
+	}
+
+	// Shrinking is allowed: it hands nobody anything.
+	if _, err := accessStore.UpdateRole(ctx, store.UpdateManagedRoleParams{
+		RoleID:      boundRoleID,
+		DisplayName: "全局运维",
+		Permissions: []string{"cluster.read"},
+		ActorUserID: roleActorID,
+		RequestID:   "73000000-0000-4000-8000-000000000039",
+		Now:         now,
+	}); err != nil {
+		t.Fatalf("UpdateRole(shrink) error = %v", err)
+	}
+
+	// Even after shrinking, the same role still may not be given management
+	// authority while it remains a global grant.
+	_, err = accessStore.UpdateRole(ctx, store.UpdateManagedRoleParams{
+		RoleID:      boundRoleID,
+		DisplayName: "全局运维",
+		Permissions: []string{"cluster.read", "user.manage"},
+		ActorUserID: roleActorID,
+		RequestID:   "73000000-0000-4000-8000-00000000003a",
+		Now:         now,
+	})
+	if !errors.Is(err, store.ErrRoleBoundPrivilege) {
+		t.Fatalf("UpdateRole(user.manage on bound role) error = %v", err)
+	}
+
+	// A role that already carries management authority may not be widened at
+	// all: the approval workflow reviewed the set it was bound with.
+	if _, err := accessStore.CreateRole(ctx, store.CreateManagedRoleParams{
+		ID:          managerRoleID,
+		Name:        "bound-manager",
+		DisplayName: "全局管理",
+		Permissions: []string{"cluster.read", "rbac.manage"},
+		ActorUserID: roleActorID,
+		RequestID:   "73000000-0000-4000-8000-00000000003b",
+		Now:         now,
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `
+INSERT INTO role_bindings (id, subject_id, role, scope_type)
+VALUES ($1, $2, 'bound-manager', 'global')
+`, managerBindID, roleSubject); err != nil {
+		t.Fatal(err)
+	}
+	_, err = accessStore.UpdateRole(ctx, store.UpdateManagedRoleParams{
+		RoleID:      managerRoleID,
+		DisplayName: "全局管理",
+		Permissions: []string{"cluster.read", "rbac.manage", "tenant.read"},
+		ActorUserID: roleActorID,
+		RequestID:   "73000000-0000-4000-8000-00000000003c",
+		Now:         now,
+	})
+	if !errors.Is(err, store.ErrRoleBoundPrivilege) {
+		t.Fatalf("UpdateRole(widening privileged role) error = %v", err)
+	}
+	if !errors.As(err, &detailed) || detailed.Detail() != "tenant.read" {
+		t.Fatalf("widening detail = %v, want tenant.read", err)
+	}
+
+	// An expired binding is not a live grant, so it does not block the edit.
+	if _, err := accessStore.CreateRole(ctx, store.CreateManagedRoleParams{
+		ID:          expiredRoleID,
+		Name:        "expired-manager",
+		DisplayName: "过期管理",
+		Permissions: []string{"rbac.manage"},
+		ActorUserID: roleActorID,
+		RequestID:   "73000000-0000-4000-8000-00000000003d",
+		Now:         now,
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `
+INSERT INTO role_bindings (id, subject_id, role, scope_type, created_at, expires_at)
+VALUES ($1, $2, 'expired-manager', 'global', $3, $4)
+`, expiredBindID, roleSubject, now.Add(-2*time.Hour), now.Add(-time.Hour)); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := accessStore.UpdateRole(ctx, store.UpdateManagedRoleParams{
+		RoleID:      expiredRoleID,
+		DisplayName: "过期管理",
+		Permissions: []string{"rbac.manage", "user.manage"},
+		ActorUserID: roleActorID,
+		RequestID:   "73000000-0000-4000-8000-00000000003e",
+		Now:         now,
+	}); err != nil {
+		t.Fatalf("UpdateRole(expired binding) error = %v", err)
+	}
+}
+
 func TestUpdateRoleRefusesTheBuiltinRoles(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -280,7 +444,7 @@ VALUES ($1, $2, 'platform-admin', 'global')
 	if _, err := accessStore.UpdateRole(ctx, store.UpdateManagedRoleParams{
 		RoleID:      customRoleID,
 		DisplayName: "平台管理员",
-		Permissions: []string{"cluster.read"},
+		Permissions: []string{"rbac.manage"},
 		ActorUserID: roleActorID,
 		RequestID:   "73000000-0000-4000-8000-00000000000e",
 		Now:         now,
@@ -528,7 +692,7 @@ VALUES ($1, $2, 'access-operator', 'global')
 	if _, err := accessStore.UpdateRole(ctx, store.UpdateManagedRoleParams{
 		RoleID:      customRoleID,
 		DisplayName: "权限运维",
-		Permissions: []string{"cluster.read"},
+		Permissions: []string{"rbac.manage"},
 		ActorUserID: roleActorID,
 		RequestID:   "73000000-0000-4000-8000-000000000013",
 		Now:         now,

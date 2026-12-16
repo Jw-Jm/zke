@@ -7,10 +7,10 @@ import (
 	"errors"
 	"io"
 
-	agentv1 "github.com/togettoyou/zke/api/agent/v1"
-	"github.com/togettoyou/zke/pkg/agent/resourcecache"
-	"github.com/togettoyou/zke/pkg/shared/agentprotocol"
 	"k8s.io/apimachinery/pkg/runtime/schema"
+	agentv1 "yce/api/agent/v1"
+	"yce/pkg/agent/resourcecache"
+	"yce/pkg/shared/agentprotocol"
 )
 
 // newKubernetesResourceCacheHandler answers queries from the Agent's own read

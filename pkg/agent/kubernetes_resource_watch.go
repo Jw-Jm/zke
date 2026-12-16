@@ -7,14 +7,14 @@ import (
 	"io"
 	"net/http"
 
-	agentv1 "github.com/togettoyou/zke/api/agent/v1"
-	"github.com/togettoyou/zke/pkg/shared/agentprotocol"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	"k8s.io/apimachinery/pkg/api/meta"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/apimachinery/pkg/watch"
 	"k8s.io/client-go/kubernetes"
+	agentv1 "yce/api/agent/v1"
+	"yce/pkg/shared/agentprotocol"
 )
 
 func newKubernetesResourceWatchHandler(client kubernetes.Interface) agentprotocol.ResourceWatchHandler {

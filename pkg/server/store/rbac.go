@@ -36,6 +36,7 @@ JOIN users ON users.id = binding.subject_id
 JOIN roles ON roles.name = binding.role
 WHERE binding.subject_id = $1
   AND users.status = 'active'
+  AND (binding.expires_at IS NULL OR binding.expires_at > now())
 ORDER BY binding.scope_type, binding.tenant_id, binding.project_id, binding.role
 	`, userID)
 	if err != nil {

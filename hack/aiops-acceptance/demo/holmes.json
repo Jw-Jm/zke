@@ -1,0 +1,4 @@
+{
+  "analysis": "api 拉取 registry/api:v9 失败，事件显示 manifest unknown。请核对镜像标签是否存在并复查 Pod Ready。",
+  "tool_calls": []
+}

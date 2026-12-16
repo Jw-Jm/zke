@@ -9,11 +9,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/togettoyou/zke/pkg/server/accessmanagement"
-	"github.com/togettoyou/zke/pkg/server/audit"
-	"github.com/togettoyou/zke/pkg/server/auth"
-	"github.com/togettoyou/zke/pkg/server/rbac"
-	"github.com/togettoyou/zke/pkg/server/store"
+	"yce/pkg/server/accessmanagement"
+	"yce/pkg/server/audit"
+	"yce/pkg/server/auth"
+	"yce/pkg/server/rbac"
+	"yce/pkg/server/store"
 )
 
 func TestAccessManagementHTTPFlow(t *testing.T) {

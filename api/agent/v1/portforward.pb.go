@@ -107,7 +107,7 @@ func (x *PodPortForwardRequest) GetMaxPodBytes() uint64 {
 
 type PodPortForwardResponse struct {
 	state                protoimpl.MessageState `protogen:"open.v1"`
-	Result               ResultCode             `protobuf:"varint,1,opt,name=result,proto3,enum=zke.agent.v1.ResultCode" json:"result,omitempty"`
+	Result               ResultCode             `protobuf:"varint,1,opt,name=result,proto3,enum=yce.agent.v1.ResultCode" json:"result,omitempty"`
 	KubernetesStatusCode int32                  `protobuf:"varint,2,opt,name=kubernetes_status_code,json=kubernetesStatusCode,proto3" json:"kubernetes_status_code,omitempty"`
 	Reason               string                 `protobuf:"bytes,3,opt,name=reason,proto3" json:"reason,omitempty"`
 	Message              string                 `protobuf:"bytes,4,opt,name=message,proto3" json:"message,omitempty"`
@@ -271,7 +271,7 @@ func (*PodPortForwardCloseInput) Descriptor() ([]byte, []int) {
 
 type PodPortForwardExit struct {
 	state              protoimpl.MessageState `protogen:"open.v1"`
-	Result             ResultCode             `protobuf:"varint,1,opt,name=result,proto3,enum=zke.agent.v1.ResultCode" json:"result,omitempty"`
+	Result             ResultCode             `protobuf:"varint,1,opt,name=result,proto3,enum=yce.agent.v1.ResultCode" json:"result,omitempty"`
 	Reason             string                 `protobuf:"bytes,2,opt,name=reason,proto3" json:"reason,omitempty"`
 	Message            string                 `protobuf:"bytes,3,opt,name=message,proto3" json:"message,omitempty"`
 	ClientBytes        uint64                 `protobuf:"varint,4,opt,name=client_bytes,json=clientBytes,proto3" json:"client_bytes,omitempty"`
@@ -463,7 +463,7 @@ var File_api_agent_v1_portforward_proto protoreflect.FileDescriptor
 
 const file_api_agent_v1_portforward_proto_rawDesc = "" +
 	"\n" +
-	"\x1eapi/agent/v1/portforward.proto\x12\fzke.agent.v1\x1a\x19api/agent/v1/stream.proto\"\xcb\x01\n" +
+	"\x1eapi/agent/v1/portforward.proto\x12\fyce.agent.v1\x1a\x19api/agent/v1/stream.proto\"\xcb\x01\n" +
 	"\x15PodPortForwardRequest\x12\x1c\n" +
 	"\tnamespace\x18\x01 \x01(\tR\tnamespace\x12\x19\n" +
 	"\bpod_name\x18\x02 \x01(\tR\apodName\x12\x17\n" +
@@ -472,7 +472,7 @@ const file_api_agent_v1_portforward_proto_rawDesc = "" +
 	"\x10max_client_bytes\x18\x05 \x01(\x04R\x0emaxClientBytes\x12\"\n" +
 	"\rmax_pod_bytes\x18\x06 \x01(\x04R\vmaxPodBytes\"\xdf\x01\n" +
 	"\x16PodPortForwardResponse\x120\n" +
-	"\x06result\x18\x01 \x01(\x0e2\x18.zke.agent.v1.ResultCodeR\x06result\x124\n" +
+	"\x06result\x18\x01 \x01(\x0e2\x18.yce.agent.v1.ResultCodeR\x06result\x124\n" +
 	"\x16kubernetes_status_code\x18\x02 \x01(\x05R\x14kubernetesStatusCode\x12\x16\n" +
 	"\x06reason\x18\x03 \x01(\tR\x06reason\x12\x18\n" +
 	"\amessage\x18\x04 \x01(\tR\amessage\x12\x17\n" +
@@ -482,7 +482,7 @@ const file_api_agent_v1_portforward_proto_rawDesc = "" +
 	"\x04data\x18\x01 \x01(\fR\x04data\"\x1a\n" +
 	"\x18PodPortForwardCloseInput\"\x96\x02\n" +
 	"\x12PodPortForwardExit\x120\n" +
-	"\x06result\x18\x01 \x01(\x0e2\x18.zke.agent.v1.ResultCodeR\x06result\x12\x16\n" +
+	"\x06result\x18\x01 \x01(\x0e2\x18.yce.agent.v1.ResultCodeR\x06result\x12\x16\n" +
 	"\x06reason\x18\x02 \x01(\tR\x06reason\x12\x18\n" +
 	"\amessage\x18\x03 \x01(\tR\amessage\x12!\n" +
 	"\fclient_bytes\x18\x04 \x01(\x04R\vclientBytes\x12\x1b\n" +
@@ -490,11 +490,11 @@ const file_api_agent_v1_portforward_proto_rawDesc = "" +
 	"\x14client_limit_reached\x18\x06 \x01(\bR\x12clientLimitReached\x12*\n" +
 	"\x11pod_limit_reached\x18\a \x01(\bR\x0fpodLimitReached\"\xdb\x01\n" +
 	"\x13PodPortForwardFrame\x126\n" +
-	"\x04data\x18\x01 \x01(\v2 .zke.agent.v1.PodPortForwardDataH\x00R\x04data\x12I\n" +
-	"\vclose_input\x18\x02 \x01(\v2&.zke.agent.v1.PodPortForwardCloseInputH\x00R\n" +
+	"\x04data\x18\x01 \x01(\v2 .yce.agent.v1.PodPortForwardDataH\x00R\x04data\x12I\n" +
+	"\vclose_input\x18\x02 \x01(\v2&.yce.agent.v1.PodPortForwardCloseInputH\x00R\n" +
 	"closeInput\x126\n" +
-	"\x04exit\x18\x03 \x01(\v2 .zke.agent.v1.PodPortForwardExitH\x00R\x04exitB\t\n" +
-	"\amessageB0Z.github.com/togettoyou/zke/api/agent/v1;agentv1b\x06proto3"
+	"\x04exit\x18\x03 \x01(\v2 .yce.agent.v1.PodPortForwardExitH\x00R\x04exitB\t\n" +
+	"\amessageB\x1aZ\x18yce/api/agent/v1;agentv1b\x06proto3"
 
 var (
 	file_api_agent_v1_portforward_proto_rawDescOnce sync.Once
@@ -510,20 +510,20 @@ func file_api_agent_v1_portforward_proto_rawDescGZIP() []byte {
 
 var file_api_agent_v1_portforward_proto_msgTypes = make([]protoimpl.MessageInfo, 6)
 var file_api_agent_v1_portforward_proto_goTypes = []any{
-	(*PodPortForwardRequest)(nil),    // 0: zke.agent.v1.PodPortForwardRequest
-	(*PodPortForwardResponse)(nil),   // 1: zke.agent.v1.PodPortForwardResponse
-	(*PodPortForwardData)(nil),       // 2: zke.agent.v1.PodPortForwardData
-	(*PodPortForwardCloseInput)(nil), // 3: zke.agent.v1.PodPortForwardCloseInput
-	(*PodPortForwardExit)(nil),       // 4: zke.agent.v1.PodPortForwardExit
-	(*PodPortForwardFrame)(nil),      // 5: zke.agent.v1.PodPortForwardFrame
-	(ResultCode)(0),                  // 6: zke.agent.v1.ResultCode
+	(*PodPortForwardRequest)(nil),    // 0: yce.agent.v1.PodPortForwardRequest
+	(*PodPortForwardResponse)(nil),   // 1: yce.agent.v1.PodPortForwardResponse
+	(*PodPortForwardData)(nil),       // 2: yce.agent.v1.PodPortForwardData
+	(*PodPortForwardCloseInput)(nil), // 3: yce.agent.v1.PodPortForwardCloseInput
+	(*PodPortForwardExit)(nil),       // 4: yce.agent.v1.PodPortForwardExit
+	(*PodPortForwardFrame)(nil),      // 5: yce.agent.v1.PodPortForwardFrame
+	(ResultCode)(0),                  // 6: yce.agent.v1.ResultCode
 }
 var file_api_agent_v1_portforward_proto_depIdxs = []int32{
-	6, // 0: zke.agent.v1.PodPortForwardResponse.result:type_name -> zke.agent.v1.ResultCode
-	6, // 1: zke.agent.v1.PodPortForwardExit.result:type_name -> zke.agent.v1.ResultCode
-	2, // 2: zke.agent.v1.PodPortForwardFrame.data:type_name -> zke.agent.v1.PodPortForwardData
-	3, // 3: zke.agent.v1.PodPortForwardFrame.close_input:type_name -> zke.agent.v1.PodPortForwardCloseInput
-	4, // 4: zke.agent.v1.PodPortForwardFrame.exit:type_name -> zke.agent.v1.PodPortForwardExit
+	6, // 0: yce.agent.v1.PodPortForwardResponse.result:type_name -> yce.agent.v1.ResultCode
+	6, // 1: yce.agent.v1.PodPortForwardExit.result:type_name -> yce.agent.v1.ResultCode
+	2, // 2: yce.agent.v1.PodPortForwardFrame.data:type_name -> yce.agent.v1.PodPortForwardData
+	3, // 3: yce.agent.v1.PodPortForwardFrame.close_input:type_name -> yce.agent.v1.PodPortForwardCloseInput
+	4, // 4: yce.agent.v1.PodPortForwardFrame.exit:type_name -> yce.agent.v1.PodPortForwardExit
 	5, // [5:5] is the sub-list for method output_type
 	5, // [5:5] is the sub-list for method input_type
 	5, // [5:5] is the sub-list for extension type_name

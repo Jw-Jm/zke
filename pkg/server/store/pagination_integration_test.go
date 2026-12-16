@@ -7,20 +7,20 @@ import (
 	"testing"
 	"time"
 
-	"github.com/togettoyou/zke/pkg/server/store"
-	"github.com/togettoyou/zke/pkg/shared/pagination"
+	"yce/pkg/server/store"
+	"yce/pkg/shared/pagination"
 )
 
-// These exercise the paged list queries against a real PostgreSQL, because the
+// These exercise the paged list queries against a real database, because the
 // filter, search and offset clauses are raw SQL with positional parameters that
 // no amount of Go-level testing can validate.
 func TestPagedListQueries(t *testing.T) {
-	databaseURL := os.Getenv("ZKE_TEST_DATABASE_URL")
+	databaseURL := os.Getenv("YCE_TEST_DATABASE_URL")
 	if databaseURL == "" {
 		if os.Getenv("CI") != "" {
-			t.Fatal("ZKE_TEST_DATABASE_URL is required in CI")
+			t.Fatal("YCE_TEST_DATABASE_URL is required in CI")
 		}
-		t.Skip("ZKE_TEST_DATABASE_URL is not configured")
+		t.Skip("YCE_TEST_DATABASE_URL is not configured")
 	}
 
 	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
@@ -265,7 +265,7 @@ SELECT
     'idempotency-' || value.name,
     '00000000-0000-0000-0000-000000000010', 1, 'http://127.0.0.1:8080',
     '127.0.0.1:8443', '',
-    '{"image": "zke-agent:test", "image_pull_policy": "IfNotPresent", "cpu_request": "", "memory_request": "", "cpu_limit": "", "memory_limit": ""}', 'zke-system'
+    '{"image": "yce-agent:test", "image_pull_policy": "IfNotPresent", "cpu_request": "", "memory_request": "", "cpu_limit": "", "memory_limit": ""}', 'yce-system'
 FROM (VALUES
     ('active-cluster', repeat('a1', 32), $3::timestamptz),
     ('expired-cluster', repeat('b2', 32), $4::timestamptz)

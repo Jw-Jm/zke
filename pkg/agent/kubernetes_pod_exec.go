@@ -8,8 +8,6 @@ import (
 	"net/url"
 	"sync/atomic"
 
-	agentv1 "github.com/togettoyou/zke/api/agent/v1"
-	"github.com/togettoyou/zke/pkg/shared/agentprotocol"
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/client-go/kubernetes"
@@ -18,6 +16,8 @@ import (
 	"k8s.io/client-go/tools/remotecommand"
 	clientexec "k8s.io/client-go/util/exec"
 	"k8s.io/streaming/pkg/httpstream"
+	agentv1 "yce/api/agent/v1"
+	"yce/pkg/shared/agentprotocol"
 )
 
 const podExecShellSelector = "if command -v bash >/dev/null 2>&1; then exec bash; else exec /bin/sh; fi"
@@ -106,7 +106,7 @@ func newKubernetesPodExecHandlerWithFactory(
 				agentv1.ResultCode_RESULT_CODE_FORBIDDEN,
 				http.StatusForbidden,
 				"TerminalCommandForbidden",
-				"non-interactive commands are restricted to credential-proxy ZKE Cluster Terminal Pods",
+				"non-interactive commands are restricted to credential-proxy YCE Cluster Terminal Pods",
 			), nil, nil
 		}
 

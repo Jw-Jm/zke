@@ -7,8 +7,8 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
-	httpmiddleware "github.com/togettoyou/zke/pkg/server/httpapi/middleware"
-	"github.com/togettoyou/zke/pkg/server/metricsquery"
+	httpmiddleware "yce/pkg/server/httpapi/middleware"
+	"yce/pkg/server/metricsquery"
 )
 
 // Explore: the route that accepts an expression instead of a query name.

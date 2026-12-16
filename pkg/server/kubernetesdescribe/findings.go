@@ -4,7 +4,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/togettoyou/zke/pkg/server/kubernetesresource"
+	"yce/pkg/server/kubernetesresource"
 )
 
 // The findings this package derives for a Pod.

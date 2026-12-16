@@ -1,7 +1,7 @@
 package agent
 
 // renderPlatformScrapeJobs discovers standard Kubernetes component exporters
-// that already exist in a cluster. ZKE does not install or mutate these
+// that already exist in a cluster. YCE does not install or mutate these
 // workloads: it only reads endpoints that are reachable with the collector's
 // ServiceAccount. Jobs that are absent simply have no targets, while the
 // collector self-metrics make an unreachable discovered target visible.
@@ -9,6 +9,7 @@ func renderPlatformScrapeJobs() string {
 	return `  - job_name: coredns
     scheme: http
     metrics_path: /metrics
+    scrape_align_interval: 250ms
     kubernetes_sd_configs:
       - role: pod
     relabel_configs:
@@ -22,11 +23,12 @@ func renderPlatformScrapeJobs() string {
         target_label: namespace
       - source_labels: [__meta_kubernetes_pod_name]
         target_label: pod
-      - regex: ^zke_.*$
+      - regex: ^yce_.*$
         action: labeldrop
   - job_name: kube-apiserver
     scheme: https
     metrics_path: /metrics
+    scrape_align_interval: 250ms
     tls_config:
       insecure_skip_verify: true
     authorization:
@@ -43,11 +45,12 @@ func renderPlatformScrapeJobs() string {
         replacement: $1:6443
       - source_labels: [__meta_kubernetes_pod_node_name]
         target_label: node
-      - regex: ^zke_.*$
+      - regex: ^yce_.*$
         action: labeldrop
   - job_name: kube-controller-manager
     scheme: https
     metrics_path: /metrics
+    scrape_align_interval: 250ms
     tls_config:
       insecure_skip_verify: true
     authorization:
@@ -64,11 +67,12 @@ func renderPlatformScrapeJobs() string {
         replacement: $1:10257
       - source_labels: [__meta_kubernetes_pod_node_name]
         target_label: node
-      - regex: ^zke_.*$
+      - regex: ^yce_.*$
         action: labeldrop
   - job_name: kube-scheduler
     scheme: https
     metrics_path: /metrics
+    scrape_align_interval: 250ms
     tls_config:
       insecure_skip_verify: true
     authorization:
@@ -85,11 +89,12 @@ func renderPlatformScrapeJobs() string {
         replacement: $1:10259
       - source_labels: [__meta_kubernetes_pod_node_name]
         target_label: node
-      - regex: ^zke_.*$
+      - regex: ^yce_.*$
         action: labeldrop
   - job_name: kube-proxy
     scheme: http
     metrics_path: /metrics
+    scrape_align_interval: 250ms
     kubernetes_sd_configs:
       - role: pod
     relabel_configs:
@@ -101,11 +106,12 @@ func renderPlatformScrapeJobs() string {
         replacement: $1:10249
       - source_labels: [__meta_kubernetes_pod_node_name]
         target_label: node
-      - regex: ^zke_.*$
+      - regex: ^yce_.*$
         action: labeldrop
   - job_name: dcgm-exporter
     scheme: http
     metrics_path: /metrics
+    scrape_align_interval: 250ms
     kubernetes_sd_configs:
       - role: pod
     relabel_configs:
@@ -117,11 +123,15 @@ func renderPlatformScrapeJobs() string {
         replacement: $1:9400
       - source_labels: [__meta_kubernetes_pod_node_name]
         target_label: node
+      # The exporter's own Namespace and Pod identify the scrape target, not
+      # the workload using the device. DCGM reports the using workload in its
+      # own namespace/pod labels; promoting the target's values over them would
+      # rename those to exported_* and file every GPU under the exporter.
       - source_labels: [__meta_kubernetes_namespace]
-        target_label: namespace
+        target_label: exporter_namespace
       - source_labels: [__meta_kubernetes_pod_name]
-        target_label: pod
-      - regex: ^zke_.*$
+        target_label: exporter_pod
+      - regex: ^yce_.*$
         action: labeldrop
 `
 }

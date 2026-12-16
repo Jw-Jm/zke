@@ -8,13 +8,18 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/togettoyou/zke/pkg/server/auditaction"
+	"yce/pkg/server/auditaction"
 )
 
 const globalAdministratorSetupLockID int64 = 0x5a4b4541555448
 
 func (store *AuthStore) HasGlobalAdministrator(ctx context.Context) (bool, error) {
 	var exists bool
+	// Deliberately no expiry or account-state filter. An expired administrator
+	// binding must not reopen the unauthenticated setup endpoint: that would let
+	// anyone claim the install by waiting for a temporary grant to lapse. The
+	// permanent-administrator invariant is what keeps this state from being the
+	// normal end of an install.
 	if err := store.pool.QueryRow(
 		ctx,
 		`SELECT EXISTS (
@@ -46,6 +51,9 @@ func (store *AuthStore) CreateFirstGlobalAdministrator(ctx context.Context, inpu
 		return User{}, errors.New("lock global administrator setup")
 	}
 
+	// Same rule as HasGlobalAdministrator: any binding ever created keeps the
+	// anonymous setup closed, including one that has since expired. Reopening it
+	// would be a way to take over an install with no login left.
 	var administratorExists bool
 	if err := transaction.QueryRow(ctx, `SELECT EXISTS (
     SELECT 1

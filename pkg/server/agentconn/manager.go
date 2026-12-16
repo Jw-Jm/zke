@@ -15,17 +15,17 @@ import (
 	"time"
 
 	"github.com/quic-go/quic-go"
-	agentv1 "github.com/togettoyou/zke/api/agent/v1"
-	"github.com/togettoyou/zke/pkg/server/enrollment"
-	"github.com/togettoyou/zke/pkg/server/store"
-	"github.com/togettoyou/zke/pkg/shared/agentprotocol"
-	"github.com/togettoyou/zke/pkg/shared/identifier"
-	"github.com/togettoyou/zke/pkg/shared/requestctx"
-	"github.com/togettoyou/zke/pkg/shared/validation"
+	agentv1 "yce/api/agent/v1"
+	"yce/pkg/server/enrollment"
+	"yce/pkg/server/store"
+	"yce/pkg/shared/agentprotocol"
+	"yce/pkg/shared/identifier"
+	"yce/pkg/shared/requestctx"
+	"yce/pkg/shared/validation"
 )
 
 // ConnectionStore is the persistence surface the Agent connection manager
-// needs. Declaring it here keeps the manager testable without PostgreSQL and
+// needs. Declaring it here keeps the manager testable without a database and
 // documents exactly which writes an Agent connection can perform.
 type ConnectionStore interface {
 	Activate(ctx context.Context, params store.ActivateAgentConnectionParams) error
@@ -266,7 +266,7 @@ const (
 	defaultMaxMetricsIngestStreams = 512
 
 	// Bounds for re-establishing the revocation watch after the listening
-	// PostgreSQL connection drops. The ceiling is kept well under the
+	// database connection drops. The ceiling is kept well under the
 	// heartbeat persistence interval so that the immediate path is restored
 	// long before the fallback matters.
 	revocationRetryInitialInterval = time.Second
@@ -2121,7 +2121,7 @@ func (manager *Manager) closeAll() {
 // moments later, so a Server that cannot establish the watch at startup fails
 // to start.
 //
-// A later failure is different. The watch rides on one PostgreSQL connection,
+// A later failure is different. The watch rides on one database connection,
 // and losing it is an ordinary event — a database restart, a failover, a
 // dropped TCP session. Ending the listener there would take the whole Server
 // down with it, which is a far worse outcome than a delayed disconnect: while
@@ -2440,7 +2440,7 @@ func identityFromCertificate(certificate *x509.Certificate) (certificateIdentity
 		return certificateIdentity{}, errors.New("Agent certificate identity is invalid")
 	}
 	identityURI := certificate.URIs[0]
-	if identityURI.Scheme != "zke" ||
+	if identityURI.Scheme != "yce" ||
 		identityURI.Host != "agent" ||
 		identityURI.User != nil ||
 		identityURI.Opaque != "" ||
@@ -2464,7 +2464,7 @@ func identityFromCertificate(certificate *x509.Certificate) (certificateIdentity
 		}
 	}
 	expected := (&url.URL{
-		Scheme: "zke",
+		Scheme: "yce",
 		Host:   "agent",
 		Path: strings.Join([]string{
 			"/tenants", parts[1],

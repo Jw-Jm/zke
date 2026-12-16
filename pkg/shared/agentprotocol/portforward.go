@@ -9,9 +9,9 @@ import (
 	"time"
 
 	"github.com/quic-go/quic-go"
-	agentv1 "github.com/togettoyou/zke/api/agent/v1"
-	"github.com/togettoyou/zke/pkg/shared/requestctx"
 	k8svalidation "k8s.io/apimachinery/pkg/util/validation"
+	agentv1 "yce/api/agent/v1"
+	"yce/pkg/shared/requestctx"
 )
 
 const (

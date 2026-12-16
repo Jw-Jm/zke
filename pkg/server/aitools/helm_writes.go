@@ -10,13 +10,13 @@ import (
 	"strings"
 	"time"
 
-	"github.com/togettoyou/zke/pkg/server/agentconn"
-	"github.com/togettoyou/zke/pkg/server/airuntime"
-	"github.com/togettoyou/zke/pkg/server/aisession"
-	"github.com/togettoyou/zke/pkg/server/helm"
-	"github.com/togettoyou/zke/pkg/server/rbac"
-	"github.com/togettoyou/zke/pkg/server/store"
-	"github.com/togettoyou/zke/pkg/shared/helmrelease"
+	"yce/pkg/server/agentconn"
+	"yce/pkg/server/airuntime"
+	"yce/pkg/server/aisession"
+	"yce/pkg/server/helm"
+	"yce/pkg/server/rbac"
+	"yce/pkg/server/store"
+	"yce/pkg/shared/helmrelease"
 )
 
 // Changing a Helm release from AIOps.
@@ -86,11 +86,11 @@ const (
 	defaultHelmWaitSeconds uint32 = 300
 	maxHelmWaitSeconds     uint32 = 600
 	// The description recorded on the revision itself, so `helm history` run
-	// outside ZKE shows where the change came from. The Console's own routes
+	// outside YCE shows where the change came from. The Console's own routes
 	// put the operator's username here; this path has their user id and not
 	// their name, and a UUID in `helm history` names nobody — the audit row and
 	// the session trail are where the operator is identified.
-	helmChangeDescription = "ZKE AIOps"
+	helmChangeDescription = "YCE AIOps"
 )
 
 // HelmReleaseWriter is the existing release lifecycle, unchanged.
@@ -542,7 +542,7 @@ func (catalogue *Catalogue) helmChangeResult(
 		"affected_objects": rendered,
 		"affected_partial": partial || report.ManifestTruncated,
 		"omitted": "渲染后的 Manifest 正文与 NOTES.txt 属于 Secret 内容，不会进入 AIOps 上下文；" +
-			"需要逐字审阅时请在 ZKE 的 Helm 应用中打开。",
+			"需要逐字审阅时请在 YCE 的 Helm 应用中打开。",
 	}
 	if previewID != "" {
 		digest["preview_id"] = previewID
@@ -634,7 +634,7 @@ func helmChangeFailure(
 	case errors.Is(err, helm.ErrChartTooLarge):
 		result.Text = "Chart 归档超过可传输大小，未执行。"
 	case errors.Is(err, helm.ErrChartOCIUnsupported):
-		result.Text = "该 Chart 只发布在 OCI registry 上，ZKE 不从这里读取，未执行。"
+		result.Text = "该 Chart 只发布在 OCI registry 上，YCE 不从这里读取，未执行。"
 	case errors.Is(err, helm.ErrRepositoryUnreachable):
 		result.Text = "Chart 仓库暂时读不到，未执行。这不是集群问题，稍后可以重试。"
 	case errors.Is(err, agentconn.ErrHelmCapabilityMissing), errors.Is(err, helm.ErrUnsupported):

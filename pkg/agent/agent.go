@@ -14,14 +14,14 @@ import (
 	"os"
 	"time"
 
-	"github.com/togettoyou/zke/pkg/agent/resourcecache"
-	"github.com/togettoyou/zke/pkg/shared/buildinfo"
-	"github.com/togettoyou/zke/pkg/shared/identifier"
 	"k8s.io/client-go/discovery"
 	"k8s.io/client-go/dynamic"
 	"k8s.io/client-go/kubernetes"
 	"k8s.io/client-go/rest"
 	"k8s.io/client-go/util/flowcontrol"
+	"yce/pkg/agent/resourcecache"
+	"yce/pkg/shared/buildinfo"
+	"yce/pkg/shared/identifier"
 )
 
 func Run(ctx context.Context, cfg Config, logger *slog.Logger) error {
@@ -32,7 +32,7 @@ func Run(ctx context.Context, cfg Config, logger *slog.Logger) error {
 	if err != nil {
 		return err
 	}
-	kubernetesConfig.UserAgent = "zke-agent/" + buildinfo.Version()
+	kubernetesConfig.UserAgent = "yce-agent/" + buildinfo.Version()
 	if kubernetesConfig.Timeout == 0 ||
 		kubernetesConfig.Timeout > cfg.Connection.MaxResourceRequestTimeout {
 		kubernetesConfig.Timeout = cfg.Connection.MaxResourceRequestTimeout
@@ -246,6 +246,23 @@ func startMetricsIngest(
 			slog.String("error", err.Error()),
 		)
 	}
+	certificate, _, err := ensureMetricsIngestCertificate(
+		ctx,
+		kubernetesClient,
+		cfg.IdentityNamespace,
+		cfg.MetricsIngest.AdvertisedURL,
+	)
+	if err != nil {
+		// Collection is optional and its failure must not stop the Agent from
+		// serving the Cluster. Without a certificate the endpoint cannot offer
+		// HTTPS, so it stays off and the operator sees why.
+		logger.Error(
+			"Agent metrics ingest TLS certificate is unavailable",
+			slog.String("error", err.Error()),
+		)
+		return nil, tokens
+	}
+	tlsProvider := newMetricsIngestTLS(certificate)
 	forwarder := newMetricsIngestForwarder(cfg.MetricsIngest, tokens, logger)
 	go runMetricsIngestTokenRefresh(
 		ctx,
@@ -258,6 +275,7 @@ func startMetricsIngest(
 			ctx,
 			cfg.MetricsIngest,
 			forwarder,
+			metricsIngestTLSConfig(tlsProvider),
 			logger,
 		); err != nil && ctx.Err() == nil {
 			logger.Error(

@@ -1,4 +1,4 @@
-// Package permissionname defines the permission names exchanged between ZKE
+// Package permissionname defines the permission names exchanged between YCE
 // components. It deliberately contains only string constants so both Server
 // authorization and Agent-side permission projection can depend on one small,
 // cycle-free vocabulary.

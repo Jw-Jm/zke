@@ -21,7 +21,7 @@ package auditaction
 import (
 	"slices"
 
-	"github.com/togettoyou/zke/pkg/shared/permissionname"
+	"yce/pkg/shared/permissionname"
 )
 
 // Actions written by the Server. Every writer names one of these constants:
@@ -48,6 +48,14 @@ const (
 
 	RoleBindingCreate = "role_binding.create"
 	RoleBindingDelete = "role_binding.delete"
+
+	// A privileged grant needs a second administrator when one exists. The
+	// request, the approval and the rejection are separate actions because the
+	// question afterwards is who held the authority while it was pending, and a
+	// single "approval" record could not answer which of the three happened.
+	RoleBindingApprovalRequest = "role_binding_approval.request"
+	RoleBindingApprovalApprove = "role_binding_approval.approve"
+	RoleBindingApprovalReject  = "role_binding_approval.reject"
 
 	// Changing a role changes what everyone already bound to it can do, without
 	// touching a single binding. That makes these three the widest-reaching
@@ -118,6 +126,15 @@ const (
 	// allowed to". The tool name is in the detail.
 	AIToolInvoke     = "ai_tool.invoke"
 	AIApprovalDecide = "ai_approval.decide"
+
+	// Reading the trail out of the Server and checking the archive are
+	// themselves trail events. An export moves a copy of the record beyond the
+	// Server's retention, so who exported what window is the first question an
+	// auditor asks; a failed archive verification is a security event, not a
+	// maintenance detail.
+	AuditExport         = "audit.export"
+	AuditArchiveVerify  = "audit.archive.verify"
+	AuditRetentionPurge = "audit.retention.purge"
 
 	ClusterEnroll                        = "cluster.enroll"
 	ClusterUpdate                        = "cluster.update"
@@ -283,6 +300,7 @@ const (
 	GroupCluster     = "cluster"
 	GroupKubernetes  = "kubernetes_resource"
 	GroupAI          = "aiops"
+	GroupAudit       = "audit"
 	// GroupDenied holds the permission names above. They are grouped apart
 	// rather than filed under the resource they name because they answer a
 	// different question: not "what happened to this tenant" but "who was turned
@@ -304,6 +322,7 @@ const (
 	TargetSession              = "session"
 	TargetRole                 = "role"
 	TargetRoleBinding          = "role_binding"
+	TargetRoleBindingApproval  = "role_binding_approval"
 	TargetTenant               = "tenant"
 	TargetProject              = "project"
 	TargetCluster              = "cluster"
@@ -318,6 +337,7 @@ const (
 	TargetMetricsSavedQuery    = "metrics_saved_query"
 	TargetCustomApplication    = "custom_application"
 	TargetAISession            = "ai_session"
+	TargetAuditArchive         = "audit_archive"
 )
 
 var targetTypes = []string{
@@ -325,6 +345,7 @@ var targetTypes = []string{
 	TargetSession,
 	TargetRole,
 	TargetRoleBinding,
+	TargetRoleBindingApproval,
 	TargetTenant,
 	TargetProject,
 	TargetCluster,
@@ -339,6 +360,7 @@ var targetTypes = []string{
 	TargetMetricsSavedQuery,
 	TargetCustomApplication,
 	TargetAISession,
+	TargetAuditArchive,
 }
 
 // TargetTypes reports the target type vocabulary in presentation order.
@@ -378,6 +400,9 @@ var actions = []Action{
 
 	{RoleBindingCreate, GroupRoleBinding},
 	{RoleBindingDelete, GroupRoleBinding},
+	{RoleBindingApprovalRequest, GroupRoleBinding},
+	{RoleBindingApprovalApprove, GroupRoleBinding},
+	{RoleBindingApprovalReject, GroupRoleBinding},
 
 	{RoleCreate, GroupRole},
 	{RoleUpdate, GroupRole},
@@ -415,6 +440,10 @@ var actions = []Action{
 
 	{AIToolInvoke, GroupAI},
 	{AIApprovalDecide, GroupAI},
+
+	{AuditExport, GroupAudit},
+	{AuditArchiveVerify, GroupAudit},
+	{AuditRetentionPurge, GroupAudit},
 
 	{ClusterEnroll, GroupCluster},
 	{ClusterUpdate, GroupCluster},

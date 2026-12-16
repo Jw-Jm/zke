@@ -24,7 +24,7 @@ export function CustomApplicationFrame({ manifest }: AppComponentProps) {
           aria-label={`正在加载 ${application.name}`}
           aria-valuetext="加载中"
         >
-          <span className="zke-iframe-loading-bar bg-primary absolute inset-y-0 left-0 w-1/3" />
+          <span className="yce-iframe-loading-bar bg-primary absolute inset-y-0 left-0 w-1/3" />
         </div>
       ) : null}
 
@@ -34,7 +34,7 @@ export function CustomApplicationFrame({ manifest }: AppComponentProps) {
             <span className="flex items-start gap-2">
               <ShieldAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
               <span>
-                为避免同源页面访问 Console 会话，ZKE 不在工作区内嵌同源地址。请使用“新标签页打开”。
+                为避免同源页面访问 Console 会话，YCE 不在工作区内嵌同源地址。请使用“新标签页打开”。
               </span>
             </span>
           </Alert>

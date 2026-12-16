@@ -188,7 +188,7 @@ func parseIndex(body []byte) (*repo.IndexFile, error) {
 		// Helm 2's index format. It is rejected rather than half-read: its
 		// entries carry a different shape, and guessing would produce a
 		// catalogue whose versions do not resolve.
-		return nil, unreachable("repository publishes a Helm 2 index, which ZKE does not read")
+		return nil, unreachable("repository publishes a Helm 2 index, which YCE does not read")
 	}
 	for name, versions := range index.Entries {
 		usable := versions[:0]

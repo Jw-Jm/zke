@@ -25,7 +25,7 @@ func TestGenerateAndValidateManagedMaterial(t *testing.T) {
 	if err := generateAll(paths, config, now); err != nil {
 		t.Fatal(err)
 	}
-	loaded, err := loadAndValidate(paths, now)
+	loaded, err := loadAndValidate(paths, now, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -73,7 +73,7 @@ func TestRenewListenerKeepsPrivateKey(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	loaded, err := loadAndValidate(paths, now)
+	loaded, err := loadAndValidate(paths, now, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -103,7 +103,7 @@ func TestRenewListenerAddsConfiguredSAN(t *testing.T) {
 	if err := generateAll(paths, config, now); err != nil {
 		t.Fatal(err)
 	}
-	loaded, err := loadAndValidate(paths, now)
+	loaded, err := loadAndValidate(paths, now, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -114,7 +114,7 @@ func TestRenewListenerAddsConfiguredSAN(t *testing.T) {
 	if err := renewListener(paths, config, loaded, now.Add(time.Hour)); err != nil {
 		t.Fatal(err)
 	}
-	renewed, err := loadAndValidate(paths, now.Add(time.Hour))
+	renewed, err := loadAndValidate(paths, now.Add(time.Hour), nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -128,7 +128,7 @@ func TestRenewListenerAddsConfiguredSAN(t *testing.T) {
 	if err := renewListener(paths, config, renewed, now.Add(2*time.Hour)); err != nil {
 		t.Fatal(err)
 	}
-	cleaned, err := loadAndValidate(paths, now.Add(2*time.Hour))
+	cleaned, err := loadAndValidate(paths, now.Add(2*time.Hour), nil)
 	if err != nil {
 		t.Fatal(err)
 	}

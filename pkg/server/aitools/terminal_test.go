@@ -10,10 +10,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/togettoyou/zke/pkg/server/airuntime"
-	"github.com/togettoyou/zke/pkg/server/clusterterminal"
-	"github.com/togettoyou/zke/pkg/server/rbac"
-	"github.com/togettoyou/zke/pkg/shared/agentprotocol"
+	"yce/pkg/server/airuntime"
+	"yce/pkg/server/clusterterminal"
+	"yce/pkg/server/rbac"
+	"yce/pkg/shared/agentprotocol"
 )
 
 type terminalPermissionResolverFake struct {
@@ -169,7 +169,7 @@ func (fake *terminalCommanderFake) FinishCommandSession(
 func testCommandSession(input clusterterminal.CommandSessionInput) clusterterminal.CommandSession {
 	return clusterterminal.CommandSession{
 		TerminalSessionID: input.IdempotencyKey,
-		ClusterID:         input.ClusterID, Namespace: "zke-system", PodName: "terminal",
+		ClusterID:         input.ClusterID, Namespace: "yce-system", PodName: "terminal",
 		PodUID: "pod-uid", Container: "terminal", UserID: input.UserID,
 	}
 }

@@ -1,10 +1,10 @@
 syntax = "proto3";
 
-package zke.agent.v1;
+package yce.agent.v1;
 
 import "api/agent/v1/stream.proto";
 
-option go_package = "github.com/togettoyou/zke/api/agent/v1;agentv1";
+option go_package = "yce/api/agent/v1;agentv1";
 
 // Metrics Ingest is the first Agent-initiated business Stream: the Agent is
 // the sender, forwarding payloads its in-cluster collector produced. Every

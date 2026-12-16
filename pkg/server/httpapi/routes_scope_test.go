@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/togettoyou/zke/pkg/server/rbac"
+	"yce/pkg/server/rbac"
 )
 
 // The routes are the only place that decides at which scope a permission is

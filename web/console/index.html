@@ -9,7 +9,7 @@
     <script>
       // Apply the persisted theme before first paint to avoid a flash.
       try {
-        const stored = localStorage.getItem("zke.theme");
+        const stored = localStorage.getItem("yce.theme");
         const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
         const theme =
           stored === "light" || stored === "dark" ? stored : prefersDark ? "dark" : "light";

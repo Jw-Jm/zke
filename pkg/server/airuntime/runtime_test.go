@@ -10,11 +10,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/togettoyou/zke/pkg/server/aimodel"
-	"github.com/togettoyou/zke/pkg/server/aisession"
-	"github.com/togettoyou/zke/pkg/server/audit"
-	"github.com/togettoyou/zke/pkg/server/rbac"
-	"github.com/togettoyou/zke/pkg/shared/validation"
+	"yce/pkg/server/aimodel"
+	"yce/pkg/server/aisession"
+	"yce/pkg/server/audit"
+	"yce/pkg/server/rbac"
+	"yce/pkg/shared/validation"
 )
 
 const (

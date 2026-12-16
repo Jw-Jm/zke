@@ -37,7 +37,7 @@ type AgentEndpointProfile struct {
 	UpdatedAt                    time.Time
 }
 
-// WorkloadSettings is the part of one workload ZKE installs into a Cluster that
+// WorkloadSettings is the part of one workload YCE installs into a Cluster that
 // an operator owns: which image runs, and how much of that Cluster it may take.
 //
 // The JSON names are the wire names. The shape crosses every layer unchanged —
@@ -118,12 +118,13 @@ type ReplaceWorkloadImageParams struct {
 }
 
 type ReconcileDefaultEndpointParams struct {
-	ReservedID       string
-	ReservedName     string
-	PresetProfileIDs []string
-	RegistrationURL  string
-	QUICAddress      string
-	Now              time.Time
+	ReservedID                   string
+	ReservedName                 string
+	PresetProfileIDs             []string
+	RegistrationURL              string
+	QUICAddress                  string
+	RegistrationCACertificatePEM string
+	Now                          time.Time
 }
 
 func NewPlatformSettingsStore(pool *pgxpool.Pool) *PlatformSettingsStore {

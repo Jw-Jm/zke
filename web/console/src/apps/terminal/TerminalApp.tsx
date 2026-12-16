@@ -259,7 +259,7 @@ function ClusterTerminalPanel({
           }
           if (message.type === "exit")
             terminal.writeln(
-              `\r\n\u001b[90m[ZKE] ${message.message || message.reason || "会话已结束"}\u001b[0m`,
+              `\r\n\u001b[90m[YCE] ${message.message || message.reason || "会话已结束"}\u001b[0m`,
             );
         };
         socket.onclose = () => {
@@ -325,7 +325,7 @@ function ClusterTerminalPanel({
         open={confirming}
         onOpenChange={setConfirming}
         title="打开集群终端"
-        description={`ZKE 将在 ${agentNamespace} 创建短生命周期终端 Pod，并按当前角色向业务命名空间投射 Kubernetes RBAC。`}
+        description={`YCE 将在 ${agentNamespace} 创建短生命周期终端 Pod，并按当前角色向业务命名空间投射 Kubernetes RBAC。`}
         scopeLines={[
           { label: "集群", name: clusterName, id: clusterId },
           { label: "Agent 命名空间", name: agentNamespace },

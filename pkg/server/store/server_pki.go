@@ -31,7 +31,7 @@ func AcquireServerPKILock(
 ) (*ServerPKILock, error) {
 	connection, err := pool.Acquire(ctx)
 	if err != nil {
-		return nil, fmt.Errorf("acquire PostgreSQL connection for Server PKI: %w", err)
+		return nil, fmt.Errorf("acquire database connection for Server PKI: %w", err)
 	}
 	if _, err := connection.Exec(
 		ctx,

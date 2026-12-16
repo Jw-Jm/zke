@@ -11,13 +11,13 @@ import (
 	"strings"
 	"time"
 
-	"github.com/togettoyou/zke/pkg/server/airuntime"
-	"github.com/togettoyou/zke/pkg/server/aisession"
-	"github.com/togettoyou/zke/pkg/server/kubernetesmanifest"
-	"github.com/togettoyou/zke/pkg/server/kubernetesresource"
-	"github.com/togettoyou/zke/pkg/server/kubernetesyaml"
-	"github.com/togettoyou/zke/pkg/server/rbac"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
+	"yce/pkg/server/airuntime"
+	"yce/pkg/server/aisession"
+	"yce/pkg/server/kubernetesmanifest"
+	"yce/pkg/server/kubernetesresource"
+	"yce/pkg/server/kubernetesyaml"
+	"yce/pkg/server/rbac"
 )
 
 type manifestArguments struct {
@@ -164,7 +164,7 @@ func rejectSecretManifest(manifest []byte, maxDocuments int) error {
 		value := &unstructured.Unstructured{Object: object}
 		if value.GetAPIVersion() == "v1" && value.GetKind() == "Secret" {
 			return fmt.Errorf(
-				"%w: AIOps 不接受 Secret 清单；请使用 ZKE Secret 专用入口",
+				"%w: AIOps 不接受 Secret 清单；请使用 YCE Secret 专用入口",
 				airuntime.ErrInvalidInput,
 			)
 		}

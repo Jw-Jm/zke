@@ -8,11 +8,11 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
-	"github.com/togettoyou/zke/pkg/server/agentconn"
-	"github.com/togettoyou/zke/pkg/server/audit"
-	"github.com/togettoyou/zke/pkg/server/auditaction"
-	httpmiddleware "github.com/togettoyou/zke/pkg/server/httpapi/middleware"
-	"github.com/togettoyou/zke/pkg/server/metricscollector"
+	"yce/pkg/server/agentconn"
+	"yce/pkg/server/audit"
+	"yce/pkg/server/auditaction"
+	httpmiddleware "yce/pkg/server/httpapi/middleware"
+	"yce/pkg/server/metricscollector"
 )
 
 type metricsCollectorService interface {
@@ -100,7 +100,7 @@ type metricsComponentStateResponse struct {
 	DesiredReplicas int32  `json:"desired_replicas"`
 	ReadyReplicas   int32  `json:"ready_replicas"`
 	// Set when the Cluster refused this component rather than when nobody asked
-	// for it. The message is written by ZKE and never quotes the Cluster's own
+	// for it. The message is written by YCE and never quotes the Cluster's own
 	// error, which can name objects outside this operation.
 	UnavailableReason  string `json:"unavailable_reason"`
 	UnavailableMessage string `json:"unavailable_message"`

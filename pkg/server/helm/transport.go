@@ -13,7 +13,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/togettoyou/zke/pkg/server/store"
+	"yce/pkg/server/store"
 )
 
 // How this Server talks to a chart repository.
@@ -36,7 +36,7 @@ var errUpstreamTooLarge = errors.New("upstream response exceeds the allowed size
 // unreachableError is a repository failure whose account is worth returning to
 // the administrator who configured it. The URL is theirs, the status code is
 // the repository's answer, and "could not be read" on its own would send them
-// looking at ZKE rather than at the repository.
+// looking at YCE rather than at the repository.
 //
 // It implements the HTTP layer's detailed-error interface, so the detail
 // replaces the mapping's fixed message. Nothing built here ever carries a
@@ -105,10 +105,9 @@ func (service *Service) fetch(
 	request upstreamRequest,
 ) (upstreamResponse, error) {
 	parsed, err := url.Parse(request.Target)
-	if err != nil || parsed.Host == "" ||
-		(parsed.Scheme != "http" && parsed.Scheme != "https") {
+	if err != nil || parsed.Host == "" || parsed.Scheme != "https" {
 		return upstreamResponse{}, unreachable(
-			"%s is not an http or https URL",
+			"%s is not an https URL",
 			request.Target,
 		)
 	}
@@ -194,22 +193,15 @@ func (service *Service) clientFor(repository store.HelmRepository) (*http.Client
 		ForceAttemptHTTP2:     true,
 		MaxIdleConnsPerHost:   2,
 	}
-	if repository.CACertificatePEM != "" || repository.InsecureSkipTLSVerify {
-		tlsConfig := &tls.Config{
+	if repository.CACertificatePEM != "" {
+		pool := x509.NewCertPool()
+		if !pool.AppendCertsFromPEM([]byte(repository.CACertificatePEM)) {
+			return nil, unreachable("repository CA certificate is not valid PEM")
+		}
+		transport.TLSClientConfig = &tls.Config{
 			MinVersion: tls.VersionTLS12,
-			//nolint:gosec // Skipping verification is an explicit, stored
-			// choice by a global administrator, reported by every read of the
-			// catalogue rather than assumed.
-			InsecureSkipVerify: repository.InsecureSkipTLSVerify,
+			RootCAs:    pool,
 		}
-		if repository.CACertificatePEM != "" {
-			pool := x509.NewCertPool()
-			if !pool.AppendCertsFromPEM([]byte(repository.CACertificatePEM)) {
-				return nil, unreachable("repository CA certificate is not valid PEM")
-			}
-			tlsConfig.RootCAs = pool
-		}
-		transport.TLSClientConfig = tlsConfig
 	}
 	return &http.Client{
 		Transport: transport,

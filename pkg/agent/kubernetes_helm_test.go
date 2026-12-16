@@ -8,12 +8,12 @@ import (
 	"strings"
 	"testing"
 
-	agentv1 "github.com/togettoyou/zke/api/agent/v1"
-	"github.com/togettoyou/zke/pkg/shared/helmrelease"
 	"helm.sh/helm/v3/pkg/storage/driver"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	"k8s.io/apimachinery/pkg/api/meta"
 	"k8s.io/apimachinery/pkg/runtime/schema"
+	agentv1 "yce/api/agent/v1"
+	"yce/pkg/shared/helmrelease"
 )
 
 // fixedRESTMapper answers scope questions from a table, so the guard's rules can
@@ -289,7 +289,7 @@ func TestHelmTimeoutHonoursTheStreamCeiling(t *testing.T) {
 func TestHelmDescriptionIsLabelled(t *testing.T) {
 	t.Parallel()
 
-	if got := helmDescription(&agentv1.HelmRequest{Description: "alice: deploy"}); got != "ZKE: alice: deploy" {
+	if got := helmDescription(&agentv1.HelmRequest{Description: "alice: deploy"}); got != "YCE: alice: deploy" {
 		t.Fatalf("helmDescription() = %q", got)
 	}
 	if got := helmDescription(&agentv1.HelmRequest{}); got != "" {

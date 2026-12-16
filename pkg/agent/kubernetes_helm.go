@@ -12,9 +12,6 @@ import (
 	"sync"
 	"time"
 
-	agentv1 "github.com/togettoyou/zke/api/agent/v1"
-	"github.com/togettoyou/zke/pkg/shared/agentprotocol"
-	"github.com/togettoyou/zke/pkg/shared/helmrelease"
 	"helm.sh/helm/v3/pkg/action"
 	"helm.sh/helm/v3/pkg/chart"
 	"helm.sh/helm/v3/pkg/chart/loader"
@@ -32,6 +29,9 @@ import (
 	"k8s.io/client-go/tools/clientcmd"
 	clientcmdapi "k8s.io/client-go/tools/clientcmd/api"
 	"sigs.k8s.io/yaml"
+	agentv1 "yce/api/agent/v1"
+	"yce/pkg/shared/agentprotocol"
+	"yce/pkg/shared/helmrelease"
 )
 
 // Helm runs here, in the Agent, and nowhere else.
@@ -64,11 +64,11 @@ import (
 const (
 	// Helm's own storage driver name for release Secrets. It is named
 	// explicitly so a Helm default that changed later could not silently move
-	// ZKE's releases into a storage the `helm` client would not find.
+	// YCE's releases into a storage the `helm` client would not find.
 	helmStorageDriver = "secret"
 	// What Helm calls a release it installed. Recorded on the revision so
 	// `helm history` shows where the change came from.
-	helmDescriptionPrefix = "ZKE: "
+	helmDescriptionPrefix = "YCE: "
 )
 
 // helmHandlerConfig is what the Agent knows before any request arrives.
@@ -540,7 +540,7 @@ func loadHelmChart(archive []byte) (*chart.Chart, *agentv1.HelmResponse) {
 	}
 	// A chart whose dependencies were never resolved renders without them and
 	// installs an application missing half its parts. Helm's own client refuses
-	// this; so does ZKE, rather than producing a release nobody asked for.
+	// this; so does YCE, rather than producing a release nobody asked for.
 	if err := action.CheckDependencies(loaded, loaded.Metadata.Dependencies); err != nil {
 		return nil, helmFailure(
 			agentv1.ResultCode_RESULT_CODE_INVALID_ARGUMENT,

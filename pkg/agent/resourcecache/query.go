@@ -12,9 +12,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/togettoyou/zke/pkg/shared/resourcesummary"
 	"k8s.io/apimachinery/pkg/labels"
 	"k8s.io/apimachinery/pkg/runtime/schema"
+	"yce/pkg/shared/resourcesummary"
 )
 
 const (

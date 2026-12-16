@@ -10,23 +10,23 @@ import (
 	"strings"
 	"time"
 
-	agentv1 "github.com/togettoyou/zke/api/agent/v1"
-	"github.com/togettoyou/zke/pkg/shared/agentprotocol"
-	"github.com/togettoyou/zke/pkg/shared/permissionname"
-	"github.com/togettoyou/zke/pkg/shared/workloadbudget"
 	corev1 "k8s.io/api/core/v1"
 	rbacv1 "k8s.io/api/rbac/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/util/wait"
 	"k8s.io/client-go/kubernetes"
+	agentv1 "yce/api/agent/v1"
+	"yce/pkg/shared/agentprotocol"
+	"yce/pkg/shared/permissionname"
+	"yce/pkg/shared/workloadbudget"
 )
 
 const (
 	terminalContainerName        = "terminal"
 	terminalProxyContainer       = "credential-proxy"
-	terminalManagedLabel         = "zke.io/terminal-session"
-	terminalCredentialProxyLabel = "zke.io/terminal-credential-proxy"
+	terminalManagedLabel         = "yce.io/terminal-session"
+	terminalCredentialProxyLabel = "yce.io/terminal-credential-proxy"
 	terminalKeepaliveCommand     = `set -eu
 mkdir -p /workspace/.kube
 token="$(cat /var/run/secrets/kubernetes.io/serviceaccount/token)"
@@ -39,17 +39,17 @@ trap : TERM INT
 while :; do sleep 3600 & wait $!; done`
 	terminalProxyKeepaliveCommand = `set -eu
 mkdir -p /workspace/.kube
-kubectl config set-cluster in-cluster --server=http://127.0.0.1:8001 --insecure-skip-tls-verify=true --kubeconfig=/workspace/.kube/config >/dev/null
+kubectl config set-cluster in-cluster --server=http://127.0.0.1:8001 --kubeconfig=/workspace/.kube/config >/dev/null
 kubectl config set-credentials terminal --kubeconfig=/workspace/.kube/config >/dev/null
 kubectl config set-context terminal --cluster=in-cluster --user=terminal --namespace=default --kubeconfig=/workspace/.kube/config >/dev/null
 kubectl config use-context terminal --kubeconfig=/workspace/.kube/config >/dev/null
 trap : TERM INT
 while :; do sleep 3600 & wait $!; done`
-	terminalCredentialProxyRejectPaths = `^/api/v1/namespaces/[^/]+/pods/zke-terminal-[^/]+/(exec|attach|portforward)(/|$)`
+	terminalCredentialProxyRejectPaths = `^/api/v1/namespaces/[^/]+/pods/yce-terminal-[^/]+/(exec|attach|portforward)(/|$)`
 	terminalCredentialProxyCommand     = `exec kubectl proxy \
   --server=https://kubernetes.default.svc \
-  --certificate-authority=/var/run/secrets/zke-terminal/ca.crt \
-  --token="$(cat /var/run/secrets/zke-terminal/token)" \
+  --certificate-authority=/var/run/secrets/yce-terminal/ca.crt \
+  --token="$(cat /var/run/secrets/yce-terminal/token)" \
   --address=127.0.0.1 --port=8001 --accept-hosts='.*' \
   --reject-paths='` + terminalCredentialProxyRejectPaths + `'`
 )
@@ -139,16 +139,16 @@ func createKubernetesTerminalSession(
 	expiresAt := time.Now().UTC().Add(time.Duration(request.GetTtlSeconds()) * time.Second)
 	credentialProxy := request.GetCredentialProxy()
 	labels := map[string]string{
-		"app.kubernetes.io/name":       "zke-terminal",
-		"app.kubernetes.io/managed-by": "zke-agent",
+		"app.kubernetes.io/name":       "yce-terminal",
+		"app.kubernetes.io/managed-by": "yce-agent",
 		terminalManagedLabel:           request.GetSessionId(),
 	}
 	if credentialProxy {
 		labels[terminalCredentialProxyLabel] = "true"
 	}
 	annotations := map[string]string{
-		"zke.io/user-id":    request.GetUserId(),
-		"zke.io/expires-at": expiresAt.Format(time.RFC3339),
+		"yce.io/user-id":    request.GetUserId(),
+		"yce.io/expires-at": expiresAt.Format(time.RFC3339),
 	}
 	namespaces, err := client.CoreV1().Namespaces().List(ctx, metav1.ListOptions{})
 	if err != nil {
@@ -245,7 +245,7 @@ func createKubernetesTerminalSession(
 				ReadOnlyRootFilesystem: terminalPointer(true),
 				Capabilities:           &corev1.Capabilities{Drop: []corev1.Capability{"ALL"}}},
 			Resources:    proxyResources,
-			VolumeMounts: []corev1.VolumeMount{{Name: "credential", MountPath: "/var/run/secrets/zke-terminal", ReadOnly: true}},
+			VolumeMounts: []corev1.VolumeMount{{Name: "credential", MountPath: "/var/run/secrets/yce-terminal", ReadOnly: true}},
 			ReadinessProbe: &corev1.Probe{ProbeHandler: corev1.ProbeHandler{Exec: &corev1.ExecAction{
 				Command: []string{"/bin/sh", "-c", "wget -q -O /dev/null http://127.0.0.1:8001/version"},
 			}}, PeriodSeconds: 1, TimeoutSeconds: 1, FailureThreshold: 30},
@@ -413,13 +413,13 @@ func terminalClusterRBACMutationPolicyRules(
 ) []rbacv1.PolicyRule {
 	roleNames := make([]string, 0, len(clusterRoles))
 	for _, role := range clusterRoles {
-		if !terminalZKEManagedObject(role.Name, role.Labels) {
+		if !terminalYCEManagedObject(role.Name, role.Labels) {
 			roleNames = append(roleNames, role.Name)
 		}
 	}
 	bindingNames := make([]string, 0, len(clusterRoleBindings))
 	for _, binding := range clusterRoleBindings {
-		if !terminalZKEManagedObject(binding.Name, binding.Labels) && binding.RoleRef.Name != "zke-agent" {
+		if !terminalYCEManagedObject(binding.Name, binding.Labels) && binding.RoleRef.Name != "yce-agent" {
 			bindingNames = append(bindingNames, binding.Name)
 		}
 	}
@@ -435,8 +435,8 @@ func terminalClusterRBACMutationPolicyRules(
 	return rules
 }
 
-func terminalZKEManagedObject(name string, labels map[string]string) bool {
-	return name == "zke-agent" || labels["app.kubernetes.io/managed-by"] == "zke-server"
+func terminalYCEManagedObject(name string, labels map[string]string) bool {
+	return name == "yce-agent" || labels["app.kubernetes.io/managed-by"] == "yce-server"
 }
 
 func terminalHasPermission(permissions []string, want string) bool {
@@ -560,7 +560,7 @@ func terminalClusterPolicyRules(permissions []string) []rbacv1.PolicyRule {
 			rbacv1.PolicyRule{APIGroups: []string{""}, Resources: []string{"nodes", "namespaces"}, Verbs: []string{"get", "list", "watch"}},
 			rbacv1.PolicyRule{APIGroups: []string{"apiextensions.k8s.io"}, Resources: []string{"customresourcedefinitions"}, Verbs: []string{"get", "list", "watch"}})
 	}
-	// Writing a Node answers to its own ZKE permission, so kubectl inside the
+	// Writing a Node answers to its own YCE permission, so kubectl inside the
 	// terminal must not inherit it from the ordinary resource permissions either.
 	if held[permissionname.ClusterNodeManage] {
 		rules = append(rules, rbacv1.PolicyRule{APIGroups: []string{""}, Resources: []string{"nodes"}, Verbs: []string{"update", "patch"}})
@@ -580,7 +580,7 @@ func terminalClusterPolicyRules(permissions []string) []rbacv1.PolicyRule {
 }
 
 // terminalNamespacedReadPolicyRules is bound at Cluster scope so a Cluster-wide
-// ZKE read permission behaves the same in kubectl: `get ... -A` must not become
+// YCE read permission behaves the same in kubectl: `get ... -A` must not become
 // forbidden merely because write permissions are projected with per-Namespace
 // RoleBindings. Only read-only verbs live here; Namespace-sensitive writes,
 // pods/exec and port-forward remain in the ordinary/system/Agent roles.
@@ -671,7 +671,7 @@ func deleteKubernetesTerminalSession(ctx context.Context, client kubernetes.Inte
 }
 
 func terminalResourceName(sessionID string) string {
-	return "zke-terminal-" + strings.ReplaceAll(sessionID, "-", "")[:20]
+	return "yce-terminal-" + strings.ReplaceAll(sessionID, "-", "")[:20]
 }
 
 func terminalSessionFailure(response *agentv1.TerminalSessionResponse, result agentv1.ResultCode, status int, reason, message string) *agentv1.TerminalSessionResponse {
@@ -714,16 +714,16 @@ func runTerminalSessionJanitor(ctx context.Context, client kubernetes.Interface,
 }
 
 func cleanExpiredTerminalSessions(ctx context.Context, client kubernetes.Interface, identityNamespace string, now time.Time) error {
-	accounts, err := client.CoreV1().ServiceAccounts("").List(ctx, metav1.ListOptions{LabelSelector: "app.kubernetes.io/name=zke-terminal"})
+	accounts, err := client.CoreV1().ServiceAccounts("").List(ctx, metav1.ListOptions{LabelSelector: "app.kubernetes.io/name=yce-terminal"})
 	if err != nil {
 		return err
 	}
 	var cleanupErrors []error
 	for _, account := range accounts.Items {
-		if !strings.HasPrefix(account.Name, "zke-terminal-") || account.Labels[terminalManagedLabel] == "" {
+		if !strings.HasPrefix(account.Name, "yce-terminal-") || account.Labels[terminalManagedLabel] == "" {
 			continue
 		}
-		expiresAt, parseErr := time.Parse(time.RFC3339, account.Annotations["zke.io/expires-at"])
+		expiresAt, parseErr := time.Parse(time.RFC3339, account.Annotations["yce.io/expires-at"])
 		if parseErr != nil || now.Before(expiresAt) {
 			continue
 		}

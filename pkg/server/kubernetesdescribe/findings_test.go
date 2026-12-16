@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/togettoyou/zke/pkg/server/kubernetesresource"
+	"yce/pkg/server/kubernetesresource"
 )
 
 func waitingContainer(

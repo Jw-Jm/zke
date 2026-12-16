@@ -23,12 +23,12 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/togettoyou/zke/pkg/server/aimodel"
-	"github.com/togettoyou/zke/pkg/server/aisession"
-	"github.com/togettoyou/zke/pkg/server/audit"
-	"github.com/togettoyou/zke/pkg/server/auditaction"
-	"github.com/togettoyou/zke/pkg/server/rbac"
-	"github.com/togettoyou/zke/pkg/shared/validation"
+	"yce/pkg/server/aimodel"
+	"yce/pkg/server/aisession"
+	"yce/pkg/server/audit"
+	"yce/pkg/server/auditaction"
+	"yce/pkg/server/rbac"
+	"yce/pkg/shared/validation"
 )
 
 var (
@@ -1093,7 +1093,7 @@ func (runtime *Runtime) perform(
 // letting two branches share one would silently deliver a person's approval to
 // the wrong branch.
 //
-// It is only ZKE's identity, and it never leaves: the projection strips the
+// It is only YCE's identity, and it never leaves: the projection strips the
 // qualifier again so the endpoint gets back the identifier it issued, which it
 // requires and whose length and character set providers bound. See wireCallID.
 func qualifiedCallID(job turnJob, callID string) string {
@@ -1283,7 +1283,7 @@ func (runtime *Runtime) proposeTitle(ctx context.Context, question string) strin
 	if err != nil {
 		return fallback
 	}
-	// Model output is text from outside ZKE landing in a list row: one line,
+	// Model output is text from outside YCE landing in a list row: one line,
 	// no decoration it wrapped around the answer, and bounded length.
 	title := strings.TrimSpace(completion.Text)
 	if index := strings.IndexAny(title, "\r\n"); index >= 0 {

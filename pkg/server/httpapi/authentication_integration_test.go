@@ -14,10 +14,10 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
-	"github.com/togettoyou/zke/pkg/server/auth"
-	"github.com/togettoyou/zke/pkg/server/rbac"
-	"github.com/togettoyou/zke/pkg/server/store"
-	"github.com/togettoyou/zke/pkg/shared/buildinfo"
+	"yce/pkg/server/auth"
+	"yce/pkg/server/rbac"
+	"yce/pkg/server/store"
+	"yce/pkg/shared/buildinfo"
 )
 
 func TestSetupCreatesConfiguredGlobalAdministrator(t *testing.T) {
@@ -111,7 +111,7 @@ func TestAuthenticationHTTPFlow(t *testing.T) {
 	password := "a sufficiently long admin passphrase"
 	if _, err := auth.CreateFirstGlobalAdministrator(ctx, authStore, auth.FirstGlobalAdministratorInput{
 		Username:    "admin",
-		DisplayName: "ZKE Administrator",
+		DisplayName: "YCE Administrator",
 		Password:    []byte(password),
 	}); err != nil {
 		t.Fatal(err)
@@ -402,7 +402,7 @@ func TestLoginRateLimitAuditsDenialOnce(t *testing.T) {
 	authStore := store.NewAuthStore(pool)
 	if _, err := auth.CreateFirstGlobalAdministrator(ctx, authStore, auth.FirstGlobalAdministratorInput{
 		Username:    "admin",
-		DisplayName: "ZKE Administrator",
+		DisplayName: "YCE Administrator",
 		Password:    []byte("a sufficiently long admin passphrase"),
 	}); err != nil {
 		t.Fatal(err)
@@ -472,12 +472,12 @@ WHERE action = 'auth.login'
 
 func requireHTTPTestDatabaseURL(t *testing.T) string {
 	t.Helper()
-	databaseURL := os.Getenv("ZKE_TEST_DATABASE_URL")
+	databaseURL := os.Getenv("YCE_TEST_DATABASE_URL")
 	if databaseURL == "" {
 		if os.Getenv("CI") != "" {
-			t.Fatal("ZKE_TEST_DATABASE_URL is required in CI")
+			t.Fatal("YCE_TEST_DATABASE_URL is required in CI")
 		}
-		t.Skip("ZKE_TEST_DATABASE_URL is not configured")
+		t.Skip("YCE_TEST_DATABASE_URL is not configured")
 	}
 	return databaseURL
 }
@@ -499,7 +499,7 @@ func openHTTPTestDatabase(
 		adminPool.Close()
 		t.Fatal(err)
 	}
-	schemaName := "zke_http_test_" + hex.EncodeToString(randomValue[:])
+	schemaName := "yce_http_test_" + hex.EncodeToString(randomValue[:])
 	quotedSchemaName := pgx.Identifier{schemaName}.Sanitize()
 	if _, err := adminPool.Exec(ctx, "CREATE SCHEMA "+quotedSchemaName); err != nil {
 		adminPool.Close()

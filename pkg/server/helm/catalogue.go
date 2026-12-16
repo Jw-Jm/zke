@@ -10,11 +10,11 @@ import (
 	"strings"
 	"time"
 
-	"github.com/togettoyou/zke/pkg/server/store"
-	"github.com/togettoyou/zke/pkg/shared/helmrelease"
 	"helm.sh/helm/v3/pkg/chart"
 	"helm.sh/helm/v3/pkg/chart/loader"
 	"helm.sh/helm/v3/pkg/repo"
+	"yce/pkg/server/store"
+	"yce/pkg/shared/helmrelease"
 )
 
 var (
@@ -33,13 +33,13 @@ var (
 	// ErrChartOCIUnsupported is a chart the index lists only as an OCI
 	// reference. It is its own failure rather than an unreachable repository:
 	// the repository answered, the index is valid and the chart is really
-	// there — ZKE just does not read OCI registries yet, and no amount of
+	// there — YCE just does not read OCI registries yet, and no amount of
 	// retrying or fixing the address changes that.
 	//
 	// It is not hypothetical. A repository can keep publishing an index full of
 	// charts long after moving the archives themselves into a registry, so the
 	// catalogue lists everything and none of it can be fetched.
-	ErrChartOCIUnsupported = errors.New("chart is published to an OCI registry, which ZKE does not read")
+	ErrChartOCIUnsupported = errors.New("chart is published to an OCI registry, which YCE does not read")
 )
 
 // ChartSummary is one chart as a catalogue listing shows it: the newest version

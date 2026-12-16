@@ -15,7 +15,7 @@ import { cn } from "@/lib/cn";
  * values.yaml and the README say what a chart is for. They do not say what it
  * will create — that is only in the templates, and an operator who cannot read
  * them here reads them by fetching the archive somewhere else, which is the one
- * place ZKE has no say over what they get. So the whole archive is browsable,
+ * place YCE has no say over what they get. So the whole archive is browsable,
  * exactly as the repository published it.
  *
  * The tree is requested by this component rather than carried by the chart
@@ -81,8 +81,8 @@ export function ChartFileBrowser({
     <div className="grid min-w-0 gap-2">
       <CardTitle>Chart 文件</CardTitle>
       <p className="text-subtle-foreground text-xs">
-        仓库打包发布的原始文件，含 <code className="zke-mono">charts/</code> 下的子
-        Chart。模板未经渲染：<code className="zke-mono">{"{{ }}"}</code>{" "}
+        仓库打包发布的原始文件，含 <code className="yce-mono">charts/</code> 下的子
+        Chart。模板未经渲染：<code className="yce-mono">{"{{ }}"}</code>{" "}
         里的值要到目标集群安装时才有结果。
       </p>
       {truncated ? (
@@ -207,7 +207,7 @@ function TreeLevel({
               {/* `shrink-0`: `1.3 KiB` is two words, and a size left free to
                   shrink wraps onto a second line, making that one row taller
                   than every other row in the tree. */}
-              <span className="text-subtle-foreground zke-mono shrink-0 pl-2 text-[11px] whitespace-nowrap">
+              <span className="text-subtle-foreground yce-mono shrink-0 pl-2 text-[11px] whitespace-nowrap">
                 {formatBytes(node.size)}
               </span>
             </TreeRow>
@@ -243,7 +243,7 @@ function TreeRow({
       // horizontally and hard to hit vertically, and `coarse:` is the only
       // question that has a real answer about the pointer.
       className={cn(
-        "zke-focus rounded-control coarse:py-2 flex w-full items-center gap-1.5 py-1.5 pr-1.5 text-left text-xs",
+        "yce-focus rounded-control coarse:py-2 flex w-full items-center gap-1.5 py-1.5 pr-1.5 text-left text-xs",
         selected
           ? "bg-primary-surface text-foreground"
           : "text-muted-foreground hover:bg-surface-muted",
@@ -288,11 +288,11 @@ function FileView({
           it is where the pane's height comes from, and letting it appear with
           the first file would shift the editor down as the content arrives. */}
       <div className="flex min-h-8 flex-wrap items-center gap-2">
-        <span className="zke-mono text-foreground min-w-0 flex-1 truncate text-xs">
+        <span className="yce-mono text-foreground min-w-0 flex-1 truncate text-xs">
           {path ?? "未选择文件"}
         </span>
         {entry ? (
-          <span className="text-subtle-foreground zke-mono text-[11px]">
+          <span className="text-subtle-foreground yce-mono text-[11px]">
             {formatBytes(entry.size)}
           </span>
         ) : null}

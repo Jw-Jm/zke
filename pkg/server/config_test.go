@@ -15,7 +15,7 @@ func TestLoadConfigYAML(t *testing.T) {
 	content := []byte(`
 http:
   address: 127.0.0.1:9000
-  console_directory: /srv/zke/console
+  console_directory: /srv/yce/console
   tls:
     certificate_file: /run/secrets/http.crt
     private_key_file: /run/secrets/http.key
@@ -43,7 +43,7 @@ pod_access:
   max_client_bytes: 4194304
   max_pod_bytes: 8388608
 database:
-  url: postgres://file-value
+  url: postgres://file-value/yce?sslmode=verify-full
   connect_timeout: 4s
   migration_timeout: 90s
 auth:
@@ -60,7 +60,7 @@ auth:
     duration: 20m
 agent_pki:
   client_certificate_validity: 48h
-  directory: /var/lib/zke/pki
+  directory: /var/lib/yce/pki
   monitor:
     warn_before: 12h
 agent_enrollment:
@@ -113,14 +113,14 @@ log_level: warn
 	if cfg.HTTP.Address != "127.0.0.1:9000" {
 		t.Fatalf("HTTP address = %q, want YAML value", cfg.HTTP.Address)
 	}
-	if cfg.HTTP.ConsoleDirectory != "/srv/zke/console" {
+	if cfg.HTTP.ConsoleDirectory != "/srv/yce/console" {
 		t.Fatalf("Console directory = %q, want YAML value", cfg.HTTP.ConsoleDirectory)
 	}
 	if cfg.HTTP.TLS.CertificateFile != "/run/secrets/http.crt" ||
 		cfg.HTTP.TLS.PrivateKeyFile != "/run/secrets/http.key" {
 		t.Fatalf("unexpected HTTP TLS config: %+v", cfg.HTTP.TLS)
 	}
-	if cfg.Database.URL != "postgres://file-value" {
+	if cfg.Database.URL != "postgres://file-value/yce?sslmode=verify-full" {
 		t.Fatalf("database URL = %q, want YAML value", cfg.Database.URL)
 	}
 	if cfg.HTTP.ReadTimeout != 20*time.Second {
@@ -168,7 +168,7 @@ log_level: warn
 		t.Fatalf("unexpected account lockout config: %+v", cfg.Auth.AccountLockout)
 	}
 	if cfg.AgentIdentity.CertificateTTL != 48*time.Hour ||
-		cfg.AgentPKI.Directory != "/var/lib/zke/pki" {
+		cfg.AgentPKI.Directory != "/var/lib/yce/pki" {
 		t.Fatalf("unexpected Agent identity config: %+v", cfg.AgentIdentity)
 	}
 	// A nested block set in the file must not discard the sibling defaults.
@@ -258,8 +258,8 @@ log_level: warn
 	insecurePodAccessConfig := cfg
 	insecurePodAccessConfig.PodAccess.TLS = TLSIdentityConfig{}
 	insecurePodAccessConfig.PodAccess.ExternalURL = "http://access.example.com:10443"
-	if err := insecurePodAccessConfig.Validate(); err != nil {
-		t.Fatalf("Validate() rejected an HTTP Pod Access URL: %v", err)
+	if err := insecurePodAccessConfig.Validate(); err == nil {
+		t.Fatal("Validate() accepted a plaintext Pod Access listener")
 	}
 	partialPodAccessTLSConfig := cfg
 	partialPodAccessTLSConfig.PodAccess.TLS.PrivateKeyFile = ""
@@ -295,7 +295,7 @@ func TestRepositoryServerConfigLoads(t *testing.T) {
 
 	if _, err := LoadConfig([]string{
 		"--config",
-		filepath.Join("..", "..", "configs", "zke-server.yaml"),
+		filepath.Join("..", "..", "configs", "yce-server.yaml"),
 	}); err != nil {
 		t.Fatal(err)
 	}
@@ -314,53 +314,119 @@ func TestRepositoryServerConfigMatchesDefaults(t *testing.T) {
 	}
 	repository, err := LoadConfig([]string{
 		"--config",
-		filepath.Join("..", "..", "configs", "zke-server.yaml"),
+		filepath.Join("..", "..", "configs", "yce-server.yaml"),
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
 	if !reflect.DeepEqual(defaults, repository) {
-		t.Fatalf("Server code defaults differ from configs/zke-server.yaml\ndefaults: %+v\nrepository: %+v", defaults, repository)
+		t.Fatalf("Server code defaults differ from configs/yce-server.yaml\ndefaults: %+v\nrepository: %+v", defaults, repository)
 	}
 }
 
 func TestLoadConfigEnvironmentOverrides(t *testing.T) {
-	t.Setenv("ZKE_DATABASE_URL", "postgres://environment-value")
-	t.Setenv("ZKE_CONSOLE_DIRECTORY", "/srv/zke/console")
-	t.Setenv("ZKE_POD_ACCESS_EXTERNAL_URL", "http://localhost:18081")
-	t.Setenv("ZKE_AGENT_INSTALL_PUBLIC_HTTP_URL", "https://zke.example.com")
-	t.Setenv("ZKE_AGENT_INSTALL_PUBLIC_QUIC_ADDRESS", "zke.example.com:8443")
-	t.Setenv("ZKE_WORKLOAD_IMAGES_AGENT", "registry.example.com/zke-agent:test")
-	t.Setenv("ZKE_OBSERVABILITY_METRICS_STORAGE_WRITE_URL", "http://vm.example.com:8428/api/v1/write")
-	t.Setenv("ZKE_OBSERVABILITY_METRICS_STORAGE_QUERY_URL", "http://vm.example.com:8428/prometheus")
+	t.Setenv("YCE_DATABASE_URL", "postgres://environment-value/yce?sslmode=verify-full")
+	t.Setenv("YCE_CONSOLE_DIRECTORY", "/srv/yce/console")
+	t.Setenv("YCE_POD_ACCESS_EXTERNAL_URL", "https://localhost:18081")
+	t.Setenv("YCE_AGENT_INSTALL_PUBLIC_HTTP_URL", "https://yce.example.com")
+	t.Setenv("YCE_AGENT_INSTALL_PUBLIC_QUIC_ADDRESS", "yce.example.com:8443")
+	t.Setenv("YCE_WORKLOAD_IMAGES_AGENT", "registry.example.com/yce-agent:test")
+	t.Setenv("YCE_OBSERVABILITY_METRICS_STORAGE_WRITE_URL", "https://vm.example.com:8428/api/v1/write")
+	t.Setenv("YCE_OBSERVABILITY_METRICS_STORAGE_QUERY_URL", "https://vm.example.com:8428/prometheus")
+	t.Setenv("YCE_AIOPS_MODEL_CA_CERTIFICATE_FILE", "/data/tls/model-ca.crt")
+	t.Setenv("YCE_AIOPS_MODEL_PROXY_URL", "https://proxy.example.internal:3128")
 
 	cfg, err := LoadConfig([]string{
 		"--config",
-		filepath.Join("..", "..", "configs", "zke-server.yaml"),
+		filepath.Join("..", "..", "configs", "yce-server.yaml"),
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if cfg.Database.URL != "postgres://environment-value" ||
-		cfg.HTTP.ConsoleDirectory != "/srv/zke/console" ||
-		cfg.PodAccess.ExternalURL != "http://localhost:18081" ||
-		cfg.AgentInstall.PublicHTTPURL != "https://zke.example.com" ||
-		cfg.AgentInstall.PublicQUICAddress != "zke.example.com:8443" ||
-		cfg.WorkloadImages.Agent != "registry.example.com/zke-agent:test" ||
-		cfg.Observability.Metrics.StorageWriteURL != "http://vm.example.com:8428/api/v1/write" ||
-		cfg.Observability.Metrics.StorageQueryURL != "http://vm.example.com:8428/prometheus" {
+	if cfg.Database.URL != "postgres://environment-value/yce?sslmode=verify-full" ||
+		cfg.HTTP.ConsoleDirectory != "/srv/yce/console" ||
+		cfg.PodAccess.ExternalURL != "https://localhost:18081" ||
+		cfg.AgentInstall.PublicHTTPURL != "https://yce.example.com" ||
+		cfg.AgentInstall.PublicQUICAddress != "yce.example.com:8443" ||
+		cfg.WorkloadImages.Agent != "registry.example.com/yce-agent:test" ||
+		cfg.Observability.Metrics.StorageWriteURL != "https://vm.example.com:8428/api/v1/write" ||
+		cfg.Observability.Metrics.StorageQueryURL != "https://vm.example.com:8428/prometheus" ||
+		cfg.AIOps.ModelCACertificateFile != "/data/tls/model-ca.crt" ||
+		cfg.AIOps.ModelProxyURL != "https://proxy.example.internal:3128" {
 		t.Fatalf("environment overrides were not applied: %+v", cfg)
 	}
+}
+
+func TestLoadConfigModelProxyYAMLAndValidation(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "server.yaml")
+	write := func(t *testing.T, content string) string {
+		t.Helper()
+		if err := os.WriteFile(path, []byte(content), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		return path
+	}
+
+	cfg, err := LoadConfig([]string{"--config", write(t, `
+aiops:
+  model_proxy_url: https://proxy.example.internal:3128
+  model_ca_certificate_file: /data/tls/model-ca.crt
+`)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.AIOps.ModelProxyURL != "https://proxy.example.internal:3128" ||
+		cfg.AIOps.ModelCACertificateFile != "/data/tls/model-ca.crt" {
+		t.Fatalf("model proxy YAML values were not loaded: %+v", cfg.AIOps)
+	}
+
+	direct, err := LoadConfig([]string{"--config", write(t, `
+aiops:
+  model_ca_certificate_file: /data/tls/model-ca.crt
+`)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if direct.AIOps.ModelProxyURL != "" {
+		t.Fatalf("direct configuration invented a proxy: %q", direct.AIOps.ModelProxyURL)
+	}
+
+	for name, value := range map[string]string{
+		"明文代理":   "http://proxy.example.internal:3128",
+		"代理带凭证":  "https://user:pass@proxy.example.internal:3128",
+		"代理带路径":  "https://proxy.example.internal:3128/path",
+		"代理带查询":  "https://proxy.example.internal:3128?x=1",
+		"代理带锚点":  "https://proxy.example.internal:3128#fragment",
+		"代理带空白":  " https://proxy.example.internal:3128",
+		"代理无主机":  "https://",
+		"代理无协议":  "proxy.example.internal:3128",
+		"代理端口无效": "https://proxy.example.internal:70000",
+	} {
+		t.Run(name, func(t *testing.T) {
+			if _, err := LoadConfig([]string{"--config", write(t, "aiops:\n  model_proxy_url: \""+value+"\"\n")}); err == nil {
+				t.Fatalf("LoadConfig accepted %s", name)
+			}
+		})
+	}
+
+	t.Run("环境变量明文代理拒绝", func(t *testing.T) {
+		t.Setenv("YCE_AIOPS_MODEL_PROXY_URL", "http://proxy.example.internal:3128")
+		if _, err := LoadConfig([]string{
+			"--config", filepath.Join("..", "..", "configs", "yce-server.yaml"),
+		}); err == nil {
+			t.Fatal("LoadConfig accepted a plaintext proxy from the environment")
+		}
+	})
 }
 
 // The metrics switch is the one override that is not a string. A deployment
 // without storage has to be able to turn it off, and one that misspells the
 // value has to hear about it rather than keep running with metrics on.
 func TestMetricsEnabledEnvironmentOverride(t *testing.T) {
-	repositoryConfig := filepath.Join("..", "..", "configs", "zke-server.yaml")
+	repositoryConfig := filepath.Join("..", "..", "configs", "yce-server.yaml")
 
 	t.Run("disables", func(t *testing.T) {
-		t.Setenv("ZKE_OBSERVABILITY_METRICS_ENABLED", "false")
+		t.Setenv("YCE_OBSERVABILITY_METRICS_ENABLED", "false")
 		cfg, err := LoadConfig([]string{"--config", repositoryConfig})
 		if err != nil {
 			t.Fatal(err)
@@ -373,8 +439,8 @@ func TestMetricsEnabledEnvironmentOverride(t *testing.T) {
 	// Compose defines every variable in its environment block, so an operator
 	// who left one blank must not have the configuration file's value erased.
 	t.Run("an empty value leaves the file alone", func(t *testing.T) {
-		t.Setenv("ZKE_OBSERVABILITY_METRICS_ENABLED", "")
-		t.Setenv("ZKE_OBSERVABILITY_METRICS_STORAGE_WRITE_URL", "")
+		t.Setenv("YCE_OBSERVABILITY_METRICS_ENABLED", "")
+		t.Setenv("YCE_OBSERVABILITY_METRICS_STORAGE_WRITE_URL", "")
 		cfg, err := LoadConfig([]string{"--config", repositoryConfig})
 		if err != nil {
 			t.Fatal(err)
@@ -386,7 +452,7 @@ func TestMetricsEnabledEnvironmentOverride(t *testing.T) {
 	})
 
 	t.Run("rejects a value that is not a boolean", func(t *testing.T) {
-		t.Setenv("ZKE_OBSERVABILITY_METRICS_ENABLED", "yes")
+		t.Setenv("YCE_OBSERVABILITY_METRICS_ENABLED", "yes")
 		if _, err := LoadConfig([]string{"--config", repositoryConfig}); err == nil {
 			t.Fatal("a non-boolean value was accepted")
 		}
@@ -395,14 +461,14 @@ func TestMetricsEnabledEnvironmentOverride(t *testing.T) {
 
 func TestAgentInstallEndpointDefaultsToLoopback(t *testing.T) {
 	httpURL, quicAddress := (AgentInstallConfig{}).EffectiveEndpoint()
-	if httpURL != "http://127.0.0.1:8080" || quicAddress != "127.0.0.1:8443" {
+	if httpURL != "https://127.0.0.1:8080" || quicAddress != "127.0.0.1:8443" {
 		t.Fatalf("effective endpoint = %q, %q", httpURL, quicAddress)
 	}
 }
 
 func TestAgentInstallEndpointMustBeConfiguredAsAPair(t *testing.T) {
 	config := DefaultConfig()
-	config.AgentInstall.PublicHTTPURL = "https://zke.example.com"
+	config.AgentInstall.PublicHTTPURL = "https://yce.example.com"
 	if err := config.Validate(); err == nil {
 		t.Fatal("Validate() accepted an incomplete Agent install endpoint")
 	}
@@ -419,16 +485,16 @@ func TestWorkloadImagesValidation(t *testing.T) {
 	}
 
 	valid := DefaultConfig()
-	valid.WorkloadImages.Agent = "registry.example.com/zke-agent:test"
+	valid.WorkloadImages.Agent = "registry.example.com/yce-agent:test"
 	if err := valid.validateWorkloadImages(); err != nil {
 		t.Fatalf("a valid workload image should validate: %v", err)
 	}
 
 	for _, image := range []string{
-		" registry.example.com/zke-agent:test",
-		"registry.example.com/zke-agent:test ",
-		"registry.example.com/zke agent",
-		"ghcr.io/togettoyou/zke-agent:latest",
+		" registry.example.com/yce-agent:test",
+		"registry.example.com/yce-agent:test ",
+		"registry.example.com/yce agent",
+		"ghcr.io/example/yce-agent:latest",
 	} {
 		cfg := DefaultConfig()
 		cfg.WorkloadImages.Agent = image
@@ -450,7 +516,7 @@ http:
   write_timeout: 15s
   idle_timeout: 60s
 database:
-  url: postgres://example
+  url: postgres://example/yce?sslmode=verify-full
   connect_timeout: 5s
   migration_timeout: 2m
 auth:
@@ -463,7 +529,7 @@ auth:
     max_attempts_per_account: 5
     max_attempts_per_source: 20
 agent_pki:
-  directory: /var/lib/zke/pki
+  directory: /var/lib/yce/pki
   client_ca_validity: 87600h
   client_certificate_validity: 720h
   listener_ca_validity: 175200h
@@ -494,7 +560,7 @@ log_level: info
 	if err != nil {
 		t.Fatal(err)
 	}
-	if cfg.AgentPKI.Directory != "/var/lib/zke/pki" {
+	if cfg.AgentPKI.Directory != "/var/lib/yce/pki" {
 		t.Fatalf("unexpected managed Agent PKI config: %+v", cfg.AgentPKI)
 	}
 }
@@ -843,5 +909,44 @@ func TestHelmCacheValidation(t *testing.T) {
 		if err := cfg.validateHelm(); err == nil {
 			t.Errorf("validateHelm() accepted %s", name)
 		}
+	}
+}
+
+func TestDataSecurityAndAuditRetentionValidation(t *testing.T) {
+	t.Parallel()
+
+	if err := DefaultConfig().validateDataSecurity(); err != nil {
+		t.Fatalf("the default data security settings are invalid: %v", err)
+	}
+	if err := DefaultConfig().validateRetention(); err != nil {
+		t.Fatalf("the default retention settings are invalid: %v", err)
+	}
+
+	cfg := DefaultConfig()
+	cfg.Retention.AuditMonths = 5
+	if err := cfg.validateRetention(); err == nil {
+		t.Fatal("an audit retention below six months was accepted")
+	}
+	cfg = DefaultConfig()
+	cfg.Retention.AuditArchiveDirectory = ""
+	cfg.Retention.AuditMonths = 6
+	if err := cfg.validateRetention(); err != nil {
+		t.Fatalf("a disabled archive was rejected: %v", err)
+	}
+	cfg = DefaultConfig()
+	cfg.Retention.AuditArchiveInterval = 0
+	if err := cfg.validateRetention(); err == nil {
+		t.Fatal("an archive without an interval was accepted")
+	}
+
+	cfg = DefaultConfig()
+	cfg.DataSecurity.MasterKeyFile = ""
+	if err := cfg.validateDataSecurity(); err == nil {
+		t.Fatal("an empty master key path was accepted")
+	}
+	cfg = DefaultConfig()
+	cfg.DataSecurity.PreviousMasterKeyFile = cfg.DataSecurity.MasterKeyFile
+	if err := cfg.validateDataSecurity(); err == nil {
+		t.Fatal("the previous master key may not be the current one")
 	}
 }

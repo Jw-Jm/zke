@@ -1,0 +1,91 @@
+{
+  "code": 200,
+  "data": {
+    "entries": [
+      {
+        "sequence": 1,
+        "turn": 1,
+        "kind": "input",
+        "truncated": false,
+        "content": {
+          "text": "读取 demo 下 api 的 Pod 状态"
+        }
+      },
+      {
+        "sequence": 2,
+        "turn": 1,
+        "kind": "system",
+        "truncated": false,
+        "content": {
+          "text": "lab"
+        }
+      },
+      {
+        "sequence": 3,
+        "turn": 1,
+        "kind": "model",
+        "truncated": false,
+        "content": {
+          "step": 1,
+          "tools": [
+            "describe_resource"
+          ]
+        }
+      },
+      {
+        "sequence": 4,
+        "turn": 1,
+        "kind": "tool_call",
+        "truncated": false,
+        "content": {
+          "step": 1,
+          "tool": "describe_resource",
+          "call_id": "call_1",
+          "arguments": "{\"namespace\": \"demo\", \"api_version\": \"v1\", \"kind\": \"Pod\", \"name\": \"api\"}",
+          "target": {
+            "cluster": "lab"
+          },
+          "authorized": false
+        }
+      },
+      {
+        "sequence": 5,
+        "turn": 1,
+        "kind": "tool_result",
+        "truncated": false,
+        "content": {
+          "step": 1,
+          "tool": "describe_resource",
+          "call_id": "call_1",
+          "failed": true,
+          "target": {
+            "cluster": "lab"
+          },
+          "evidence": [],
+          "text": "权限不足"
+        }
+      },
+      {
+        "sequence": 6,
+        "turn": 1,
+        "kind": "model",
+        "truncated": false,
+        "content": {
+          "step": 2,
+          "text": "权限不足，需申请事件读取权限后再判断。"
+        }
+      },
+      {
+        "sequence": 7,
+        "turn": 1,
+        "kind": "conclusion",
+        "truncated": false,
+        "content": {
+          "text": "权限不足，需申请事件读取权限后再判断。",
+          "step": 2,
+          "evidence": []
+        }
+      }
+    ]
+  }
+}

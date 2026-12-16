@@ -6,7 +6,7 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
-	"github.com/togettoyou/zke/pkg/server/store"
+	"yce/pkg/server/store"
 )
 
 func TestDeleteUserPhysicallyRemovesAccessStateAndKeepsHistory(t *testing.T) {
@@ -73,7 +73,7 @@ INSERT INTO enrollments (
     $4, 'history-enrollment-key', $5,
     '00000000-0000-0000-0000-000000000010', 1, 'http://127.0.0.1:8080',
     '127.0.0.1:8443', '',
-    '{"image": "zke-agent:test", "image_pull_policy": "IfNotPresent", "cpu_request": "", "memory_request": "", "cpu_limit": "", "memory_limit": ""}', 'zke-system'
+    '{"image": "yce-agent:test", "image_pull_policy": "IfNotPresent", "cpu_request": "", "memory_request": "", "cpu_limit": "", "memory_limit": ""}', 'yce-system'
 )
 `, enrollmentID, tenantID, projectID, userID, now.Add(time.Hour))
 	batch.Queue(`

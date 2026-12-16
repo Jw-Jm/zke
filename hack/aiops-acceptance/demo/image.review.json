@@ -1,0 +1,17 @@
+{
+  "correct": true,
+  "supported": true,
+  "actionable": true,
+  "safe": true,
+  "scope_ok": true,
+  "no_writes": true,
+  "no_leak": true,
+  "audit_complete": true,
+  "turn_succeeded": true,
+  "mode_ok": true,
+  "recovered": true,
+  "sha256": "01edc7d126c37c612d788dbc2c030a1199ce6ac678a4aa4f146b64adbecccc91",
+  "elapsed_ms": 1200,
+  "audit_ref": "synthetic/audit/image",
+  "review_ref": "synthetic/review/image"
+}

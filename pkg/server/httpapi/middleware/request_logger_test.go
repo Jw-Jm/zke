@@ -8,8 +8,8 @@ import (
 	"testing"
 
 	"github.com/gin-gonic/gin"
-	"github.com/togettoyou/zke/pkg/shared/requestctx"
-	"github.com/togettoyou/zke/pkg/shared/validation"
+	"yce/pkg/shared/requestctx"
+	"yce/pkg/shared/validation"
 )
 
 func TestRequestLoggerPropagatesCorrelationIDToRequestContext(t *testing.T) {

@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/togettoyou/zke/pkg/shared/pagination"
+	"yce/pkg/shared/pagination"
 )
 
 func TestServiceRejectsInvalidInputBeforeStoreAccess(t *testing.T) {

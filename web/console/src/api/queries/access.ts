@@ -8,12 +8,17 @@ import type {
   Pagination,
   RoleName,
   RoleBinding,
+  RoleBindingApproval,
   ScopeType,
   UserStatus,
 } from "../types";
 
 export type UserListResult = { users: ManagedUser[]; pagination: Pagination };
 export type RoleBindingListResult = { role_bindings: RoleBinding[]; pagination: Pagination };
+export type RoleBindingApprovalListResult = {
+  approvals: RoleBindingApproval[];
+  pagination: Pagination;
+};
 
 type UserListParams = ListParams & { status?: UserStatus };
 type RoleBindingListParams = ListParams & { role?: RoleName; scope_type?: ScopeType };
@@ -155,6 +160,7 @@ export function useCreateRoleBinding() {
       scopeType: ScopeType;
       tenantId?: string;
       projectId?: string;
+      expiresAt?: string;
     }) =>
       unwrap(
         await api.POST("/api/v1/role-bindings", {
@@ -165,6 +171,7 @@ export function useCreateRoleBinding() {
             scope_type: input.scopeType,
             ...(input.tenantId ? { tenant_id: input.tenantId } : {}),
             ...(input.projectId ? { project_id: input.projectId } : {}),
+            ...(input.expiresAt ? { expires_at: input.expiresAt } : {}),
             confirm: true,
           },
         }),
@@ -187,6 +194,118 @@ export function useDeleteRoleBinding() {
       ),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: queryKeyPrefixes.roleBindings });
+    },
+  });
+}
+
+type RoleBindingApprovalListParams = ListParams & {
+  status?: RoleBindingApproval["status"];
+};
+
+/** The queue of proposed privileged grants. Requires `rbac.read`. */
+export function useRoleBindingApprovals(
+  params: RoleBindingApprovalListParams = {},
+  enabled = true,
+) {
+  return useQuery({
+    queryKey: queryKeys.roleBindingApprovals(params),
+    queryFn: async ({ signal }) =>
+      unwrap(
+        await api.GET("/api/v1/role-binding-approvals", {
+          params: { query: params },
+          signal,
+        }),
+      ) as RoleBindingApprovalListResult,
+    enabled,
+    placeholderData: (previous) => previous,
+  });
+}
+
+/**
+ * Proposes a privileged grant instead of writing it.
+ *
+ * The Server answers a direct grant of global `admin` with `approval_required`
+ * once a second administrator exists, so this is the flow the Console uses for
+ * the roles it cannot hand out itself.
+ */
+export function useRequestRoleBindingApproval() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: {
+      subjectId: string;
+      role: RoleName;
+      scopeType: ScopeType;
+      tenantId?: string;
+      projectId?: string;
+      expiresAt?: string;
+      reason?: string;
+    }) =>
+      unwrap(
+        await api.POST("/api/v1/role-binding-approvals", {
+          params: { header: csrfHeaders() },
+          body: {
+            subject_id: input.subjectId,
+            role: input.role,
+            scope_type: input.scopeType,
+            ...(input.tenantId ? { tenant_id: input.tenantId } : {}),
+            ...(input.projectId ? { project_id: input.projectId } : {}),
+            ...(input.expiresAt ? { expires_at: input.expiresAt } : {}),
+            ...(input.reason ? { reason: input.reason } : {}),
+            confirm: true,
+          },
+        }),
+      ),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({
+        queryKey: queryKeyPrefixes.roleBindingApprovals,
+      });
+    },
+  });
+}
+
+export function useApproveRoleBindingApproval() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: { approvalId: string }) =>
+      unwrap(
+        await api.POST("/api/v1/role-binding-approvals/{approval_id}/approve", {
+          params: {
+            path: { approval_id: input.approvalId },
+            header: csrfHeaders(),
+          },
+          body: { confirm: true },
+        }),
+      ),
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: queryKeyPrefixes.roleBindingApprovals,
+        }),
+        queryClient.invalidateQueries({
+          queryKey: queryKeyPrefixes.roleBindings,
+        }),
+      ]);
+    },
+  });
+}
+
+export function useRejectRoleBindingApproval() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: { approvalId: string }) =>
+      unwrap(
+        await api.POST("/api/v1/role-binding-approvals/{approval_id}/reject", {
+          params: {
+            path: { approval_id: input.approvalId },
+            header: csrfHeaders(),
+          },
+          body: { confirm: true },
+        }),
+      ),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({
+        queryKey: queryKeyPrefixes.roleBindingApprovals,
+      });
     },
   });
 }

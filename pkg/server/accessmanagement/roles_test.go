@@ -6,13 +6,13 @@ import (
 	"testing"
 	"time"
 
-	"github.com/togettoyou/zke/pkg/server/rbac"
-	"github.com/togettoyou/zke/pkg/server/store"
+	"yce/pkg/server/rbac"
+	"yce/pkg/server/store"
 )
 
 const testRoleID = "00000000-0000-4000-8000-000000000005"
 
-// fakeRoleStore serves roles without PostgreSQL and records what reached it.
+// fakeRoleStore serves roles without a database and records what reached it.
 type fakeRoleStore struct {
 	Store
 
@@ -211,6 +211,12 @@ func TestUpdateRoleReportsTheStoresAuthorityRefusals(t *testing.T) {
 			from:  store.ErrRoleRevokeForbidden,
 			want:  ErrPermissionRevocation,
 			names: "tenant.create, tenant.manage",
+		},
+		{
+			name:  "bound role widening",
+			from:  store.ErrRoleBoundPrivilege,
+			want:  ErrRoleBoundPrivilege,
+			names: "user.manage",
 		},
 	} {
 		t.Run(testCase.name, func(t *testing.T) {

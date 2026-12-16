@@ -2,19 +2,22 @@ package agent
 
 import (
 	"context"
+	"reflect"
 	"strings"
 	"testing"
+	"time"
 
-	agentv1 "github.com/togettoyou/zke/api/agent/v1"
-	"github.com/togettoyou/zke/pkg/shared/observability"
 	appsv1 "k8s.io/api/apps/v1"
 	corev1 "k8s.io/api/core/v1"
+	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/client-go/kubernetes"
 	"k8s.io/client-go/kubernetes/fake"
+	agentv1 "yce/api/agent/v1"
+	"yce/pkg/shared/observability"
 )
 
-const collectorNamespace = "zke-system"
+const collectorNamespace = "yce-system"
 
 func installRequest() *agentv1.MetricsCollectorRequest {
 	return &agentv1.MetricsCollectorRequest{
@@ -40,6 +43,7 @@ func collectorHandlerWithCredentials(client kubernetes.Interface) (
 	func(*agentv1.MetricsCollectorRequest) (*agentv1.MetricsCollectorResponse, error),
 	*metricsIngestTokens,
 ) {
+	seedKubeletTrustCA(client)
 	credentials := newMetricsIngestTokens(client, collectorNamespace)
 	handler := newKubernetesMetricsCollectorHandler(client, collectorPlacement{
 		Namespace: collectorNamespace,
@@ -48,6 +52,29 @@ func collectorHandlerWithCredentials(client kubernetes.Interface) (
 	return func(request *agentv1.MetricsCollectorRequest) (*agentv1.MetricsCollectorResponse, error) {
 		return handler(context.Background(), request)
 	}, credentials
+}
+
+// seedKubeletTrustCA gives the tests a Cluster that supplied the trust
+// material the kubelet link needs. Tests that exercise the unavailable path
+// build their client without it.
+func seedKubeletTrustCA(client kubernetes.Interface) {
+	authority, err := newCollectorTLSAuthority(time.Now().UTC())
+	if err != nil {
+		panic(err)
+	}
+	_, _ = client.CoreV1().ConfigMaps(collectorNamespace).Create(
+		context.Background(),
+		&corev1.ConfigMap{
+			ObjectMeta: metav1.ObjectMeta{
+				Name:      kubeletTrustConfigMapName,
+				Namespace: collectorNamespace,
+			},
+			Data: map[string]string{
+				kubeletTrustCAKey: string(authority.certificatePEM),
+			},
+		},
+		metav1.CreateOptions{},
+	)
 }
 
 func TestCollectorInstallCreatesEverythingItNeedsAndNothingElse(t *testing.T) {
@@ -87,10 +114,14 @@ func TestCollectorInstallCreatesEverythingItNeedsAndNothingElse(t *testing.T) {
 	// The remote write target is the Agent beside it, reached through the
 	// in-Cluster Service. Anything else would mean metrics leaving the Cluster
 	// on a path the Agent connection does not own.
-	wantURL := "-remoteWrite.url=http://" + observability.IngestServiceName +
+	wantURL := "-remoteWrite.url=https://" + observability.IngestServiceName +
 		"." + collectorNamespace + ".svc:8429/api/v1/write"
 	if !containsArgument(container.Args, wantURL) {
 		t.Fatalf("collector args = %v", container.Args)
+	}
+	if !containsArgument(container.Args,
+		"-remoteWrite.tlsCAFile=/etc/yce-metrics-credentials/"+observability.IngestTLSCAKey) {
+		t.Fatalf("collector has no CA for the ingest endpoint: %v", container.Args)
 	}
 
 	// The credential is created by the Agent, in the Cluster, and is a real
@@ -130,6 +161,18 @@ func TestCollectorInstallCreatesEverythingItNeedsAndNothingElse(t *testing.T) {
 			}
 		}
 	}
+	// No exporter was requested, so there is nothing to issue or trust. The
+	// certificate material appears only with the workloads that serve it.
+	if _, err := client.CoreV1().Secrets(collectorNamespace).Get(
+		ctx, collectorTLSSecretName, metav1.GetOptions{},
+	); !apierrors.IsNotFound(err) {
+		t.Fatalf("a collector-only install created exporter TLS material: %v", err)
+	}
+	if _, err := client.CoreV1().ConfigMaps(collectorNamespace).Get(
+		ctx, collectorTLSWebConfigMapName, metav1.GetOptions{},
+	); !apierrors.IsNotFound(err) {
+		t.Fatalf("a collector-only install created exporter TLS configuration: %v", err)
+	}
 }
 
 func TestCollectorInstallIsIdempotentAndKeepsTheCredential(t *testing.T) {
@@ -164,11 +207,123 @@ func TestCollectorInstallIsIdempotentAndKeepsTheCredential(t *testing.T) {
 	}
 }
 
+// A reinstall rewrites the scrape ConfigMap. The running collector has to pick
+// that up without a manual POST /-/reload, or the Console shows a component
+// that was just installed producing nothing new. The check interval is the
+// mechanism, and a same-request install or a config-only change must not roll
+// the Pod that already holds a working credential and TLS material.
+func TestCollectorDeploymentReloadsMountedConfiguration(t *testing.T) {
+	t.Parallel()
+
+	client := fake.NewClientset()
+	request := installRequest()
+	request.KubeStateMetrics = &agentv1.MetricsCollectorComponent{
+		Image:           "registry.k8s.io/kube-state-metrics/kube-state-metrics:v2.19.1",
+		ImagePullPolicy: "IfNotPresent",
+	}
+	install := collectorHandler(client)
+	if _, err := install(request); err != nil {
+		t.Fatal(err)
+	}
+
+	ctx := context.Background()
+	deployment, err := client.AppsV1().Deployments(collectorNamespace).Get(
+		ctx, observability.CollectorName, metav1.GetOptions{},
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	container := deployment.Spec.Template.Spec.Containers[0]
+	interval := ""
+	for _, argument := range container.Args {
+		if value, ok := strings.CutPrefix(argument, "-promscrape.configCheckInterval="); ok {
+			interval = value
+		}
+	}
+	if interval == "" {
+		t.Fatalf("collector args have no config check interval: %v", container.Args)
+	}
+	// Non-zero and bounded: disabled would leave the bug in place and an
+	// hour-long interval would make a reinstall look broken for an hour.
+	parsed, err := time.ParseDuration(interval)
+	if err != nil || parsed <= 0 || parsed > 2*time.Minute {
+		t.Fatalf("config check interval = %q", interval)
+	}
+	fingerprint := deployment.Spec.Template.Annotations[collectorTLSFingerprintAnnotation]
+	if fingerprint == "" {
+		t.Fatal("install has no TLS fingerprint to preserve")
+	}
+	template := deployment.Spec.Template.DeepCopy()
+	tlsSecret, err := client.CoreV1().Secrets(collectorNamespace).Get(
+		ctx, collectorTLSSecretName, metav1.GetOptions{},
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	tlsData := tlsSecret.DeepCopy().Data
+
+	// The same request again: the mechanism has to already be there, not
+	// arrive with a second install that replaces the credential.
+	if _, err := install(request); err != nil {
+		t.Fatal(err)
+	}
+	deployment, err = client.AppsV1().Deployments(collectorNamespace).Get(
+		ctx, observability.CollectorName, metav1.GetOptions{},
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !reflect.DeepEqual(deployment.Spec.Template, *template) {
+		t.Fatal("reinstalling the same request changed the Pod template")
+	}
+	if got := deployment.Spec.Template.Annotations[collectorTLSFingerprintAnnotation]; got != fingerprint {
+		t.Fatalf("TLS fingerprint = %q, want %q", got, fingerprint)
+	}
+	tlsSecret, err = client.CoreV1().Secrets(collectorNamespace).Get(
+		ctx, collectorTLSSecretName, metav1.GetOptions{},
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !reflect.DeepEqual(tlsSecret.Data, tlsData) {
+		t.Fatal("reinstalling the same request rewrote the TLS material")
+	}
+
+	// A configuration-only change belongs in the ConfigMap and nowhere else:
+	// the running process reads it at its next check, so no rollout is needed.
+	changed := installRequest()
+	changed.ScrapeInterval = "15s"
+	changed.KubeStateMetrics = request.KubeStateMetrics
+	if _, err := install(changed); err != nil {
+		t.Fatal(err)
+	}
+	configMap, err := client.CoreV1().ConfigMaps(collectorNamespace).Get(
+		ctx, observability.CollectorConfigMapName, metav1.GetOptions{},
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(
+		configMap.Data[observability.CollectorConfigKey], "scrape_interval: 15s",
+	) {
+		t.Fatal("the config-only reinstall did not update the scrape configuration")
+	}
+	deployment, err = client.AppsV1().Deployments(collectorNamespace).Get(
+		ctx, observability.CollectorName, metav1.GetOptions{},
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !reflect.DeepEqual(deployment.Spec.Template, *template) {
+		t.Fatal("a config-only change rolled the collector Pod")
+	}
+}
+
 func TestCollectorRefusesObjectsItDoesNotOwn(t *testing.T) {
 	t.Parallel()
 
 	// A Cluster already running its own vmagent under the same name. Adopting
-	// it would let an install overwrite something ZKE never created.
+	// it would let an install overwrite something YCE never created.
 	client := fake.NewClientset(&appsv1.Deployment{
 		ObjectMeta: metav1.ObjectMeta{
 			Name:      observability.CollectorName,
@@ -190,10 +345,10 @@ func TestCollectorRefusesObjectsItDoesNotOwn(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// Reported as not installed: it is not ZKE's collector, and saying it is
+	// Reported as not installed: it is not YCE's collector, and saying it is
 	// would offer an uninstall that deletes a stranger's workload.
 	if status.GetState().GetInstalled() {
-		t.Fatal("a foreign Deployment was reported as the ZKE collector")
+		t.Fatal("a foreign Deployment was reported as the YCE collector")
 	}
 	removal, err := handler(&agentv1.MetricsCollectorRequest{
 		Action: agentv1.MetricsCollectorAction_METRICS_COLLECTOR_ACTION_UNINSTALL,
@@ -207,7 +362,7 @@ func TestCollectorRefusesObjectsItDoesNotOwn(t *testing.T) {
 	if _, err := client.AppsV1().Deployments(collectorNamespace).Get(
 		context.Background(), observability.CollectorName, metav1.GetOptions{},
 	); err != nil {
-		t.Fatal("uninstall deleted a Deployment ZKE does not manage")
+		t.Fatal("uninstall deleted a Deployment YCE does not manage")
 	}
 }
 
@@ -307,7 +462,7 @@ func TestCollectorScrapeConfigDropsReservedScopeLabels(t *testing.T) {
 	}
 	config := configMap.Data[observability.CollectorConfigKey]
 	if !strings.Contains(config, "labeldrop") ||
-		!strings.Contains(config, "^zke_.*$") {
+		!strings.Contains(config, "^yce_.*$") {
 		t.Fatalf("scrape config does not drop reserved labels:\n%s", config)
 	}
 	if !strings.Contains(config, "scrape_interval: 30s") ||
@@ -465,7 +620,7 @@ func TestCollectorRefusesToInstallWhenItCannotBeReached(t *testing.T) {
 	client := fake.NewClientset()
 	advertised := newKubernetesMetricsCollectorHandler(client, collectorPlacement{
 		Namespace:     collectorNamespace,
-		AdvertisedURL: "http://host.docker.internal:8429",
+		AdvertisedURL: "https://host.docker.internal:8429",
 	}, newMetricsIngestTokens(client, collectorNamespace))
 	if _, err := advertised(context.Background(), installRequest()); err != nil {
 		t.Fatal(err)
@@ -478,7 +633,7 @@ func TestCollectorRefusesToInstallWhenItCannotBeReached(t *testing.T) {
 	}
 	if !containsArgument(
 		deployment.Spec.Template.Spec.Containers[0].Args,
-		"-remoteWrite.url=http://host.docker.internal:8429/api/v1/write",
+		"-remoteWrite.url=https://host.docker.internal:8429/api/v1/write",
 	) {
 		t.Fatalf("collector args = %v", deployment.Spec.Template.Spec.Containers[0].Args)
 	}
@@ -491,4 +646,57 @@ func containsArgument(args []string, want string) bool {
 		}
 	}
 	return false
+}
+
+func TestCollectorScrapeConfigAlignsReloadedScrapeStarts(t *testing.T) {
+	t.Parallel()
+
+	client := fake.NewClientset()
+	request := installRequest()
+	request.KubeStateMetrics = &agentv1.MetricsCollectorComponent{
+		Image:           "registry.k8s.io/kube-state-metrics/kube-state-metrics:v2.19.1",
+		ImagePullPolicy: "IfNotPresent",
+	}
+	request.NodeExporter = &agentv1.MetricsCollectorComponent{
+		Image:           "quay.io/prometheus/node-exporter:v1.9.1",
+		ImagePullPolicy: "IfNotPresent",
+	}
+	if _, err := collectorHandler(client)(request); err != nil {
+		t.Fatal(err)
+	}
+	configMap, err := client.CoreV1().ConfigMaps(collectorNamespace).Get(
+		context.Background(), observability.CollectorConfigMapName, metav1.GetOptions{},
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	config := configMap.Data[observability.CollectorConfigKey]
+	jobs := strings.Count(config, "  - job_name: ")
+	if jobs == 0 {
+		t.Fatal("rendered scrape config has no jobs")
+	}
+	if aligned := strings.Count(config, "    scrape_align_interval: "+collectorScrapeAlignInterval); aligned != jobs {
+		t.Fatalf("scrape_align_interval appears on %d of %d jobs:\n%s", aligned, jobs, config)
+	}
+	if strings.Contains(config, "no_stale_markers") {
+		t.Fatal("rendered scrape config must keep staleness markers enabled")
+	}
+	// kubelet-resource must not honor endpoint timestamps: vmagent reuses cached
+	// explicit timestamps on reload stale markers, which can hide a healthy
+	// resource series until the next scrape outside the replacement window.
+	for _, job := range kubeletScrapeJobs {
+		if job.name != "kubelet-resource" {
+			continue
+		}
+		if job.honorTimestamps {
+			t.Fatal("kubelet-resource must not honor endpoint timestamps")
+		}
+	}
+	if strings.Contains(config, "honor_timestamps: true") {
+		t.Fatalf("rendered scrape config must not honor endpoint timestamps:\n%s", config)
+	}
+	if got := strings.Count(config, "honor_timestamps: false"); got != len(kubeletScrapeJobs) {
+		t.Fatalf("honor_timestamps: false appears %d times for %d kubelet jobs:\n%s",
+			got, len(kubeletScrapeJobs), config)
+	}
 }

@@ -33,8 +33,8 @@ const CRON_EVERY = /^@every\s+\S+$/;
 const CRON_FIELD = /^[-*?,/\dA-Za-z]+$/;
 
 /** The Server owns these keys and refuses a request that carries them. */
-export const RESERVED_LABEL_KEY = "zke.io/workload-id";
-export const RESERVED_ANNOTATION_KEY = "zke.io/description";
+export const RESERVED_LABEL_KEY = "yce.io/workload-id";
+export const RESERVED_ANNOTATION_KEY = "yce.io/description";
 
 const INT32_MAX = 2_147_483_647;
 const MAX_CONTAINERS = 100;
@@ -66,7 +66,7 @@ export const MAX_DESCRIPTION_LENGTH = 1000;
 const MAX_CRON_JOB_NAME_LENGTH = 52;
 
 /** Written by a rolling restart, and not a key an edit form displays. */
-const RESTART_ANNOTATION = "zke.io/restart-request";
+const RESTART_ANNOTATION = "yce.io/restart-request";
 
 /** Radix Select cannot hold an empty value, so "unset" needs a name of its own. */
 export const DEFAULT_OPTION = "__default__";
@@ -585,7 +585,7 @@ function keyValueProblem(rows: KeyValueDraft[], rules: KeyValueRules): string | 
       continue;
     }
     if (key === rules.reservedKey) {
-      return `${key} 是 ZKE 保留键，不能在此设置。`;
+      return `${key} 是 YCE 保留键，不能在此设置。`;
     }
     if (!qualifiedName(key)) {
       return `${rules.label}键 ${key} 不是合法的 Kubernetes 键名。`;

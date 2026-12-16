@@ -17,9 +17,9 @@ import (
 	"k8s.io/apimachinery/pkg/api/resource"
 	k8svalidation "k8s.io/apimachinery/pkg/util/validation"
 
-	"github.com/togettoyou/zke/pkg/server/store"
-	"github.com/togettoyou/zke/pkg/shared/identifier"
-	"github.com/togettoyou/zke/pkg/shared/validation"
+	"yce/pkg/server/store"
+	"yce/pkg/shared/identifier"
+	"yce/pkg/shared/validation"
 )
 
 var (
@@ -567,10 +567,10 @@ func validateProfileInput(input ProfileInput, updating bool) error {
 	}
 	registrationURL, err := url.Parse(strings.TrimSpace(input.RegistrationURL))
 	if err != nil || registrationURL.Host == "" {
-		return invalidInput("注册 URL 必须是包含主机名的完整 HTTP 或 HTTPS 地址")
+		return invalidInput("注册 URL 必须是包含主机名的完整 HTTPS 地址")
 	}
-	if registrationURL.Scheme != "https" && registrationURL.Scheme != "http" {
-		return invalidInput("注册 URL 只支持 HTTP 或 HTTPS")
+	if registrationURL.Scheme != "https" {
+		return invalidInput("注册 URL 只支持 HTTPS；Agent 引导不接受明文 HTTP")
 	}
 	if registrationURL.User != nil {
 		return invalidInput("注册 URL 不能包含用户名或密码")
@@ -578,9 +578,6 @@ func validateProfileInput(input ProfileInput, updating bool) error {
 	if registrationURL.RawQuery != "" || registrationURL.Fragment != "" ||
 		(registrationURL.Path != "" && registrationURL.Path != "/") {
 		return invalidInput("注册 URL 不能包含路径、查询参数或片段")
-	}
-	if registrationURL.Scheme == "http" && strings.TrimSpace(input.RegistrationCACertificatePEM) != "" {
-		return invalidInput("HTTP 注册地址不能配置 HTTPS CA")
 	}
 	if strings.TrimSpace(input.RegistrationCACertificatePEM) != "" &&
 		!validCertificatePEM(input.RegistrationCACertificatePEM) {

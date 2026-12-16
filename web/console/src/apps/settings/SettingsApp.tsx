@@ -121,7 +121,7 @@ function IdentitySection() {
           </span>
         </Row>
         <Row label="用户名">
-          <span className="zke-mono text-foreground text-[13px]">{session?.user.username}</span>
+          <span className="yce-mono text-foreground text-[13px]">{session?.user.username}</span>
         </Row>
         <Row label="用户 ID">
           <IdentifierLabel value={session?.user.id ?? "—"} />
@@ -164,7 +164,7 @@ function IdentitySection() {
                 </div>
                 <div className="flex flex-wrap gap-1">
                   {capability.permissions.map((permission) => (
-                    <Badge key={permission} tone="neutral" className="zke-mono">
+                    <Badge key={permission} tone="neutral" className="yce-mono">
                       {permission}
                     </Badge>
                   ))}
@@ -337,7 +337,7 @@ function SystemSection() {
 
   return (
     <>
-      <Group title="系统状态" hint="来自 ZKE Server 的就绪检查与构建信息">
+      <Group title="系统状态" hint="来自 YCE Server 的就绪检查与构建信息">
         <Row label="Server 就绪状态">
           {/* A dot and a word rather than a filled pill: this is one reading on
               an otherwise quiet list, and a badge would be the loudest thing on
@@ -351,7 +351,7 @@ function SystemSection() {
           {/* A width cap rather than free flow: the row's value side does not
               shrink, so an unstamped build's Go VCS pseudo-version would push
               the label off the card instead of wrapping under itself. */}
-          <span className="zke-mono text-foreground max-w-56 text-right text-[13px] break-all">
+          <span className="yce-mono text-foreground max-w-56 text-right text-[13px] break-all">
             {session?.server_version || "—"}
           </span>
         </Row>

@@ -2,7 +2,7 @@ package middleware
 
 import (
 	"github.com/gin-gonic/gin"
-	"github.com/togettoyou/zke/pkg/server/rbac"
+	"yce/pkg/server/rbac"
 )
 
 type ProtectedNamespaceGrant struct {
@@ -10,7 +10,7 @@ type ProtectedNamespaceGrant struct {
 	Agent  bool
 }
 
-const protectedNamespaceGrantContextKey = "zke.protected_namespace_grant"
+const protectedNamespaceGrantContextKey = "yce.protected_namespace_grant"
 
 // ResolveClusterProtectedNamespaceGrant records the two exceptional mutation
 // grants for operations such as Node drain whose affected Namespaces are known

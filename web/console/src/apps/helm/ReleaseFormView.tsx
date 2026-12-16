@@ -726,7 +726,7 @@ function ApplyStep({
  */
 function ReleaseNotes({ notes }: { notes: string }) {
   return (
-    <pre className="zke-mono text-muted-foreground border-border bg-surface-muted/60 rounded-control border p-2.5 text-xs leading-relaxed whitespace-pre-wrap">
+    <pre className="yce-mono text-muted-foreground border-border bg-surface-muted/60 rounded-control border p-2.5 text-xs leading-relaxed whitespace-pre-wrap">
       {notes}
     </pre>
   );

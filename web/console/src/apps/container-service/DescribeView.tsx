@@ -409,7 +409,7 @@ export function DescribeView({
       {
         header: "次数",
         size: 70,
-        cell: ({ row }) => <span className="zke-tnum">{row.original.count || 1}</span>,
+        cell: ({ row }) => <span className="yce-tnum">{row.original.count || 1}</span>,
       },
       {
         header: "最近发生",
@@ -685,9 +685,9 @@ function ConditionEvidenceSection({
             >
               <div className="flex flex-wrap items-center gap-2 text-xs">
                 <span className="text-foreground font-medium">{condition.type}</span>
-                <span className="zke-mono text-subtle-foreground">{condition.status}</span>
+                <span className="yce-mono text-subtle-foreground">{condition.status}</span>
                 {condition.reason ? (
-                  <span className="zke-mono text-subtle-foreground">{condition.reason}</span>
+                  <span className="yce-mono text-subtle-foreground">{condition.reason}</span>
                 ) : null}
               </div>
               {condition.message ? (
@@ -843,7 +843,7 @@ function RelatedSection({
           <div className="text-subtle-foreground flex flex-wrap items-center gap-1.5 text-xs">
             <span>就绪 {healthy.length} 个：</span>
             {healthy.map((pod) => (
-              <span key={pod.uid} className="zke-mono break-all">
+              <span key={pod.uid} className="yce-mono break-all">
                 {family === "node" && pod.namespace ? `${pod.namespace}/${pod.name}` : pod.name}
               </span>
             ))}
@@ -942,9 +942,9 @@ function PersistentVolumeClaimDiagnosticSummary({ data }: { data: KubernetesDesc
             >
               <div className="flex flex-wrap items-center gap-2">
                 <span className="text-foreground font-medium">{condition.type}</span>
-                <span className="zke-mono text-subtle-foreground">{condition.status}</span>
+                <span className="yce-mono text-subtle-foreground">{condition.status}</span>
                 {condition.reason ? (
-                  <span className="zke-mono text-subtle-foreground">{condition.reason}</span>
+                  <span className="yce-mono text-subtle-foreground">{condition.reason}</span>
                 ) : null}
               </div>
               {condition.message ? (
@@ -1143,7 +1143,7 @@ function GatewayDiagnosticSummary({ data }: { data: KubernetesDescribe }) {
                       {FINDING_LABELS[finding.code]?.title ?? finding.code}
                     </Badge>
                     {finding.reason ? (
-                      <span className="zke-mono text-subtle-foreground text-xs">
+                      <span className="yce-mono text-subtle-foreground text-xs">
                         {finding.reason}
                       </span>
                     ) : null}
@@ -1185,7 +1185,7 @@ function GatewayRouteDiagnosticSummary({ data }: { data: KubernetesDescribe }) {
                 {parent.parent.namespace ? `${parent.parent.namespace}/` : ""}
                 {parent.parent.name || "未知父级"}
               </span>
-              <span className="zke-mono text-subtle-foreground text-xs break-all">
+              <span className="yce-mono text-subtle-foreground text-xs break-all">
                 {parent.controller_name || "未知 Controller"}
               </span>
             </div>
@@ -1297,7 +1297,7 @@ function AutoscalerDiagnosticSummary({ data }: { data: KubernetesDescribe }) {
               <div className="flex flex-wrap items-center gap-1.5">
                 <Badge tone="warning">{FINDING_LABELS[finding.code]?.title ?? finding.code}</Badge>
                 {finding.reason ? (
-                  <span className="zke-mono text-subtle-foreground text-xs">{finding.reason}</span>
+                  <span className="yce-mono text-subtle-foreground text-xs">{finding.reason}</span>
                 ) : null}
               </div>
               {finding.message ? (
@@ -1330,11 +1330,11 @@ function PolicyDiagnosticSummary({ data }: { data: KubernetesDescribe }) {
                 key={usage.resource}
                 className="border-border/60 rounded-control flex flex-wrap items-center justify-between gap-2 border p-2.5"
               >
-                <span className="zke-mono text-foreground text-[13px] break-all">
+                <span className="yce-mono text-foreground text-[13px] break-all">
                   {usage.resource}
                 </span>
                 <div className="flex items-center gap-2">
-                  <span className="zke-mono text-muted-foreground text-xs">
+                  <span className="yce-mono text-muted-foreground text-xs">
                     {usage.used} / {usage.hard}
                   </span>
                   <Badge tone={usage.exhausted ? "warning" : "success"}>
@@ -1381,7 +1381,7 @@ function DiagnosticValue({ label, value }: { label: string; value: string }) {
   return (
     <div className="border-border/60 rounded-control min-w-0 border p-2.5">
       <p className="text-subtle-foreground text-xs">{label}</p>
-      <p className="zke-mono text-foreground mt-1 text-[13px] break-all">{value}</p>
+      <p className="yce-mono text-foreground mt-1 text-[13px] break-all">{value}</p>
     </div>
   );
 }
@@ -1435,7 +1435,7 @@ function RelatedRow({
               <span className="text-muted-foreground text-xs break-all">容器 {finding.scope}</span>
             ) : null}
             {finding.exit_code !== undefined ? (
-              <span className="zke-tnum text-subtle-foreground text-xs">
+              <span className="yce-tnum text-subtle-foreground text-xs">
                 退出码 {finding.exit_code}
               </span>
             ) : null}
@@ -1477,12 +1477,12 @@ function FindingCard({
           <span className="text-muted-foreground text-xs break-all">容器 {finding.scope}</span>
         ) : null}
         {finding.reason ? (
-          <span className="zke-mono text-subtle-foreground text-xs break-all">
+          <span className="yce-mono text-subtle-foreground text-xs break-all">
             {finding.reason}
           </span>
         ) : null}
         {finding.exit_code !== undefined ? (
-          <span className="zke-tnum text-subtle-foreground text-xs">
+          <span className="yce-tnum text-subtle-foreground text-xs">
             退出码 {finding.exit_code}
           </span>
         ) : null}
@@ -1512,11 +1512,11 @@ function FindingCard({
               <button
                 key={`${item.kind}-${item.name}`}
                 type="button"
-                // `zke-focus`, like every other control: this used to draw its
+                // `yce-focus`, like every other control: this used to draw its
                 // own ring off `ring-accent`, which is not a token this theme
                 // defines — so the rule generated nothing and the only thing
                 // left was `outline-none`, i.e. no keyboard focus at all.
-                className="zke-focus border-border/60 hover:bg-surface-muted rounded-full border px-2 py-0.5 transition-colors"
+                className="yce-focus border-border/60 hover:bg-surface-muted rounded-full border px-2 py-0.5 transition-colors"
                 onClick={() => onFocusEvidence(item.kind, item.name)}
               >
                 {evidenceLabel(item.kind)} · {item.name}

@@ -1,4 +1,4 @@
-module github.com/togettoyou/zke
+module yce
 
 go 1.26.0
 

@@ -4,11 +4,12 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"strings"
 	"testing"
 	"time"
 
-	"github.com/togettoyou/zke/pkg/server/store"
+	"yce/pkg/server/store"
 )
 
 const (
@@ -1016,5 +1017,64 @@ func TestTextAttachmentsCanBeAddedListedAndDeleted(t *testing.T) {
 	})
 	if !errors.Is(err, ErrInvalidInput) {
 		t.Fatalf("binary attachment should be rejected, got %v", err)
+	}
+}
+
+func TestAttachmentUploadsAreBoundedPerSession(t *testing.T) {
+	t.Parallel()
+
+	fake := newFakeStore()
+	service := newTestService(fake)
+	now := time.Now().UTC()
+	add := func(name, content string) error {
+		_, err := service.AddAttachment(context.Background(), AttachmentInput{
+			SessionID: testSessionID, InitiatorUserID: testUserID,
+			Name: name, MediaType: "text/plain", Content: content, Now: now,
+		})
+		return err
+	}
+	for index := 0; index < maxSessionAttachments; index++ {
+		if err := add(fmt.Sprintf("note-%d.txt", index), "x"); err != nil {
+			t.Fatalf("attachment %d: %v", index, err)
+		}
+	}
+	if err := add("one-too-many.txt", "x"); !errors.Is(err, ErrInvalidInput) {
+		t.Fatalf("attachment count limit error = %v, want ErrInvalidInput", err)
+	}
+
+	fake = newFakeStore()
+	service = newTestService(fake)
+	chunk := strings.Repeat("x", 256*1024)
+	for index := 0; index < 4; index++ {
+		if err := add(chunkName(index), chunk); err != nil {
+			t.Fatalf("sized attachment %d: %v", index, err)
+		}
+	}
+	if err := add("over-budget.txt", "x"); !errors.Is(err, ErrInvalidInput) {
+		t.Fatalf("attachment size budget error = %v, want ErrInvalidInput", err)
+	}
+}
+
+func chunkName(index int) string {
+	return fmt.Sprintf("chunk-%d.txt", index)
+}
+
+func TestAttachmentUploadRejectsUntrustedTextShape(t *testing.T) {
+	t.Parallel()
+
+	service := newTestService(newFakeStore())
+	now := time.Now().UTC()
+	for name, content := range map[string]string{
+		"line\nbreak.txt": "content",
+		"nul\x00.txt":     "content",
+		"invalid.md":      string([]byte{0xff, 0xfe}),
+	} {
+		_, err := service.AddAttachment(context.Background(), AttachmentInput{
+			SessionID: testSessionID, InitiatorUserID: testUserID,
+			Name: name, MediaType: "text/plain", Content: content, Now: now,
+		})
+		if !errors.Is(err, ErrInvalidInput) {
+			t.Errorf("attachment %q error = %v, want ErrInvalidInput", name, err)
+		}
 	}
 }

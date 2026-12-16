@@ -9,13 +9,13 @@ import (
 	"sync"
 	"time"
 
-	"github.com/togettoyou/zke/pkg/server/kubernetesresource"
-	"github.com/togettoyou/zke/pkg/shared/validation"
 	"golang.org/x/sync/errgroup"
 	corev1 "k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/api/resource"
 	"k8s.io/apimachinery/pkg/runtime"
 	resourcehelper "k8s.io/component-helpers/resource"
+	"yce/pkg/server/kubernetesresource"
+	"yce/pkg/shared/validation"
 )
 
 const (

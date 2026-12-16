@@ -5,10 +5,10 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
-	"github.com/togettoyou/zke/pkg/server/accessmanagement"
-	"github.com/togettoyou/zke/pkg/server/auditaction"
-	httpmiddleware "github.com/togettoyou/zke/pkg/server/httpapi/middleware"
-	"github.com/togettoyou/zke/pkg/server/rbac"
+	"yce/pkg/server/accessmanagement"
+	"yce/pkg/server/auditaction"
+	httpmiddleware "yce/pkg/server/httpapi/middleware"
+	"yce/pkg/server/rbac"
 )
 
 // Roles, on endpoints of their own.
@@ -64,6 +64,10 @@ type updateRoleRequest struct {
 var roleErrors = append([]errorMapping{
 	{accessmanagement.ErrRoleBuiltin, http.StatusConflict, "builtin_role", "builtin roles cannot be changed or deleted"},
 	{accessmanagement.ErrRoleInUse, http.StatusConflict, "role_in_use", "role is still bound and cannot be deleted"},
+	// 409 rather than 403: the caller may hold every permission and the request
+	// is well formed. What is in the way is that this role is already a live
+	// global grant, and widening it needs a new role and an approved binding.
+	{accessmanagement.ErrRoleBoundPrivilege, http.StatusConflict, "role_bound_privilege", "a globally bound role cannot gain management authority through an edit"},
 }, accessManagementErrors...)
 
 func (handler *accessManagementHandler) listRoles(c *gin.Context) {

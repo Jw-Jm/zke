@@ -12,12 +12,12 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
-	agentv1 "github.com/togettoyou/zke/api/agent/v1"
-	"github.com/togettoyou/zke/pkg/server/audit"
-	"github.com/togettoyou/zke/pkg/server/auditaction"
-	httpmiddleware "github.com/togettoyou/zke/pkg/server/httpapi/middleware"
-	"github.com/togettoyou/zke/pkg/server/kubernetesresource"
-	"github.com/togettoyou/zke/pkg/shared/kubernetescatalog"
+	agentv1 "yce/api/agent/v1"
+	"yce/pkg/server/audit"
+	"yce/pkg/server/auditaction"
+	httpmiddleware "yce/pkg/server/httpapi/middleware"
+	"yce/pkg/server/kubernetesresource"
+	"yce/pkg/shared/kubernetescatalog"
 )
 
 const maxKubernetesMutationRequestBytes = 4 * 1024 * 1024
@@ -727,7 +727,7 @@ func kubernetesResourceErrorMappings() []errorMapping {
 		{kubernetesresource.ErrClusterTimeout, http.StatusGatewayTimeout, "cluster_api_timeout", "Kubernetes API request timed out"},
 		{kubernetesresource.ErrClusterUnauthenticated, http.StatusBadGateway, "cluster_api_unauthenticated", "Agent Kubernetes credentials were rejected"},
 		{kubernetesresource.ErrClusterAccessDenied, http.StatusBadGateway, "cluster_api_forbidden", "Agent is not allowed to read the Kubernetes resource"},
-		// ZKE's own boundaries rather than the Kubernetes API Server's, so 403
+		// YCE's own boundaries rather than the Kubernetes API Server's, so 403
 		// and not 502: the request was understood, it will never be served, and
 		// repeating it — by a client retry or by granting the Agent more — will
 		// not change that.
@@ -736,11 +736,11 @@ func kubernetesResourceErrorMappings() []errorMapping {
 		// caller holding the Secret permission would be written. What is missing
 		// is the permission being handed out, not the shape of the request.
 		{kubernetesresource.ErrSecretRuleForbidden, http.StatusForbidden, "secret_rule_forbidden", "rule grants Secret access the caller does not hold: reading requires cluster.secret.read, writing requires cluster.secret.manage"},
-		{kubernetesresource.ErrRoleRefForbidden, http.StatusForbidden, "role_ref_forbidden", "binding refers to the Cluster Agent's own ClusterRole, which ZKE cannot create or add subjects to"},
+		{kubernetesresource.ErrRoleRefForbidden, http.StatusForbidden, "role_ref_forbidden", "binding refers to the Cluster Agent's own ClusterRole, which YCE cannot create or add subjects to"},
 		{kubernetesresource.ErrResponseTooLarge, http.StatusBadGateway, "agent_response_too_large", "Agent response exceeded the configured limit"},
 		{kubernetesresource.ErrIdempotencyConflict, http.StatusConflict, "idempotency_conflict", "idempotency key was already used for another Kubernetes resource request"},
 		{kubernetesresource.ErrUpstreamConflict, http.StatusConflict, "cluster_api_conflict", "Kubernetes resource changed during the request"},
-		{kubernetesresource.ErrManagedResource, http.StatusConflict, "managed_resource", "cluster-scoped ZKE-managed authorization resources cannot be changed through this API"},
+		{kubernetesresource.ErrManagedResource, http.StatusConflict, "managed_resource", "cluster-scoped YCE-managed authorization resources cannot be changed through this API"},
 		{kubernetesresource.ErrInvalidResponse, http.StatusBadGateway, "invalid_agent_response", "Agent returned an invalid resource response"},
 		{kubernetesresource.ErrUpstreamFailure, http.StatusBadGateway, "cluster_api_error", "Kubernetes resource query failed"},
 	}

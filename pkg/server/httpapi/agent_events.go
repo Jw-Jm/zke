@@ -9,9 +9,9 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
-	"github.com/togettoyou/zke/pkg/server/agentstatus"
-	httpmiddleware "github.com/togettoyou/zke/pkg/server/httpapi/middleware"
-	"github.com/togettoyou/zke/pkg/server/rbac"
+	"yce/pkg/server/agentstatus"
+	httpmiddleware "yce/pkg/server/httpapi/middleware"
+	"yce/pkg/server/rbac"
 )
 
 const (

@@ -13,13 +13,13 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/jackc/pgx/v5/pgxpool"
-	agentv1 "github.com/togettoyou/zke/api/agent/v1"
-	"github.com/togettoyou/zke/pkg/server/audit"
-	"github.com/togettoyou/zke/pkg/server/auth"
-	"github.com/togettoyou/zke/pkg/server/kubernetesresource"
-	"github.com/togettoyou/zke/pkg/server/rbac"
-	"github.com/togettoyou/zke/pkg/server/store"
-	"github.com/togettoyou/zke/pkg/shared/kubernetescatalog"
+	agentv1 "yce/api/agent/v1"
+	"yce/pkg/server/audit"
+	"yce/pkg/server/auth"
+	"yce/pkg/server/kubernetesresource"
+	"yce/pkg/server/rbac"
+	"yce/pkg/server/store"
+	"yce/pkg/shared/kubernetescatalog"
 )
 
 // The manifest endpoint's authorization, end to end.
@@ -27,7 +27,7 @@ import (
 // The unit tests decide the rule; this decides that the rule is what the
 // deployed Server applies. Everything between a session cookie and the Agent is
 // real: the route table, CSRF, `RequireCluster`, the grant middleware reading
-// role bindings out of PostgreSQL, the manifest service, and the resource layer
+// role bindings out of the database, the manifest service, and the resource layer
 // with its unexported Secret and Namespace flags. Only the Cluster is a stand-in.
 //
 // It is worth having as a separate layer because the failure it catches is a

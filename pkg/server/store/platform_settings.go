@@ -329,20 +329,22 @@ FROM agent_endpoint_profiles
 WHERE id::text = ANY($3::text[])
   AND registration_url = $1
   AND quic_address = $2
+  AND registration_ca_certificate_pem = $4
 ORDER BY id
-LIMIT 1`, input.RegistrationURL, input.QUICAddress, input.PresetProfileIDs).Scan(&profileID)
+LIMIT 1`, input.RegistrationURL, input.QUICAddress,
+		input.PresetProfileIDs, input.RegistrationCACertificatePEM).Scan(&profileID)
 	if errors.Is(err, pgx.ErrNoRows) {
 		profileID = input.ReservedID
 		_, err = transaction.Exec(ctx, `
 INSERT INTO agent_endpoint_profiles (
     id, name, registration_url, quic_address,
     registration_ca_certificate_pem, enabled, created_at, updated_at
-) VALUES ($1, $2, $3, $4, '', true, $5, $5)
+) VALUES ($1, $2, $3, $4, $5, true, $6, $6)
 ON CONFLICT (id) DO UPDATE
 SET name = EXCLUDED.name,
     registration_url = EXCLUDED.registration_url,
     quic_address = EXCLUDED.quic_address,
-    registration_ca_certificate_pem = '',
+    registration_ca_certificate_pem = EXCLUDED.registration_ca_certificate_pem,
     enabled = true,
     revision = agent_endpoint_profiles.revision + 1,
     updated_by_user_id = NULL,
@@ -350,9 +352,11 @@ SET name = EXCLUDED.name,
 WHERE agent_endpoint_profiles.name IS DISTINCT FROM EXCLUDED.name
    OR agent_endpoint_profiles.registration_url IS DISTINCT FROM EXCLUDED.registration_url
    OR agent_endpoint_profiles.quic_address IS DISTINCT FROM EXCLUDED.quic_address
-   OR agent_endpoint_profiles.registration_ca_certificate_pem IS DISTINCT FROM ''
+   OR agent_endpoint_profiles.registration_ca_certificate_pem
+      IS DISTINCT FROM EXCLUDED.registration_ca_certificate_pem
    OR agent_endpoint_profiles.enabled = false`,
-			profileID, input.ReservedName, input.RegistrationURL, input.QUICAddress, input.Now)
+			profileID, input.ReservedName, input.RegistrationURL, input.QUICAddress,
+			input.RegistrationCACertificatePEM, input.Now)
 	}
 	if err != nil {
 		return AgentEndpointProfile{}, fmt.Errorf("reconcile platform default endpoint profile: %w", err)

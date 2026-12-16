@@ -140,7 +140,7 @@ function HorizontalPodAutoscalerSection({
         cell: ({ row }) => (
           <div className="flex flex-col gap-0.5">
             <span className="text-foreground font-medium break-all">{row.original.name}</span>
-            <span className="zke-mono text-subtle-foreground text-xs whitespace-nowrap">
+            <span className="yce-mono text-subtle-foreground text-xs whitespace-nowrap">
               {row.original.uid || "UID 尚未分配"}
             </span>
           </div>
@@ -161,10 +161,10 @@ function HorizontalPodAutoscalerSection({
         size: 130,
         cell: ({ row }) => (
           <div className="flex flex-col gap-0.5">
-            <span className="zke-tnum text-foreground">
+            <span className="yce-tnum text-foreground">
               {row.original.current_replicas} → {row.original.desired_replicas}
             </span>
-            <span className="text-subtle-foreground zke-tnum text-xs">
+            <span className="text-subtle-foreground yce-tnum text-xs">
               区间 {row.original.min_replicas}–{row.original.max_replicas}
             </span>
           </div>
@@ -173,7 +173,7 @@ function HorizontalPodAutoscalerSection({
       {
         header: "指标",
         size: 80,
-        cell: ({ row }) => <span className="zke-tnum">{row.original.metric_count}</span>,
+        cell: ({ row }) => <span className="yce-tnum">{row.original.metric_count}</span>,
       },
       {
         header: "状态",
@@ -551,7 +551,7 @@ function AutoscalerDetailCards({
           value={
             <span className="break-all">
               {item.target.kind}/{item.target.name}
-              <span className="zke-mono text-subtle-foreground ml-2 text-xs">
+              <span className="yce-mono text-subtle-foreground ml-2 text-xs">
                 {item.target.api_version}
               </span>
             </span>
@@ -560,7 +560,7 @@ function AutoscalerDetailCards({
         <DetailRow
           label="副本区间"
           value={
-            <span className="zke-tnum">
+            <span className="yce-tnum">
               {item.min_replicas} – {item.max_replicas}
             </span>
           }
@@ -568,7 +568,7 @@ function AutoscalerDetailCards({
         <DetailRow
           label="当前 / 期望"
           value={
-            <span className="zke-tnum">
+            <span className="yce-tnum">
               {item.current_replicas} → {item.desired_replicas}
             </span>
           }
@@ -577,7 +577,7 @@ function AutoscalerDetailCards({
         <DetailRow
           label="Generation"
           value={
-            <span className="zke-tnum">
+            <span className="yce-tnum">
               {item.generation}（已观察 {item.observed_generation ?? "—"}）
             </span>
           }
@@ -710,7 +710,7 @@ function AutoscalerTrendCard({
                     .map((point) => (
                       <tr key={point.timestamp} className="border-border/60 border-b">
                         <td className="py-1 pr-3">{formatAbsolute(point.timestamp)}</td>
-                        <td className="zke-tnum py-1 pr-3">
+                        <td className="yce-tnum py-1 pr-3">
                           {point.current_replicas} → {point.desired_replicas}
                         </td>
                         <td className="py-1">
@@ -741,7 +741,7 @@ function BehaviorCard({ behavior }: { behavior: KubernetesHPABehavior }) {
         {rules.select_policy ?? "默认"}
       </span>
       {rules.policies.map((policy, index) => (
-        <span key={index} className="zke-mono text-muted-foreground text-xs">
+        <span key={index} className="yce-mono text-muted-foreground text-xs">
           {policy.type} {policy.value} / {policy.period_seconds}s
         </span>
       ))}

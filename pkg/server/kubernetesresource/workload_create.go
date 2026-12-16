@@ -17,7 +17,7 @@ import (
 )
 
 const (
-	workloadSelectorLabel   = "zke.io/workload-id"
+	workloadSelectorLabel   = "yce.io/workload-id"
 	maxWorkloadContainers   = 100
 	maxWorkloadImageBytes   = 2048
 	maxCronJobScheduleBytes = 512

@@ -1,5 +1,5 @@
 // Package customapplications manages Project-scoped entries shown as
-// applications on the ZKE desktop.
+// applications on the YCE desktop.
 package customapplications
 
 import (
@@ -11,9 +11,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/togettoyou/zke/pkg/server/store"
-	"github.com/togettoyou/zke/pkg/shared/identifier"
-	"github.com/togettoyou/zke/pkg/shared/validation"
+	"yce/pkg/server/store"
+	"yce/pkg/shared/identifier"
+	"yce/pkg/shared/validation"
 )
 
 var (

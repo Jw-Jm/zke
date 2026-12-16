@@ -12,10 +12,10 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/gorilla/websocket"
-	agentv1 "github.com/togettoyou/zke/api/agent/v1"
-	"github.com/togettoyou/zke/pkg/server/auth"
-	"github.com/togettoyou/zke/pkg/server/podexec"
-	"github.com/togettoyou/zke/pkg/shared/agentprotocol"
+	agentv1 "yce/api/agent/v1"
+	"yce/pkg/server/auth"
+	"yce/pkg/server/podexec"
+	"yce/pkg/shared/agentprotocol"
 )
 
 func TestKubernetesPodExecCreateBindsIdentityTargetAndConfirmation(t *testing.T) {
@@ -167,13 +167,13 @@ func TestPodExecSameOriginRequiresExactHost(t *testing.T) {
 		origin string
 		valid  bool
 	}{
-		{"https://zke.example.com", true},
-		{"http://zke.example.com", false},
+		{"https://yce.example.com", true},
+		{"http://yce.example.com", false},
 		{"https://evil.example.com", false},
 		{"null", false},
 		{"", false},
 	} {
-		request := httptest.NewRequest(http.MethodGet, "https://zke.example.com/terminal", nil)
+		request := httptest.NewRequest(http.MethodGet, "https://yce.example.com/terminal", nil)
 		request.Header.Set("Origin", test.origin)
 		if got := podExecSameOrigin(request, ""); got != test.valid {
 			t.Fatalf("origin %q valid=%t, want %t", test.origin, got, test.valid)
@@ -184,9 +184,9 @@ func TestPodExecSameOriginRequiresExactHost(t *testing.T) {
 func TestPodExecSameOriginUsesConfiguredPublicHTTPSchemeBehindTLSProxy(t *testing.T) {
 	t.Parallel()
 
-	request := httptest.NewRequest(http.MethodGet, "http://zke-server:8080/terminal", nil)
-	request.Host = "zke.example.com"
-	request.Header.Set("Origin", "https://zke.example.com")
+	request := httptest.NewRequest(http.MethodGet, "http://yce-server:8080/terminal", nil)
+	request.Host = "yce.example.com"
+	request.Header.Set("Origin", "https://yce.example.com")
 	request.Header.Set("X-Forwarded-Proto", "https")
 
 	if podExecSameOrigin(request, "") {

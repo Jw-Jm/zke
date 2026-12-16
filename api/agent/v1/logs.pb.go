@@ -139,7 +139,7 @@ func (x *PodLogsRequest) GetMaxBytes() uint64 {
 
 type PodLogsResponse struct {
 	state                protoimpl.MessageState `protogen:"open.v1"`
-	Result               ResultCode             `protobuf:"varint,1,opt,name=result,proto3,enum=zke.agent.v1.ResultCode" json:"result,omitempty"`
+	Result               ResultCode             `protobuf:"varint,1,opt,name=result,proto3,enum=yce.agent.v1.ResultCode" json:"result,omitempty"`
 	KubernetesStatusCode int32                  `protobuf:"varint,2,opt,name=kubernetes_status_code,json=kubernetesStatusCode,proto3" json:"kubernetes_status_code,omitempty"`
 	Reason               string                 `protobuf:"bytes,3,opt,name=reason,proto3" json:"reason,omitempty"`
 	Message              string                 `protobuf:"bytes,4,opt,name=message,proto3" json:"message,omitempty"`
@@ -283,7 +283,7 @@ func (x *PodLogsChunk) GetData() []byte {
 
 type PodLogsTrailer struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	Result        ResultCode             `protobuf:"varint,1,opt,name=result,proto3,enum=zke.agent.v1.ResultCode" json:"result,omitempty"`
+	Result        ResultCode             `protobuf:"varint,1,opt,name=result,proto3,enum=yce.agent.v1.ResultCode" json:"result,omitempty"`
 	Reason        string                 `protobuf:"bytes,2,opt,name=reason,proto3" json:"reason,omitempty"`
 	Message       string                 `protobuf:"bytes,3,opt,name=message,proto3" json:"message,omitempty"`
 	BytesSent     uint64                 `protobuf:"varint,4,opt,name=bytes_sent,json=bytesSent,proto3" json:"bytes_sent,omitempty"`
@@ -443,7 +443,7 @@ var File_api_agent_v1_logs_proto protoreflect.FileDescriptor
 
 const file_api_agent_v1_logs_proto_rawDesc = "" +
 	"\n" +
-	"\x17api/agent/v1/logs.proto\x12\fzke.agent.v1\x1a\x19api/agent/v1/stream.proto\"\xe0\x02\n" +
+	"\x17api/agent/v1/logs.proto\x12\fyce.agent.v1\x1a\x19api/agent/v1/stream.proto\"\xe0\x02\n" +
 	"\x0ePodLogsRequest\x12\x1c\n" +
 	"\tnamespace\x18\x01 \x01(\tR\tnamespace\x12\x19\n" +
 	"\bpod_name\x18\x02 \x01(\tR\apodName\x12\x17\n" +
@@ -462,7 +462,7 @@ const file_api_agent_v1_logs_proto_rawDesc = "" +
 	"\v_tail_linesB\x10\n" +
 	"\x0e_since_seconds\"\x9d\x02\n" +
 	"\x0fPodLogsResponse\x120\n" +
-	"\x06result\x18\x01 \x01(\x0e2\x18.zke.agent.v1.ResultCodeR\x06result\x124\n" +
+	"\x06result\x18\x01 \x01(\x0e2\x18.yce.agent.v1.ResultCodeR\x06result\x124\n" +
 	"\x16kubernetes_status_code\x18\x02 \x01(\x05R\x14kubernetesStatusCode\x12\x16\n" +
 	"\x06reason\x18\x03 \x01(\tR\x06reason\x12\x18\n" +
 	"\amessage\x18\x04 \x01(\tR\amessage\x12\x17\n" +
@@ -473,16 +473,16 @@ const file_api_agent_v1_logs_proto_rawDesc = "" +
 	"\fPodLogsChunk\x12\x12\n" +
 	"\x04data\x18\x01 \x01(\fR\x04data\"\xb8\x01\n" +
 	"\x0ePodLogsTrailer\x120\n" +
-	"\x06result\x18\x01 \x01(\x0e2\x18.zke.agent.v1.ResultCodeR\x06result\x12\x16\n" +
+	"\x06result\x18\x01 \x01(\x0e2\x18.yce.agent.v1.ResultCodeR\x06result\x12\x16\n" +
 	"\x06reason\x18\x02 \x01(\tR\x06reason\x12\x18\n" +
 	"\amessage\x18\x03 \x01(\tR\amessage\x12\x1d\n" +
 	"\n" +
 	"bytes_sent\x18\x04 \x01(\x04R\tbytesSent\x12#\n" +
 	"\rlimit_reached\x18\x05 \x01(\bR\flimitReached\"\x87\x01\n" +
 	"\fPodLogsFrame\x122\n" +
-	"\x05chunk\x18\x01 \x01(\v2\x1a.zke.agent.v1.PodLogsChunkH\x00R\x05chunk\x128\n" +
-	"\atrailer\x18\x02 \x01(\v2\x1c.zke.agent.v1.PodLogsTrailerH\x00R\atrailerB\t\n" +
-	"\amessageB0Z.github.com/togettoyou/zke/api/agent/v1;agentv1b\x06proto3"
+	"\x05chunk\x18\x01 \x01(\v2\x1a.yce.agent.v1.PodLogsChunkH\x00R\x05chunk\x128\n" +
+	"\atrailer\x18\x02 \x01(\v2\x1c.yce.agent.v1.PodLogsTrailerH\x00R\atrailerB\t\n" +
+	"\amessageB\x1aZ\x18yce/api/agent/v1;agentv1b\x06proto3"
 
 var (
 	file_api_agent_v1_logs_proto_rawDescOnce sync.Once
@@ -498,18 +498,18 @@ func file_api_agent_v1_logs_proto_rawDescGZIP() []byte {
 
 var file_api_agent_v1_logs_proto_msgTypes = make([]protoimpl.MessageInfo, 5)
 var file_api_agent_v1_logs_proto_goTypes = []any{
-	(*PodLogsRequest)(nil),  // 0: zke.agent.v1.PodLogsRequest
-	(*PodLogsResponse)(nil), // 1: zke.agent.v1.PodLogsResponse
-	(*PodLogsChunk)(nil),    // 2: zke.agent.v1.PodLogsChunk
-	(*PodLogsTrailer)(nil),  // 3: zke.agent.v1.PodLogsTrailer
-	(*PodLogsFrame)(nil),    // 4: zke.agent.v1.PodLogsFrame
-	(ResultCode)(0),         // 5: zke.agent.v1.ResultCode
+	(*PodLogsRequest)(nil),  // 0: yce.agent.v1.PodLogsRequest
+	(*PodLogsResponse)(nil), // 1: yce.agent.v1.PodLogsResponse
+	(*PodLogsChunk)(nil),    // 2: yce.agent.v1.PodLogsChunk
+	(*PodLogsTrailer)(nil),  // 3: yce.agent.v1.PodLogsTrailer
+	(*PodLogsFrame)(nil),    // 4: yce.agent.v1.PodLogsFrame
+	(ResultCode)(0),         // 5: yce.agent.v1.ResultCode
 }
 var file_api_agent_v1_logs_proto_depIdxs = []int32{
-	5, // 0: zke.agent.v1.PodLogsResponse.result:type_name -> zke.agent.v1.ResultCode
-	5, // 1: zke.agent.v1.PodLogsTrailer.result:type_name -> zke.agent.v1.ResultCode
-	2, // 2: zke.agent.v1.PodLogsFrame.chunk:type_name -> zke.agent.v1.PodLogsChunk
-	3, // 3: zke.agent.v1.PodLogsFrame.trailer:type_name -> zke.agent.v1.PodLogsTrailer
+	5, // 0: yce.agent.v1.PodLogsResponse.result:type_name -> yce.agent.v1.ResultCode
+	5, // 1: yce.agent.v1.PodLogsTrailer.result:type_name -> yce.agent.v1.ResultCode
+	2, // 2: yce.agent.v1.PodLogsFrame.chunk:type_name -> yce.agent.v1.PodLogsChunk
+	3, // 3: yce.agent.v1.PodLogsFrame.trailer:type_name -> yce.agent.v1.PodLogsTrailer
 	4, // [4:4] is the sub-list for method output_type
 	4, // [4:4] is the sub-list for method input_type
 	4, // [4:4] is the sub-list for extension type_name

@@ -8,8 +8,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/togettoyou/zke/pkg/server/airuntime"
-	"github.com/togettoyou/zke/pkg/server/metricsquery"
+	"yce/pkg/server/airuntime"
+	"yce/pkg/server/metricsquery"
 )
 
 type customMetricsStub struct {
@@ -40,8 +40,8 @@ func TestCustomMetricsUsesTheSessionClusterAndReturnsEffectiveExpression(t *test
 		Start: time.Date(2026, 8, 30, 1, 0, 0, 0, time.UTC),
 		End:   time.Date(2026, 8, 30, 2, 0, 0, 0, time.UTC),
 		Queries: []metricsquery.ExploreOutcome{{
-			RefID: "A", Expression: `up{zke_cluster_id="elsewhere"}`,
-			EffectiveExpression: `up{zke_cluster_id="` + testClusterID + `"}`,
+			RefID: "A", Expression: `up{yce_cluster_id="elsewhere"}`,
+			EffectiveExpression: `up{yce_cluster_id="` + testClusterID + `"}`,
 			Series: []metricsquery.Series{{
 				Labels: map[string]string{"job": "kubelet"},
 				Points: []metricsquery.Point{{UnixSeconds: 1, Value: &value}},
@@ -52,7 +52,7 @@ func TestCustomMetricsUsesTheSessionClusterAndReturnsEffectiveExpression(t *test
 
 	result, err := catalogue.Invoke(context.Background(), airuntime.ToolInvocation{
 		Name: toolQueryCustomMetrics, ClusterID: testClusterID, UserID: testUserID,
-		Arguments: json.RawMessage(`{"expression":"up{zke_cluster_id=\"elsewhere\"}","minutes":60}`),
+		Arguments: json.RawMessage(`{"expression":"up{yce_cluster_id=\"elsewhere\"}","minutes":60}`),
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -61,7 +61,7 @@ func TestCustomMetricsUsesTheSessionClusterAndReturnsEffectiveExpression(t *test
 		t.Fatalf("Explore input scope = %+v", stub.got)
 	}
 	if len(stub.got.Queries) != 1 || stub.got.Queries[0].Expression !=
-		`up{zke_cluster_id="elsewhere"}` {
+		`up{yce_cluster_id="elsewhere"}` {
 		t.Fatalf("Explore input queries = %+v", stub.got.Queries)
 	}
 	if !strings.Contains(result.Text, `"effective_expression"`) ||
@@ -74,7 +74,7 @@ func TestCustomMetricsUsesTheSessionClusterAndReturnsEffectiveExpression(t *test
 	}
 	evidence := result.Evidence[0]
 	if evidence.Cluster != testClusterID || evidence.Expression !=
-		`up{zke_cluster_id="elsewhere"}` || evidence.Query != "" {
+		`up{yce_cluster_id="elsewhere"}` || evidence.Query != "" {
 		t.Fatalf("evidence = %+v", evidence)
 	}
 }

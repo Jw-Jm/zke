@@ -8,10 +8,10 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
-	"github.com/togettoyou/zke/pkg/server/audit"
-	"github.com/togettoyou/zke/pkg/server/auditaction"
-	"github.com/togettoyou/zke/pkg/server/customapplications"
-	httpmiddleware "github.com/togettoyou/zke/pkg/server/httpapi/middleware"
+	"yce/pkg/server/audit"
+	"yce/pkg/server/auditaction"
+	"yce/pkg/server/customapplications"
+	httpmiddleware "yce/pkg/server/httpapi/middleware"
 )
 
 const maxCustomApplicationRequestBytes = 80 * 1024

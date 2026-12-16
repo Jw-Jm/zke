@@ -6,8 +6,8 @@ import (
 	"strconv"
 
 	"github.com/gin-gonic/gin"
-	"github.com/togettoyou/zke/pkg/server/helm"
-	httpmiddleware "github.com/togettoyou/zke/pkg/server/httpapi/middleware"
+	"yce/pkg/server/helm"
+	httpmiddleware "yce/pkg/server/httpapi/middleware"
 )
 
 // Reading a release change while it is still happening.

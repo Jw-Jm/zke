@@ -2,7 +2,7 @@ package middleware
 
 import (
 	"github.com/gin-gonic/gin"
-	"github.com/togettoyou/zke/pkg/server/rbac"
+	"yce/pkg/server/rbac"
 )
 
 // ManifestGrant reports every Cluster permission a manifest request might need,
@@ -34,7 +34,7 @@ type ManifestGrant struct {
 	AgentNamespaceManage  bool
 }
 
-const manifestGrantContextKey = "zke.manifest_grant"
+const manifestGrantContextKey = "yce.manifest_grant"
 
 // ResolveClusterManifestGrant records what the caller may write on the Cluster a
 // manifest request targets.

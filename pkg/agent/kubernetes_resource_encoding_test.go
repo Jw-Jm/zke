@@ -7,11 +7,11 @@ import (
 	"io"
 	"testing"
 
-	agentv1 "github.com/togettoyou/zke/api/agent/v1"
-	"github.com/togettoyou/zke/pkg/shared/agentprotocol"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	"k8s.io/apimachinery/pkg/runtime"
 	dynamicfake "k8s.io/client-go/dynamic/fake"
+	agentv1 "yce/api/agent/v1"
+	"yce/pkg/shared/agentprotocol"
 )
 
 // The Agent compresses a large list only for a Server that said it could
@@ -29,7 +29,7 @@ func TestKubernetesResourceHandlerCompressesLargeListBodies(t *testing.T) {
 		))
 	}
 	client := dynamicfake.NewSimpleDynamicClient(runtime.NewScheme(), objects...)
-	handler := newKubernetesResourceHandler(client, nil, 32*1024*1024, 4096, "zke-system")
+	handler := newKubernetesResourceHandler(client, nil, 32*1024*1024, 4096, "yce-system")
 
 	list := func(accepted []agentv1.ContentEncoding) (*agentv1.ResourceResponse, []byte) {
 		t.Helper()

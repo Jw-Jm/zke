@@ -8,10 +8,10 @@ import (
 	"strings"
 	"testing"
 
-	agentv1 "github.com/togettoyou/zke/api/agent/v1"
 	batchv1 "k8s.io/api/batch/v1"
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	agentv1 "yce/api/agent/v1"
 )
 
 const testTriggerKey = "0123456789abcdef"

@@ -924,7 +924,7 @@ function SecretEditor({
         {mutation.error ? <Alert tone="danger">{errorMessage(mutation.error)}</Alert> : null}
 
         <div className="flex flex-wrap items-center justify-end gap-3 pb-2">
-          <span className="text-subtle-foreground zke-tnum text-xs">
+          <span className="text-subtle-foreground yce-tnum text-xs">
             合计 {(totalBytes / 1024).toFixed(1)} KiB / 1024 KiB
           </span>
           {existing ? (
@@ -1069,7 +1069,7 @@ function RegistryList({
                 value={row.registry}
                 autoComplete="off"
                 spellCheck={false}
-                className="zke-mono text-xs"
+                className="yce-mono text-xs"
                 placeholder="例如 registry.example.com 或 registry.example.com:5000"
                 onChange={(event) => update(index, { registry: event.target.value })}
               />
@@ -1181,7 +1181,7 @@ function EntryList({
                 placeholder={valuePlaceholder}
                 spellCheck={false}
                 autoComplete="off"
-                className="zke-mono min-h-24 text-xs leading-relaxed"
+                className="yce-mono min-h-24 text-xs leading-relaxed"
                 onChange={(event) => update(index, { value: event.target.value })}
               />
             ) : (
@@ -1191,7 +1191,7 @@ function EntryList({
                 placeholder={valuePlaceholder}
                 autoComplete="off"
                 spellCheck={false}
-                className="zke-mono text-xs"
+                className="yce-mono text-xs"
                 onChange={(event) => update(index, { value: event.target.value })}
               />
             )}

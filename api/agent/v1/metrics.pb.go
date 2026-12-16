@@ -137,7 +137,7 @@ func (MetricsCollectorAction) EnumDescriptor() ([]byte, []int) {
 type MetricsIngestHello struct {
 	state           protoimpl.MessageState `protogen:"open.v1"`
 	Collector       string                 `protobuf:"bytes,1,opt,name=collector,proto3" json:"collector,omitempty"`
-	PayloadEncoding MetricsPayloadEncoding `protobuf:"varint,2,opt,name=payload_encoding,json=payloadEncoding,proto3,enum=zke.agent.v1.MetricsPayloadEncoding" json:"payload_encoding,omitempty"`
+	PayloadEncoding MetricsPayloadEncoding `protobuf:"varint,2,opt,name=payload_encoding,json=payloadEncoding,proto3,enum=yce.agent.v1.MetricsPayloadEncoding" json:"payload_encoding,omitempty"`
 	unknownFields   protoimpl.UnknownFields
 	sizeCache       protoimpl.SizeCache
 }
@@ -188,7 +188,7 @@ func (x *MetricsIngestHello) GetPayloadEncoding() MetricsPayloadEncoding {
 
 type MetricsIngestReady struct {
 	state   protoimpl.MessageState `protogen:"open.v1"`
-	Result  ResultCode             `protobuf:"varint,1,opt,name=result,proto3,enum=zke.agent.v1.ResultCode" json:"result,omitempty"`
+	Result  ResultCode             `protobuf:"varint,1,opt,name=result,proto3,enum=yce.agent.v1.ResultCode" json:"result,omitempty"`
 	Reason  string                 `protobuf:"bytes,2,opt,name=reason,proto3" json:"reason,omitempty"`
 	Message string                 `protobuf:"bytes,3,opt,name=message,proto3" json:"message,omitempty"`
 	// Server-side limits. The Agent must apply the smaller of these and its own
@@ -324,7 +324,7 @@ func (x *MetricsIngestBatch) GetPayloadSize() uint64 {
 // issues it and verifies it.
 type MetricsCollectorRequest struct {
 	state              protoimpl.MessageState `protogen:"open.v1"`
-	Action             MetricsCollectorAction `protobuf:"varint,1,opt,name=action,proto3,enum=zke.agent.v1.MetricsCollectorAction" json:"action,omitempty"`
+	Action             MetricsCollectorAction `protobuf:"varint,1,opt,name=action,proto3,enum=yce.agent.v1.MetricsCollectorAction" json:"action,omitempty"`
 	Image              string                 `protobuf:"bytes,2,opt,name=image,proto3" json:"image,omitempty"`
 	ImagePullPolicy    string                 `protobuf:"bytes,3,opt,name=image_pull_policy,json=imagePullPolicy,proto3" json:"image_pull_policy,omitempty"`
 	ScrapeInterval     string                 `protobuf:"bytes,4,opt,name=scrape_interval,json=scrapeInterval,proto3" json:"scrape_interval,omitempty"`
@@ -896,7 +896,7 @@ func (x *MetricsComponentState) GetUnavailableMessage() string {
 
 type MetricsCollectorResponse struct {
 	state                protoimpl.MessageState `protogen:"open.v1"`
-	Result               ResultCode             `protobuf:"varint,1,opt,name=result,proto3,enum=zke.agent.v1.ResultCode" json:"result,omitempty"`
+	Result               ResultCode             `protobuf:"varint,1,opt,name=result,proto3,enum=yce.agent.v1.ResultCode" json:"result,omitempty"`
 	KubernetesStatusCode int32                  `protobuf:"varint,2,opt,name=kubernetes_status_code,json=kubernetesStatusCode,proto3" json:"kubernetes_status_code,omitempty"`
 	Reason               string                 `protobuf:"bytes,3,opt,name=reason,proto3" json:"reason,omitempty"`
 	Message              string                 `protobuf:"bytes,4,opt,name=message,proto3" json:"message,omitempty"`
@@ -973,7 +973,7 @@ func (x *MetricsCollectorResponse) GetState() *MetricsCollectorState {
 type MetricsIngestAck struct {
 	state   protoimpl.MessageState `protogen:"open.v1"`
 	BatchId uint64                 `protobuf:"varint,1,opt,name=batch_id,json=batchId,proto3" json:"batch_id,omitempty"`
-	Result  ResultCode             `protobuf:"varint,2,opt,name=result,proto3,enum=zke.agent.v1.ResultCode" json:"result,omitempty"`
+	Result  ResultCode             `protobuf:"varint,2,opt,name=result,proto3,enum=yce.agent.v1.ResultCode" json:"result,omitempty"`
 	Reason  string                 `protobuf:"bytes,3,opt,name=reason,proto3" json:"reason,omitempty"`
 	Message string                 `protobuf:"bytes,4,opt,name=message,proto3" json:"message,omitempty"`
 	// Set with RESULT_CODE_RESOURCE_EXHAUSTED so the Agent can translate the
@@ -1053,12 +1053,12 @@ var File_api_agent_v1_metrics_proto protoreflect.FileDescriptor
 
 const file_api_agent_v1_metrics_proto_rawDesc = "" +
 	"\n" +
-	"\x1aapi/agent/v1/metrics.proto\x12\fzke.agent.v1\x1a\x19api/agent/v1/stream.proto\"\x83\x01\n" +
+	"\x1aapi/agent/v1/metrics.proto\x12\fyce.agent.v1\x1a\x19api/agent/v1/stream.proto\"\x83\x01\n" +
 	"\x12MetricsIngestHello\x12\x1c\n" +
 	"\tcollector\x18\x01 \x01(\tR\tcollector\x12O\n" +
-	"\x10payload_encoding\x18\x02 \x01(\x0e2$.zke.agent.v1.MetricsPayloadEncodingR\x0fpayloadEncoding\"\xd3\x01\n" +
+	"\x10payload_encoding\x18\x02 \x01(\x0e2$.yce.agent.v1.MetricsPayloadEncodingR\x0fpayloadEncoding\"\xd3\x01\n" +
 	"\x12MetricsIngestReady\x120\n" +
-	"\x06result\x18\x01 \x01(\x0e2\x18.zke.agent.v1.ResultCodeR\x06result\x12\x16\n" +
+	"\x06result\x18\x01 \x01(\x0e2\x18.yce.agent.v1.ResultCodeR\x06result\x12\x16\n" +
 	"\x06reason\x18\x02 \x01(\tR\x06reason\x12\x18\n" +
 	"\amessage\x18\x03 \x01(\tR\amessage\x12&\n" +
 	"\x0fmax_batch_bytes\x18\x04 \x01(\x04R\rmaxBatchBytes\x121\n" +
@@ -1067,7 +1067,7 @@ const file_api_agent_v1_metrics_proto_rawDesc = "" +
 	"\bbatch_id\x18\x01 \x01(\x04R\abatchId\x12!\n" +
 	"\fpayload_size\x18\x02 \x01(\x04R\vpayloadSize\"\xc2\x04\n" +
 	"\x17MetricsCollectorRequest\x12<\n" +
-	"\x06action\x18\x01 \x01(\x0e2$.zke.agent.v1.MetricsCollectorActionR\x06action\x12\x14\n" +
+	"\x06action\x18\x01 \x01(\x0e2$.yce.agent.v1.MetricsCollectorActionR\x06action\x12\x14\n" +
 	"\x05image\x18\x02 \x01(\tR\x05image\x12*\n" +
 	"\x11image_pull_policy\x18\x03 \x01(\tR\x0fimagePullPolicy\x12'\n" +
 	"\x0fscrape_interval\x18\x04 \x01(\tR\x0escrapeInterval\x12\x1f\n" +
@@ -1080,8 +1080,8 @@ const file_api_agent_v1_metrics_proto_rawDesc = "" +
 	"\tcpu_limit\x18\t \x01(\tR\bcpuLimit\x12!\n" +
 	"\fmemory_limit\x18\n" +
 	" \x01(\tR\vmemoryLimit\x12U\n" +
-	"\x12kube_state_metrics\x18\v \x01(\v2'.zke.agent.v1.MetricsCollectorComponentR\x10kubeStateMetrics\x12L\n" +
-	"\rnode_exporter\x18\f \x01(\v2'.zke.agent.v1.MetricsCollectorComponentR\fnodeExporter\"\xe5\x01\n" +
+	"\x12kube_state_metrics\x18\v \x01(\v2'.yce.agent.v1.MetricsCollectorComponentR\x10kubeStateMetrics\x12L\n" +
+	"\rnode_exporter\x18\f \x01(\v2'.yce.agent.v1.MetricsCollectorComponentR\fnodeExporter\"\xe5\x01\n" +
 	"\x19MetricsCollectorComponent\x12\x14\n" +
 	"\x05image\x18\x01 \x01(\tR\x05image\x12*\n" +
 	"\x11image_pull_policy\x18\x02 \x01(\tR\x0fimagePullPolicy\x12\x1f\n" +
@@ -1098,9 +1098,9 @@ const file_api_agent_v1_metrics_proto_rawDesc = "" +
 	"\x0eready_replicas\x18\x05 \x01(\x05R\rreadyReplicas\x12)\n" +
 	"\x10credential_ready\x18\x06 \x01(\bR\x0fcredentialReady\x12C\n" +
 	"\n" +
-	"components\x18\a \x03(\v2#.zke.agent.v1.MetricsComponentStateR\n" +
+	"components\x18\a \x03(\v2#.yce.agent.v1.MetricsComponentStateR\n" +
 	"components\x12?\n" +
-	"\vscrape_jobs\x18\b \x03(\v2\x1e.zke.agent.v1.MetricsScrapeJobR\n" +
+	"\vscrape_jobs\x18\b \x03(\v2\x1e.yce.agent.v1.MetricsScrapeJobR\n" +
 	"scrapeJobs\x122\n" +
 	"\x15scrape_jobs_truncated\x18\t \x01(\bR\x13scrapeJobsTruncated\"\xfd\x02\n" +
 	"\x10MetricsScrapeJob\x12\x19\n" +
@@ -1127,14 +1127,14 @@ const file_api_agent_v1_metrics_proto_rawDesc = "" +
 	"\x12unavailable_reason\x18\x06 \x01(\tR\x11unavailableReason\x12/\n" +
 	"\x13unavailable_message\x18\a \x01(\tR\x12unavailableMessage\"\xef\x01\n" +
 	"\x18MetricsCollectorResponse\x120\n" +
-	"\x06result\x18\x01 \x01(\x0e2\x18.zke.agent.v1.ResultCodeR\x06result\x124\n" +
+	"\x06result\x18\x01 \x01(\x0e2\x18.yce.agent.v1.ResultCodeR\x06result\x124\n" +
 	"\x16kubernetes_status_code\x18\x02 \x01(\x05R\x14kubernetesStatusCode\x12\x16\n" +
 	"\x06reason\x18\x03 \x01(\tR\x06reason\x12\x18\n" +
 	"\amessage\x18\x04 \x01(\tR\amessage\x129\n" +
-	"\x05state\x18\x05 \x01(\v2#.zke.agent.v1.MetricsCollectorStateR\x05state\"\xbf\x01\n" +
+	"\x05state\x18\x05 \x01(\v2#.yce.agent.v1.MetricsCollectorStateR\x05state\"\xbf\x01\n" +
 	"\x10MetricsIngestAck\x12\x19\n" +
 	"\bbatch_id\x18\x01 \x01(\x04R\abatchId\x120\n" +
-	"\x06result\x18\x02 \x01(\x0e2\x18.zke.agent.v1.ResultCodeR\x06result\x12\x16\n" +
+	"\x06result\x18\x02 \x01(\x0e2\x18.yce.agent.v1.ResultCodeR\x06result\x12\x16\n" +
 	"\x06reason\x18\x03 \x01(\tR\x06reason\x12\x18\n" +
 	"\amessage\x18\x04 \x01(\tR\amessage\x12,\n" +
 	"\x12retry_after_millis\x18\x05 \x01(\x04R\x10retryAfterMillis*\x7f\n" +
@@ -1146,7 +1146,7 @@ const file_api_agent_v1_metrics_proto_rawDesc = "" +
 	"\x1fMETRICS_COLLECTOR_ACTION_STATUS\x10\x01\x12$\n" +
 	" METRICS_COLLECTOR_ACTION_INSTALL\x10\x02\x12&\n" +
 	"\"METRICS_COLLECTOR_ACTION_UNINSTALL\x10\x03\x12$\n" +
-	" METRICS_COLLECTOR_ACTION_DETAILS\x10\x04B0Z.github.com/togettoyou/zke/api/agent/v1;agentv1b\x06proto3"
+	" METRICS_COLLECTOR_ACTION_DETAILS\x10\x04B\x1aZ\x18yce/api/agent/v1;agentv1b\x06proto3"
 
 var (
 	file_api_agent_v1_metrics_proto_rawDescOnce sync.Once
@@ -1163,31 +1163,31 @@ func file_api_agent_v1_metrics_proto_rawDescGZIP() []byte {
 var file_api_agent_v1_metrics_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
 var file_api_agent_v1_metrics_proto_msgTypes = make([]protoimpl.MessageInfo, 10)
 var file_api_agent_v1_metrics_proto_goTypes = []any{
-	(MetricsPayloadEncoding)(0),       // 0: zke.agent.v1.MetricsPayloadEncoding
-	(MetricsCollectorAction)(0),       // 1: zke.agent.v1.MetricsCollectorAction
-	(*MetricsIngestHello)(nil),        // 2: zke.agent.v1.MetricsIngestHello
-	(*MetricsIngestReady)(nil),        // 3: zke.agent.v1.MetricsIngestReady
-	(*MetricsIngestBatch)(nil),        // 4: zke.agent.v1.MetricsIngestBatch
-	(*MetricsCollectorRequest)(nil),   // 5: zke.agent.v1.MetricsCollectorRequest
-	(*MetricsCollectorComponent)(nil), // 6: zke.agent.v1.MetricsCollectorComponent
-	(*MetricsCollectorState)(nil),     // 7: zke.agent.v1.MetricsCollectorState
-	(*MetricsScrapeJob)(nil),          // 8: zke.agent.v1.MetricsScrapeJob
-	(*MetricsComponentState)(nil),     // 9: zke.agent.v1.MetricsComponentState
-	(*MetricsCollectorResponse)(nil),  // 10: zke.agent.v1.MetricsCollectorResponse
-	(*MetricsIngestAck)(nil),          // 11: zke.agent.v1.MetricsIngestAck
-	(ResultCode)(0),                   // 12: zke.agent.v1.ResultCode
+	(MetricsPayloadEncoding)(0),       // 0: yce.agent.v1.MetricsPayloadEncoding
+	(MetricsCollectorAction)(0),       // 1: yce.agent.v1.MetricsCollectorAction
+	(*MetricsIngestHello)(nil),        // 2: yce.agent.v1.MetricsIngestHello
+	(*MetricsIngestReady)(nil),        // 3: yce.agent.v1.MetricsIngestReady
+	(*MetricsIngestBatch)(nil),        // 4: yce.agent.v1.MetricsIngestBatch
+	(*MetricsCollectorRequest)(nil),   // 5: yce.agent.v1.MetricsCollectorRequest
+	(*MetricsCollectorComponent)(nil), // 6: yce.agent.v1.MetricsCollectorComponent
+	(*MetricsCollectorState)(nil),     // 7: yce.agent.v1.MetricsCollectorState
+	(*MetricsScrapeJob)(nil),          // 8: yce.agent.v1.MetricsScrapeJob
+	(*MetricsComponentState)(nil),     // 9: yce.agent.v1.MetricsComponentState
+	(*MetricsCollectorResponse)(nil),  // 10: yce.agent.v1.MetricsCollectorResponse
+	(*MetricsIngestAck)(nil),          // 11: yce.agent.v1.MetricsIngestAck
+	(ResultCode)(0),                   // 12: yce.agent.v1.ResultCode
 }
 var file_api_agent_v1_metrics_proto_depIdxs = []int32{
-	0,  // 0: zke.agent.v1.MetricsIngestHello.payload_encoding:type_name -> zke.agent.v1.MetricsPayloadEncoding
-	12, // 1: zke.agent.v1.MetricsIngestReady.result:type_name -> zke.agent.v1.ResultCode
-	1,  // 2: zke.agent.v1.MetricsCollectorRequest.action:type_name -> zke.agent.v1.MetricsCollectorAction
-	6,  // 3: zke.agent.v1.MetricsCollectorRequest.kube_state_metrics:type_name -> zke.agent.v1.MetricsCollectorComponent
-	6,  // 4: zke.agent.v1.MetricsCollectorRequest.node_exporter:type_name -> zke.agent.v1.MetricsCollectorComponent
-	9,  // 5: zke.agent.v1.MetricsCollectorState.components:type_name -> zke.agent.v1.MetricsComponentState
-	8,  // 6: zke.agent.v1.MetricsCollectorState.scrape_jobs:type_name -> zke.agent.v1.MetricsScrapeJob
-	12, // 7: zke.agent.v1.MetricsCollectorResponse.result:type_name -> zke.agent.v1.ResultCode
-	7,  // 8: zke.agent.v1.MetricsCollectorResponse.state:type_name -> zke.agent.v1.MetricsCollectorState
-	12, // 9: zke.agent.v1.MetricsIngestAck.result:type_name -> zke.agent.v1.ResultCode
+	0,  // 0: yce.agent.v1.MetricsIngestHello.payload_encoding:type_name -> yce.agent.v1.MetricsPayloadEncoding
+	12, // 1: yce.agent.v1.MetricsIngestReady.result:type_name -> yce.agent.v1.ResultCode
+	1,  // 2: yce.agent.v1.MetricsCollectorRequest.action:type_name -> yce.agent.v1.MetricsCollectorAction
+	6,  // 3: yce.agent.v1.MetricsCollectorRequest.kube_state_metrics:type_name -> yce.agent.v1.MetricsCollectorComponent
+	6,  // 4: yce.agent.v1.MetricsCollectorRequest.node_exporter:type_name -> yce.agent.v1.MetricsCollectorComponent
+	9,  // 5: yce.agent.v1.MetricsCollectorState.components:type_name -> yce.agent.v1.MetricsComponentState
+	8,  // 6: yce.agent.v1.MetricsCollectorState.scrape_jobs:type_name -> yce.agent.v1.MetricsScrapeJob
+	12, // 7: yce.agent.v1.MetricsCollectorResponse.result:type_name -> yce.agent.v1.ResultCode
+	7,  // 8: yce.agent.v1.MetricsCollectorResponse.state:type_name -> yce.agent.v1.MetricsCollectorState
+	12, // 9: yce.agent.v1.MetricsIngestAck.result:type_name -> yce.agent.v1.ResultCode
 	10, // [10:10] is the sub-list for method output_type
 	10, // [10:10] is the sub-list for method input_type
 	10, // [10:10] is the sub-list for extension type_name

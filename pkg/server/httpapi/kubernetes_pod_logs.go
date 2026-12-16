@@ -15,15 +15,15 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
-	"github.com/togettoyou/zke/pkg/server/audit"
-	"github.com/togettoyou/zke/pkg/server/auditaction"
-	"github.com/togettoyou/zke/pkg/server/auth"
-	httpmiddleware "github.com/togettoyou/zke/pkg/server/httpapi/middleware"
-	"github.com/togettoyou/zke/pkg/server/podlogs"
-	"github.com/togettoyou/zke/pkg/server/rbac"
+	"yce/pkg/server/audit"
+	"yce/pkg/server/auditaction"
+	"yce/pkg/server/auth"
+	httpmiddleware "yce/pkg/server/httpapi/middleware"
+	"yce/pkg/server/podlogs"
+	"yce/pkg/server/rbac"
 )
 
-const podLogTrailerNames = "X-ZKE-Log-Result, X-ZKE-Log-Limit-Reached, X-ZKE-Log-Bytes"
+const podLogTrailerNames = "X-YCE-Log-Result, X-YCE-Log-Limit-Reached, X-YCE-Log-Bytes"
 
 type PodLogsHTTPConfig struct {
 	SnapshotTimeout       time.Duration
@@ -444,7 +444,7 @@ func (writer *podLogHTTPWriter) Finish(result string, stream podlogs.Result) {
 		return
 	}
 	header := writer.writer.Header()
-	header.Set("X-ZKE-Log-Result", result)
-	header.Set("X-ZKE-Log-Limit-Reached", strconv.FormatBool(stream.LimitReached))
-	header.Set("X-ZKE-Log-Bytes", strconv.FormatUint(writer.bytesSent, 10))
+	header.Set("X-YCE-Log-Result", result)
+	header.Set("X-YCE-Log-Limit-Reached", strconv.FormatBool(stream.LimitReached))
+	header.Set("X-YCE-Log-Bytes", strconv.FormatUint(writer.bytesSent, 10))
 }

@@ -100,28 +100,16 @@ func TestRegistrationClientEnrollsOverTLS(t *testing.T) {
 	}
 }
 
-func TestRegistrationClientAllowsHTTP(t *testing.T) {
+func TestRegistrationClientRejectsPlaintextServer(t *testing.T) {
 	t.Parallel()
 
-	server := httptest.NewServer(http.HandlerFunc(func(
-		writer http.ResponseWriter,
-		_ *http.Request,
-	) {
-		writer.WriteHeader(http.StatusUnauthorized)
-	}))
-	defer server.Close()
-
-	client, err := newRegistrationClient(Config{
+	if _, err := newRegistrationClient(Config{
 		Registration: RegistrationConfig{
-			ServerURL: server.URL,
+			ServerURL: "http://127.0.0.1:8080",
 			Timeout:   time.Second,
 		},
-	})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if client.endpoint != server.URL+agentEnrollmentPath {
-		t.Fatalf("endpoint = %q, want loopback enrollment endpoint", client.endpoint)
+	}); err == nil {
+		t.Fatal("newRegistrationClient accepted a plaintext Server URL")
 	}
 }
 

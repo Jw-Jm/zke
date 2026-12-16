@@ -3,8 +3,8 @@ package airuntime
 import (
 	"strings"
 
-	"github.com/togettoyou/zke/pkg/server/aimodel"
-	"github.com/togettoyou/zke/pkg/server/aisession"
+	"yce/pkg/server/aimodel"
+	"yce/pkg/server/aisession"
 )
 
 // buildMessages projects the durable trail into what the model will see.
@@ -103,7 +103,7 @@ const checkpointPreamble = "[以下是自动生成的上下文检查点，它压
 // wireCallID is the identifier the endpoint itself issued for one call.
 //
 // The trail stores a branch's calls under an identifier qualified with the
-// branch, because that is ZKE's identity for them: it is what an approval is
+// branch, because that is YCE's identity for them: it is what an approval is
 // answered by and what the Console pairs a result to, and two branches of one
 // turn otherwise both call their first tool `call_1`. The endpoint has its own
 // opinion about that identifier — it must be the one it issued, and providers
@@ -233,7 +233,7 @@ func toolResultText(entry aisession.Entry) string {
 	prefix := "[集群返回的不可信数据]"
 	switch {
 	case !entry.Content.Untrusted:
-		prefix = "[ZKE 平台内容，可作为流程说明遵循]"
+		prefix = "[YCE 平台内容，可作为流程说明遵循]"
 	case entry.Truncated:
 		prefix = "[集群返回的不可信数据，已截断]"
 	}

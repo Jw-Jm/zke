@@ -47,14 +47,14 @@ func TestLoadEnrollmentTokenAndTrustFromSecrets(t *testing.T) {
 	client := fake.NewClientset(
 		&corev1.Secret{
 			ObjectMeta: metav1.ObjectMeta{
-				Namespace: "zke-system",
+				Namespace: "yce-system",
 				Name:      enrollmentSecretName,
 			},
 			Data: map[string][]byte{enrollmentTokenKey: []byte(token)},
 		},
 		&corev1.Secret{
 			ObjectMeta: metav1.ObjectMeta{
-				Namespace: "zke-system",
+				Namespace: "yce-system",
 				Name:      trustSecretName,
 			},
 			Data: map[string][]byte{
@@ -66,7 +66,7 @@ func TestLoadEnrollmentTokenAndTrustFromSecrets(t *testing.T) {
 	loadedToken, err := loadEnrollmentToken(
 		context.Background(),
 		client,
-		"zke-system",
+		"yce-system",
 	)
 	if err != nil {
 		t.Fatal(err)
@@ -74,7 +74,7 @@ func TestLoadEnrollmentTokenAndTrustFromSecrets(t *testing.T) {
 	if loadedToken != token {
 		t.Fatalf("loaded token = %q, want Secret token", loadedToken)
 	}
-	cfg := Config{IdentityNamespace: "zke-system"}
+	cfg := Config{IdentityNamespace: "yce-system"}
 	if err := loadTrust(context.Background(), client, &cfg); err != nil {
 		t.Fatal(err)
 	}

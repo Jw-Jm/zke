@@ -6,7 +6,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
-	"github.com/togettoyou/zke/pkg/shared/pagination"
+	"yce/pkg/shared/pagination"
 )
 
 // queryPage runs the filtered COUNT and the matching page as one pipelined

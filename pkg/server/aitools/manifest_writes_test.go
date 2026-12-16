@@ -7,10 +7,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/togettoyou/zke/pkg/server/airuntime"
-	"github.com/togettoyou/zke/pkg/server/kubernetesmanifest"
-	"github.com/togettoyou/zke/pkg/server/kubernetesresource"
-	"github.com/togettoyou/zke/pkg/server/rbac"
+	"yce/pkg/server/airuntime"
+	"yce/pkg/server/kubernetesmanifest"
+	"yce/pkg/server/kubernetesresource"
+	"yce/pkg/server/rbac"
 )
 
 type recordingManifestWriter struct {

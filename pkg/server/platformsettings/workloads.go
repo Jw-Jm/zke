@@ -3,8 +3,8 @@ package platformsettings
 import (
 	"fmt"
 
-	"github.com/togettoyou/zke/pkg/server/store"
-	"github.com/togettoyou/zke/pkg/shared/observability"
+	"yce/pkg/server/store"
+	"yce/pkg/shared/observability"
 )
 
 // WorkloadSettings is what an operator owns about one installed workload. It is
@@ -12,7 +12,7 @@ import (
 // a six-field struct and a copy loop that exist only to restate the shape.
 type WorkloadSettings = store.WorkloadSettings
 
-// The workloads ZKE installs into a Cluster.
+// The workloads YCE installs into a Cluster.
 //
 // The three metrics names are the observability component names by
 // construction. The Agent reports install state under those names and the
@@ -26,11 +26,12 @@ const (
 	WorkloadNodeExporter     = observability.ComponentNodeExporter
 )
 
-// HistoricalDefaultAgentImage is the image the foundation migration seeded for
-// the Agent and Cluster Terminal. Published migrations cannot be edited, so the
-// Server replaces this exact value at startup when the deployment supplies its
-// own image. Any other image is an explicit choice and is left untouched.
-const HistoricalDefaultAgentImage = "ghcr.io/togettoyou/zke-agent:latest"
+// HistoricalDefaultAgentImage is the reserved placeholder the foundation
+// migration seeds for the Agent and Cluster Terminal. The Server replaces this
+// exact value at startup when the deployment supplies its own image, and refuses
+// to start while it remains. Any other image is an explicit choice and is left
+// untouched.
+const HistoricalDefaultAgentImage = "example.invalid/yce-agent:latest"
 
 // workloadLabels names each workload in a rejection the operator reads. The
 // form holds five images and twenty quantities, and a refusal that does not say

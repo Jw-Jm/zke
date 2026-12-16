@@ -6,10 +6,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/togettoyou/zke/pkg/server/agentconn"
-	"github.com/togettoyou/zke/pkg/server/store"
-	"github.com/togettoyou/zke/pkg/shared/pagination"
-	"github.com/togettoyou/zke/pkg/shared/validation"
+	"yce/pkg/server/agentconn"
+	"yce/pkg/server/store"
+	"yce/pkg/shared/pagination"
+	"yce/pkg/shared/validation"
 )
 
 var (

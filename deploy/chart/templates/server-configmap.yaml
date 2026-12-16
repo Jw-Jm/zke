@@ -1,28 +1,79 @@
+{{- $modelEgress := include "yce.modelEgressConfig" . | fromJson -}}
 {{- $publicHTTPURL := .Values.server.agentInstall.publicHTTPURL -}}
 {{- $publicQUICAddress := .Values.server.agentInstall.publicQUICAddress -}}
+{{- $modelProxyURL := "" -}}
+{{- if hasKey .Values.server "modelProxyURL" -}}
+{{- if ne (kindOf .Values.server.modelProxyURL) "string" -}}
+{{- fail "server.modelProxyURL must be a string; omit it or use an empty string to disable the model proxy" -}}
+{{- end -}}
+{{- $modelProxyURL = .Values.server.modelProxyURL -}}
+{{- end -}}
+{{- if $modelProxyURL -}}
+{{- if not (regexMatch "^https://([A-Za-z0-9._-]+|\\[[0-9A-Fa-f:.]+\\])(:[0-9]+)?$" $modelProxyURL) -}}
+{{- fail "server.modelProxyURL must be an https:// origin without credentials, path, query, or fragment" -}}
+{{- end -}}
+{{- with regexFind ":[0-9]+$" $modelProxyURL -}}
+{{- $port := atoi (trimPrefix ":" .) -}}
+{{- if or (lt $port 1) (gt $port 65535) -}}
+{{- fail "server.modelProxyURL port must be between 1 and 65535" -}}
+{{- end -}}
+{{- end -}}
+{{- end -}}
 {{- if ne (empty $publicHTTPURL) (empty $publicQUICAddress) -}}
 {{- fail "server.agentInstall.publicHTTPURL and server.agentInstall.publicQUICAddress must be configured together" -}}
 {{- end -}}
-{{- $serviceHost := printf "%s.%s.svc.%s" (include "zke.server.fullname" .) .Release.Namespace (trimSuffix "." (default "cluster.local" .Values.clusterDomain)) -}}
+{{- $serviceHost := printf "%s.%s.svc.%s" (include "yce.server.fullname" .) .Release.Namespace (trimSuffix "." (default "cluster.local" .Values.clusterDomain)) -}}
 apiVersion: v1
 kind: ConfigMap
 metadata:
-  name: {{ include "zke.server.configName" . }}
+  name: {{ include "yce.server.configName" . }}
   labels:
-    {{- include "zke.labels" . | nindent 4 }}
-    {{- include "zke.server.selectorLabels" . | nindent 4 }}
+    {{- include "yce.labels" . | nindent 4 }}
+    {{- include "yce.server.selectorLabels" . | nindent 4 }}
 data:
-  zke-server.yaml: |
+  yce-server.yaml: |
     agent_pki:
       directory: data/pki
     helm:
       cache:
         directory: data/helm
     agent_install:
+      {{- if .Values.server.tls.registrationCA }}
+      registration_ca_certificate_file: /data/tls/http-ca.crt
+      {{- end }}
       {{- if and (empty $publicHTTPURL) (empty $publicQUICAddress) }}
-      public_http_url: {{ printf "http://%s:%v" $serviceHost .Values.server.service.httpPort | quote }}
+      public_http_url: {{ printf "https://%s:%v" $serviceHost .Values.server.service.httpPort | quote }}
       public_quic_address: {{ printf "%s:%v" $serviceHost .Values.server.service.agentQUICPort | quote }}
       {{- else }}
       public_http_url: {{ .Values.server.agentInstall.publicHTTPURL | quote }}
       public_quic_address: {{ .Values.server.agentInstall.publicQUICAddress | quote }}
       {{- end }}
+    pod_access:
+      external_url: {{ default (printf "https://%s:%v" $serviceHost .Values.server.service.podAccessPort) .Values.server.podAccessExternalURL | quote }}
+    observability:
+      metrics:
+        {{- if or (include "yce.metrics.bundled" .) .Values.server.metrics.storageCA }}
+        storage_ca_certificate_file: /data/tls/metrics-ca.crt
+        {{- else }}
+        storage_ca_certificate_file: ""
+        {{- end }}
+    {{- if or .Values.server.tls.modelCA $modelProxyURL $modelEgress.enabled }}
+    aiops:
+      {{- if .Values.server.tls.modelCA }}
+      model_ca_certificate_file: /data/tls/model-ca.crt
+      {{- end }}
+      {{- if $modelProxyURL }}
+      model_proxy_url: {{ $modelProxyURL | quote }}
+      {{- end }}
+      {{- if $modelEgress.enabled }}
+      dynamic_model_egress:
+        enabled: true
+        target_file: {{ include "yce.modelEgress.targetFile" . | quote }}
+        approved_hosts: {{ toJson $modelEgress.allowedHosts }}
+        allowed_ports: {{ toJson $modelEgress.allowedPorts }}
+        allowed_private_cidrs: {{ toJson $modelEgress.allowedPrivateCIDRs }}
+        max_addresses: {{ int $modelEgress.maxAddresses }}
+        resolve_timeout: {{ $modelEgress.resolveTimeout | quote }}
+        sync_timeout: {{ $modelEgress.syncWaitTimeout | quote }}
+      {{- end }}
+    {{- end }}

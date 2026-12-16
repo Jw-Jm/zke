@@ -79,8 +79,8 @@ function problemsOf(draft: Draft, enabled: boolean): string[] {
   if (enabled && (baseURL === "" || model === "")) {
     problems.push("清空接入地址或模型名前请先关闭 AIOps");
   }
-  if (baseURL !== "" && !/^https?:\/\/\S+$/.test(baseURL)) {
-    problems.push("接入地址必须以 http:// 或 https:// 开头");
+  if (baseURL !== "" && !/^https:\/\/\S+$/.test(baseURL)) {
+    problems.push("接入地址必须以 https:// 开头");
   }
   if (/\s/.test(model)) {
     problems.push("模型名不能包含空白字符");
@@ -116,7 +116,7 @@ const FAILURE_LABELS: Record<string, string> = {
  *
  * Shipped off. Nothing about the assistant is reachable until this is filled
  * in, which is why the section explains what enabling it means for data leaving
- * ZKE before it asks for an address.
+ * YCE before it asks for an address.
  *
  * It carries its own draft and its own save rather than joining the other
  * sections' shared one: the endpoint has its own revision, because it is read
@@ -258,7 +258,7 @@ export function AIModelSection() {
               onChange={(event) => change({ baseURL: event.target.value })}
             />
             <FieldHint>
-              OpenAI 兼容端点的 Base URL，通常以 /v1 结尾。ZKE 按所选协议追加操作路径。
+              OpenAI 兼容端点的 Base URL，通常以 /v1 结尾。YCE 按所选协议追加操作路径。
             </FieldHint>
           </div>
           <div className="grid gap-1.5">
@@ -272,7 +272,7 @@ export function AIModelSection() {
               {...CREDENTIAL_MANAGER_IGNORE}
               onChange={(event) => change({ model: event.target.value })}
             />
-            <FieldHint>由管理员填写，ZKE 不内置任何厂商模型清单。</FieldHint>
+            <FieldHint>由管理员填写，YCE 不内置任何厂商模型清单。</FieldHint>
           </div>
           <div className="grid max-w-md gap-1.5">
             <Label htmlFor="ai-model-protocol">API 协议</Label>
@@ -300,6 +300,11 @@ export function AIModelSection() {
               <Badge tone={settings.api_key_configured ? "success" : "neutral"}>
                 {settings.api_key_configured ? "已配置" : "未配置"}
               </Badge>
+              {settings.api_key_configured && settings.api_key_key_version ? (
+                <span className="text-subtle-foreground text-xs">
+                  密钥版本 {settings.api_key_key_version}
+                </span>
+              ) : null}
             </div>
             <Input
               id="ai-model-api-key"

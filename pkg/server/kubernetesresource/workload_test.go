@@ -8,13 +8,13 @@ import (
 	"testing"
 	"time"
 
-	agentv1 "github.com/togettoyou/zke/api/agent/v1"
 	appsv1 "k8s.io/api/apps/v1"
 	batchv1 "k8s.io/api/batch/v1"
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	"k8s.io/apimachinery/pkg/runtime"
+	agentv1 "yce/api/agent/v1"
 )
 
 func TestWorkloadDetailCoversSupportedKinds(t *testing.T) {
@@ -32,7 +32,7 @@ func TestWorkloadDetailCoversSupportedKinds(t *testing.T) {
 			Generation:        3,
 			CreationTimestamp: now,
 			Labels:            map[string]string{"app": name},
-			Annotations:       map[string]string{"owner": "zke"},
+			Annotations:       map[string]string{"owner": "yce"},
 		}
 	}
 	template := func() corev1.PodTemplateSpec {
@@ -246,7 +246,7 @@ func TestWorkloadDetailCoversSupportedKinds(t *testing.T) {
 				detail.Images[1] != "example/model:v2" ||
 				len(detail.Containers) != 1 ||
 				len(detail.InitContainers) != 1 ||
-				detail.Annotations["owner"] != "zke" {
+				detail.Annotations["owner"] != "yce" {
 				t.Fatalf("unexpected workload detail: %+v", detail)
 			}
 			// The contract declares an array. A nil slice marshals to `null`,

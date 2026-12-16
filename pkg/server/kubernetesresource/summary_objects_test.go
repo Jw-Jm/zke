@@ -7,8 +7,8 @@ import (
 	"reflect"
 	"testing"
 
-	agentv1 "github.com/togettoyou/zke/api/agent/v1"
-	"github.com/togettoyou/zke/pkg/shared/resourcesummary"
+	agentv1 "yce/api/agent/v1"
+	"yce/pkg/shared/resourcesummary"
 )
 
 // objectRequester answers both paths from the same objects: the Kubernetes

@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"github.com/gin-gonic/gin"
-	"github.com/togettoyou/zke/pkg/shared/pagination"
+	"yce/pkg/shared/pagination"
 )
 
 func listQueryContext(target string) *gin.Context {

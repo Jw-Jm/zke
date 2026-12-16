@@ -45,7 +45,7 @@ export type ManifestDocument = {
    * Server said yes".
    */
   previewed: boolean;
-  /** The ZKE permission this document answers to; empty when it did not resolve. */
+  /** The YCE permission this document answers to; empty when it did not resolve. */
   permission: string;
   uid: string;
   resource_version: string;

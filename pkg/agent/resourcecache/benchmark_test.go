@@ -51,7 +51,7 @@ func benchmarkPod(index int) *unstructured.Unstructured {
 			ResourceVersion: fmt.Sprintf("%d", 100000+index),
 			Labels: map[string]string{
 				"app":                          fmt.Sprintf("service-%03d", index%200),
-				"app.kubernetes.io/managed-by": "zke",
+				"app.kubernetes.io/managed-by": "yce",
 				"pod-template-hash":            fmt.Sprintf("%08x", index),
 			},
 			// The fields a compact projection must drop. They are here because

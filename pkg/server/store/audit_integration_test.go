@@ -5,8 +5,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/togettoyou/zke/pkg/server/store"
-	"github.com/togettoyou/zke/pkg/shared/auditctx"
+	"yce/pkg/server/store"
+	"yce/pkg/shared/auditctx"
 )
 
 func TestRecordProjectAuditEventPreservesScope(t *testing.T) {
@@ -192,5 +192,40 @@ WHERE request_id = 'request-cancelled-detached'
 	}
 	if recorded != 1 {
 		t.Fatalf("denial audit rows = %d, want 1", recorded)
+	}
+}
+
+// Global success events are the record of platform and AI model changes. They
+// used to be refused by the store and dropped while the caller looked like it
+// had written one; this keeps that from coming back.
+func TestRecordSuccessfulGlobalAuditEvent(t *testing.T) {
+	databaseURL := requireAuthTestDatabaseURL(t)
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+
+	pool := openIsolatedDatabase(t, ctx, databaseURL)
+	applyMigrations(t, ctx, pool)
+
+	userID := insertRBACUser(t, ctx, pool, "global-audit-user")
+	auditStore := store.NewAuditStore(pool)
+	if err := auditStore.RecordGlobalEvent(ctx, store.GlobalAuditEvent{
+		ActorUserID: userID,
+		Action:      "platform_settings.update",
+		TargetType:  "platform_settings",
+		Result:      "succeeded",
+		RequestID:   "request-global-success",
+	}); err != nil {
+		t.Fatal(err)
+	}
+	var scopeType, result string
+	if err := pool.QueryRow(ctx, `
+SELECT scope_type, result
+FROM audit_events
+WHERE request_id = 'request-global-success'
+`).Scan(&scopeType, &result); err != nil {
+		t.Fatal(err)
+	}
+	if scopeType != "global" || result != "succeeded" {
+		t.Fatalf("global success event = %s/%s", scopeType, result)
 	}
 }

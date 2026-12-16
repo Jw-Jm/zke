@@ -6,7 +6,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/togettoyou/zke/pkg/server/rbac"
+	"yce/pkg/server/rbac"
 )
 
 // Skill is one Server-owned playbook: how to investigate something, using the
@@ -111,7 +111,7 @@ func loadSkillSpec(skills []Skill) ToolSpec {
 	}
 	return ToolSpec{
 		Name: toolLoadSkill,
-		Description: "读取一份 ZKE 提供的排查技能（Playbook），获得针对这一类问题的取证顺序、判定依据和结论要求。" +
+		Description: "读取一份 YCE 提供的排查技能（Playbook），获得针对这一类问题的取证顺序、判定依据和结论要求。" +
 			"不确定从哪里开始、或者要保证不漏掉关键步骤时先调用它。技能只是流程说明，不会新增工具或权限。" +
 			"可用技能：" + catalogue.String(),
 		Schema: schema,
@@ -148,7 +148,7 @@ func (runtime *Runtime) loadSkill(arguments json.RawMessage) (ToolResult, error)
 			fmt.Fprintf(&text, "\n\n本技能主要使用的工具：%s。", strings.Join(skill.Tools, "、"))
 		}
 		text.WriteString(
-			"\n\n以上是 ZKE 提供的流程说明。它不新增任何工具或权限：其中每一步仍按你当前的工具目录、" +
+			"\n\n以上是 YCE 提供的流程说明。它不新增任何工具或权限：其中每一步仍按你当前的工具目录、" +
 				"逐次权限校验和会话审批模式执行。它与用户当前问题冲突时，以用户的问题为准。",
 		)
 		return ToolResult{Text: text.String(), Trusted: true}, nil

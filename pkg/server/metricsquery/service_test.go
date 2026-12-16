@@ -10,8 +10,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/togettoyou/zke/pkg/server/metricsingest"
-	"github.com/togettoyou/zke/pkg/server/store"
+	"yce/pkg/server/metricsingest"
+	"yce/pkg/server/store"
 )
 
 const (
@@ -158,11 +158,11 @@ func TestQueryScopesToTheNamedClusterWithAnExactMatcher(t *testing.T) {
 	// An equality, not an alternation. A regular expression over one value is
 	// the same answer more expensively, and `=~` on a matcher built from a set
 	// is what a multi-Cluster scope used to need.
-	if !strings.Contains(captured.expression, `zke_cluster_id="`+clusterOne+`"`) {
+	if !strings.Contains(captured.expression, `yce_cluster_id="`+clusterOne+`"`) {
 		t.Fatalf("expression carries no exact scope matcher: %s", captured.expression)
 	}
 	if strings.Contains(captured.expression, "=~") &&
-		strings.Contains(captured.expression, "zke_cluster_id=~") {
+		strings.Contains(captured.expression, "yce_cluster_id=~") {
 		t.Fatalf("scope matcher is still a regular expression: %s", captured.expression)
 	}
 	// The other visible Cluster must not appear anywhere: the scope is what was
@@ -176,7 +176,7 @@ func TestQueryScopesToTheNamedClusterWithAnExactMatcher(t *testing.T) {
 	if result.ClusterID != clusterOne || result.ClusterName != "prod-sh" {
 		t.Fatalf("answer describes %q (%s)", result.ClusterName, result.ClusterID)
 	}
-	if result.Expression == "" || strings.Contains(result.Expression, "zke_cluster_id") ||
+	if result.Expression == "" || strings.Contains(result.Expression, "yce_cluster_id") ||
 		strings.Contains(result.Expression, clusterOne) {
 		t.Fatalf("portable expression contains Cluster identity: %q", result.Expression)
 	}
@@ -286,7 +286,7 @@ func TestQueryReportsGapsAsExplicitHoles(t *testing.T) {
 	// Storage returns the first and last point of the requested grid; the
 	// middle step is missing because collection stopped.
 	body := `{"status":"success","data":{"resultType":"matrix","result":[
-		{"metric":{"zke_cluster_id":"` + clusterOne + `"},
+		{"metric":{"yce_cluster_id":"` + clusterOne + `"},
 		 "values":[[1755215880,"1200"],[1755216000,"1400"]]}
 	]}}`
 	captured := &capturedQuery{}
@@ -344,7 +344,7 @@ func TestInstantQueryIgnoresRangeParameters(t *testing.T) {
 	t.Parallel()
 
 	body := `{"status":"success","data":{"resultType":"vector","result":[
-		{"metric":{"zke_cluster_id":"` + clusterOne + `"},"value":[1755216000,"1"]}
+		{"metric":{"yce_cluster_id":"` + clusterOne + `"},"value":[1755216000,"1"]}
 	]}}`
 	captured := &capturedQuery{}
 	service := testService(t, body, http.StatusOK, captured)
@@ -403,7 +403,7 @@ func TestNamespaceNarrowsTheExpressionWithoutLosingTheScopeFilter(t *testing.T) 
 	}
 	// The scope filter has to survive the narrowing, or a Namespace name would
 	// be a way to reach past the Cluster the caller named.
-	if !strings.Contains(captured.expression, `zke_cluster_id="`+clusterOne+`"`) {
+	if !strings.Contains(captured.expression, `yce_cluster_id="`+clusterOne+`"`) {
 		t.Fatalf("scope filter lost: %s", captured.expression)
 	}
 }
@@ -479,7 +479,7 @@ func TestATopQueryThatAnswersReportsNoIssue(t *testing.T) {
 	t.Parallel()
 
 	body := `{"status":"success","data":{"resultType":"matrix","result":[
-		{"metric":{"zke_cluster_id":"` + clusterOne + `","node":"node-1"},"values":[[1755216000,"1"]]}
+		{"metric":{"yce_cluster_id":"` + clusterOne + `","node":"node-1"},"values":[[1755216000,"1"]]}
 	]}}`
 	captured := &capturedQuery{}
 	service := testService(t, body, http.StatusOK, captured)
@@ -519,7 +519,7 @@ func TestRangeStartIsSnappedOntoTheStepGrid(t *testing.T) {
 
 	// The grid storage will answer on, and one sample on it.
 	body := `{"status":"success","data":{"resultType":"matrix","result":[
-		{"metric":{"zke_cluster_id":"` + clusterOne + `"},
+		{"metric":{"yce_cluster_id":"` + clusterOne + `"},
 		 "values":[[1755215940,"1200"]]}
 	]}}`
 	captured := &capturedQuery{}

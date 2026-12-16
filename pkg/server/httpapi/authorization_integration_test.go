@@ -8,11 +8,11 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
-	"github.com/togettoyou/zke/pkg/server/audit"
-	"github.com/togettoyou/zke/pkg/server/auth"
-	httpmiddleware "github.com/togettoyou/zke/pkg/server/httpapi/middleware"
-	"github.com/togettoyou/zke/pkg/server/rbac"
-	"github.com/togettoyou/zke/pkg/server/store"
+	"yce/pkg/server/audit"
+	"yce/pkg/server/auth"
+	httpmiddleware "yce/pkg/server/httpapi/middleware"
+	"yce/pkg/server/rbac"
+	"yce/pkg/server/store"
 )
 
 func TestProjectAuthorizationMiddleware(t *testing.T) {

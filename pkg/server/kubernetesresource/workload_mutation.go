@@ -7,10 +7,10 @@ import (
 	"encoding/json"
 	"strings"
 
-	agentv1 "github.com/togettoyou/zke/api/agent/v1"
+	agentv1 "yce/api/agent/v1"
 )
 
-const workloadRestartAnnotation = "zke.io/restart-request"
+const workloadRestartAnnotation = "yce.io/restart-request"
 
 type WorkloadMutationInput struct {
 	ClusterID      string

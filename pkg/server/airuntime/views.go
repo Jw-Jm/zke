@@ -6,11 +6,11 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/togettoyou/zke/pkg/server/aisession"
-	"github.com/togettoyou/zke/pkg/server/rbac"
+	"yce/pkg/server/aisession"
+	"yce/pkg/server/rbac"
 )
 
-// toolOpenConsoleView opens one ZKE application on the operator's desktop.
+// toolOpenConsoleView opens one YCE application on the operator's desktop.
 //
 // Everything else in the catalogue answers a question; this one moves the
 // desk. It exists because some answers are not text: "内存最近一小时涨到多少"
@@ -39,7 +39,7 @@ func openConsoleViewSpec() ToolSpec {
 		"properties": map[string]any{
 			"show": map[string]any{
 				"type": "string",
-				"description": "要展示的东西，决定打开哪个 ZKE 应用：" +
+				"description": "要展示的东西，决定打开哪个 YCE 应用：" +
 					"metric 打开监控（具名查询落到对应图表分区，自定义表达式落到数据探索）；" +
 					"resource、event、log 打开容器服务并定位到该对象；helm_release 打开容器服务的 Helm 分区。",
 				"enum": []string{"metric", "resource", "event", "log", "helm_release"},
@@ -78,7 +78,7 @@ func openConsoleViewSpec() ToolSpec {
 	}
 	return ToolSpec{
 		Name: toolOpenConsoleView,
-		Description: "在操作者当前的 ZKE 桌面上打开一个应用并定位到指定视图：指标打开监控并可直接执行查询，" +
+		Description: "在操作者当前的 YCE 桌面上打开一个应用并定位到指定视图：指标打开监控并可直接执行查询，" +
 			"对象、Event 与日志打开容器服务。用于“这件事看图或看对象比看文字快”的时候，" +
 			"或者用户本来就是让你打开它。每轮最多一次；操作者当时没在看 AIOps 时，Console 会改为在对话里留下入口。" +
 			"它只切换操作者看到的画面，不读取集群内容，也不改变任何权限。",

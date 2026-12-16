@@ -1,6 +1,6 @@
 -- Helm chart repositories.
 --
--- A chart has to come from somewhere, and ZKE will not take one from whoever is
+-- A chart has to come from somewhere, and YCE will not take one from whoever is
 -- asking: an operator installing a release chooses a chart out of a catalogue a
 -- platform administrator put there. That is what this table is — the catalogue,
 -- not a cache. Index documents and chart archives are fetched on demand and
@@ -113,7 +113,7 @@ CREATE UNIQUE INDEX helm_repositories_name_key
 --
 -- The signing policy stays 'disabled', which is the honest setting rather than
 -- the weak one. Anything stronger needs the publisher's own keys, and shipping
--- a keyring nobody in this deployment chose would make ZKE the party vouching
+-- a keyring nobody in this deployment chose would make YCE the party vouching
 -- for a third party's charts — the keys have to be brought by whoever decides
 -- to trust them.
 INSERT INTO helm_repositories (

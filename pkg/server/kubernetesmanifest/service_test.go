@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/togettoyou/zke/pkg/server/kubernetesresource"
+	"yce/pkg/server/kubernetesresource"
 )
 
 const testClusterID = "0f6f2c2a-6b1a-4a0c-9d3a-4a1f2b3c4d5e"
@@ -16,7 +16,7 @@ func TestApplyPlansCreateAndUpdateFromTheCluster(t *testing.T) {
 
 	access := newFakeAccess()
 	access.existing["v1/deployments/team-a/api"] = liveObject("uid-api", "42")
-	service := NewService(Config{MaxDocuments: 10, FieldManager: "zke-manifest"})
+	service := NewService(Config{MaxDocuments: 10, FieldManager: "yce-manifest"})
 
 	result, err := service.Execute(context.Background(), access, Input{
 		ClusterID: testClusterID,
@@ -75,7 +75,7 @@ func TestApplyRefusesTheWholeManifestWhenOneDocumentIsNotCovered(t *testing.T) {
 		ResourceCreate: true,
 		ResourceUpdate: true,
 	}
-	service := NewService(Config{MaxDocuments: 10, FieldManager: "zke-manifest"})
+	service := NewService(Config{MaxDocuments: 10, FieldManager: "yce-manifest"})
 
 	result, err := service.Execute(context.Background(), access, Input{
 		ClusterID: testClusterID,
@@ -109,7 +109,7 @@ func TestApplyRefusesTheWholeManifestWhenOneDocumentIsNotCovered(t *testing.T) {
 // it: the dry-run creation of the Namespace persists nothing, so every later
 // document lands in a Namespace that does not exist. Reported as failures, they
 // also stopped the run at the second document — which made such a manifest
-// impossible to apply through ZKE at all.
+// impossible to apply through YCE at all.
 func TestDryRunDoesNotFailDocumentsInsideANamespaceTheManifestCreates(t *testing.T) {
 	t.Parallel()
 
@@ -118,7 +118,7 @@ func TestDryRunDoesNotFailDocumentsInsideANamespaceTheManifestCreates(t *testing
 	access.applyErr = map[string]error{
 		"settings": kubernetesresource.ErrResourceNotFound,
 	}
-	service := NewService(Config{MaxDocuments: 10, FieldManager: "zke-manifest"})
+	service := NewService(Config{MaxDocuments: 10, FieldManager: "yce-manifest"})
 
 	manifest := document("v1", "Namespace", "", "test-env") +
 		"---\n" + document("v1", "ConfigMap", "test-env", "settings")
@@ -165,7 +165,7 @@ func TestDryRunStillValidatesDocumentsInAnExistingNamespace(t *testing.T) {
 	access.applyErr = map[string]error{
 		"settings": kubernetesresource.ErrUpstreamRejected,
 	}
-	service := NewService(Config{MaxDocuments: 10, FieldManager: "zke-manifest"})
+	service := NewService(Config{MaxDocuments: 10, FieldManager: "yce-manifest"})
 
 	manifest := document("v1", "Namespace", "", "test-env") +
 		"---\n" + document("v1", "ConfigMap", "test-env", "settings")
@@ -189,7 +189,7 @@ func TestExecutionSendsDocumentsInsideANamespaceTheManifestCreates(t *testing.T)
 	t.Parallel()
 
 	access := newFakeAccess()
-	service := NewService(Config{MaxDocuments: 10, FieldManager: "zke-manifest"})
+	service := NewService(Config{MaxDocuments: 10, FieldManager: "yce-manifest"})
 	manifest := document("v1", "Namespace", "", "test-env") +
 		"---\n" + document("v1", "ConfigMap", "test-env", "settings")
 	result, err := service.Execute(context.Background(), access, Input{
@@ -214,7 +214,7 @@ func TestExecutionSendsDocumentsInsideANamespaceTheManifestCreates(t *testing.T)
 func TestApplyResolvesTheNamespace(t *testing.T) {
 	t.Parallel()
 
-	service := NewService(Config{MaxDocuments: 10, FieldManager: "zke-manifest"})
+	service := NewService(Config{MaxDocuments: 10, FieldManager: "yce-manifest"})
 	testCases := []struct {
 		name             string
 		documentNamekind string
@@ -307,7 +307,7 @@ func TestApplyResolvesTheNamespace(t *testing.T) {
 func TestApplyRefusesDocumentsItCannotTurnIntoRequests(t *testing.T) {
 	t.Parallel()
 
-	service := NewService(Config{MaxDocuments: 10, FieldManager: "zke-manifest"})
+	service := NewService(Config{MaxDocuments: 10, FieldManager: "yce-manifest"})
 	testCases := []struct {
 		name     string
 		manifest string
@@ -363,7 +363,7 @@ func TestApplyRefusesDocumentsItCannotTurnIntoRequests(t *testing.T) {
 func TestManifestRefusesTwoDocumentsNamingTheSameObject(t *testing.T) {
 	t.Parallel()
 
-	service := NewService(Config{MaxDocuments: 10, FieldManager: "zke-manifest"})
+	service := NewService(Config{MaxDocuments: 10, FieldManager: "yce-manifest"})
 	manifest := document("v1", "ConfigMap", "team-a", "settings") +
 		"---\n" + document("v1", "ConfigMap", "team-a", "settings")
 	result, err := service.Execute(context.Background(), newFakeAccess(), Input{
@@ -388,7 +388,7 @@ func TestDeleteRunsBackwardsThroughTheManifest(t *testing.T) {
 	access := newFakeAccess()
 	access.existing["v1/namespaces//team-a"] = liveObject("uid-ns", "1")
 	access.existing["v1/configmaps/team-a/settings"] = liveObject("uid-cm", "2")
-	service := NewService(Config{MaxDocuments: 10, FieldManager: "zke-manifest"})
+	service := NewService(Config{MaxDocuments: 10, FieldManager: "yce-manifest"})
 
 	manifest := document("v1", "Namespace", "", "team-a") +
 		"---\n" + document("v1", "ConfigMap", "team-a", "settings")
@@ -426,7 +426,7 @@ func TestDeleteSkipsObjectsThatAreAlreadyGone(t *testing.T) {
 	t.Parallel()
 
 	access := newFakeAccess()
-	service := NewService(Config{MaxDocuments: 10, FieldManager: "zke-manifest"})
+	service := NewService(Config{MaxDocuments: 10, FieldManager: "yce-manifest"})
 	result, err := service.Execute(context.Background(), access, Input{
 		ClusterID: testClusterID,
 		Manifest:  []byte(document("v1", "ConfigMap", "team-a", "settings")),
@@ -460,7 +460,7 @@ func TestApplyStopsAtTheFirstFailureAndNamesWhatWasNotAttempted(t *testing.T) {
 	access.applyErr = map[string]error{
 		"second": kubernetesresource.ErrUpstreamRejected,
 	}
-	service := NewService(Config{MaxDocuments: 10, FieldManager: "zke-manifest"})
+	service := NewService(Config{MaxDocuments: 10, FieldManager: "yce-manifest"})
 
 	manifest := document("v1", "ConfigMap", "team-a", "first") +
 		"---\n" + document("v1", "ConfigMap", "team-a", "second") +
@@ -496,7 +496,7 @@ func TestApplyStopsAtTheFirstFailureAndNamesWhatWasNotAttempted(t *testing.T) {
 func TestEachDocumentGetsItsOwnStableIdempotencyKey(t *testing.T) {
 	t.Parallel()
 
-	service := NewService(Config{MaxDocuments: 10, FieldManager: "zke-manifest"})
+	service := NewService(Config{MaxDocuments: 10, FieldManager: "yce-manifest"})
 	manifest := document("v1", "ConfigMap", "team-a", "first") +
 		"---\n" + document("v1", "ConfigMap", "team-a", "second")
 	run := func() []string {
@@ -541,7 +541,7 @@ func TestEachDocumentGetsItsOwnStableIdempotencyKey(t *testing.T) {
 func TestIdempotencyKeysFollowTheObjectNotThePosition(t *testing.T) {
 	t.Parallel()
 
-	service := NewService(Config{MaxDocuments: 10, FieldManager: "zke-manifest"})
+	service := NewService(Config{MaxDocuments: 10, FieldManager: "yce-manifest"})
 	keyFor := func(manifest string, name string) string {
 		access := newFakeAccess()
 		if _, err := service.Execute(context.Background(), access, Input{
@@ -577,7 +577,7 @@ func TestIdempotencyKeysFollowTheObjectNotThePosition(t *testing.T) {
 func TestDryRunAndExecutionUseDifferentIdempotencyKeys(t *testing.T) {
 	t.Parallel()
 
-	service := NewService(Config{MaxDocuments: 10, FieldManager: "zke-manifest"})
+	service := NewService(Config{MaxDocuments: 10, FieldManager: "yce-manifest"})
 	keyFor := func(dryRun bool) string {
 		access := newFakeAccess()
 		if _, err := service.Execute(context.Background(), access, Input{
@@ -600,7 +600,7 @@ func TestDryRunAndExecutionUseDifferentIdempotencyKeys(t *testing.T) {
 func TestExecuteRejectsAnUnusableManifest(t *testing.T) {
 	t.Parallel()
 
-	service := NewService(Config{MaxDocuments: 2, FieldManager: "zke-manifest"})
+	service := NewService(Config{MaxDocuments: 2, FieldManager: "yce-manifest"})
 	testCases := []struct {
 		name     string
 		manifest string

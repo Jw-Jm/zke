@@ -7,12 +7,12 @@ import (
 	"testing"
 	"time"
 
-	agentv1 "github.com/togettoyou/zke/api/agent/v1"
 	corev1 "k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/api/resource"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	"k8s.io/apimachinery/pkg/runtime"
+	agentv1 "yce/api/agent/v1"
 )
 
 func TestServiceListsAndGetsPodsWithinNamespace(t *testing.T) {
@@ -108,7 +108,7 @@ func TestServiceListsAndGetsPodsWithinNamespace(t *testing.T) {
 		t.Fatal(err)
 	}
 	if detail.UID != "pod-uid" ||
-		detail.Annotations["owner"] != "zke" ||
+		detail.Annotations["owner"] != "yce" ||
 		detail.ServiceAccountName != "inference" ||
 		detail.RuntimeClassName != "nvidia" ||
 		detail.QOSClass != string(corev1.PodQOSGuaranteed) ||
@@ -325,7 +325,7 @@ func testPod() corev1.Pod {
 			ResourceVersion:   "42",
 			CreationTimestamp: now,
 			Labels:            map[string]string{"app": "inference"},
-			Annotations:       map[string]string{"owner": "zke"},
+			Annotations:       map[string]string{"owner": "yce"},
 			OwnerReferences: []metav1.OwnerReference{{
 				APIVersion:         "apps/v1",
 				Kind:               "ReplicaSet",

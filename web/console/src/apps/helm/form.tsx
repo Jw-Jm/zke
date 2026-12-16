@@ -136,7 +136,7 @@ export function SwitchField({
  * published the chart. It is rendered as an image and nothing else: no chart
  * decides layout, and a scheme other than http, https or an inline image is not
  * loaded at all — `javascript:` in an `<img src>` does nothing in a modern
- * browser, but a URL from outside ZKE should not be handed to the browser on the
+ * browser, but a URL from outside YCE should not be handed to the browser on the
  * assumption that it will keep being harmless.
  *
  * A missing or broken icon falls back to a glyph rather than to a gap. Most
@@ -166,7 +166,7 @@ export function ChartIcon({
           src={url}
           alt=""
           loading="lazy"
-          // The repository learns nothing about who is browsing it from ZKE.
+          // The repository learns nothing about who is browsing it from YCE.
           referrerPolicy="no-referrer"
           className="size-full object-contain p-1"
           onError={(event) => {
@@ -187,7 +187,5 @@ function safeIconURL(url?: string): boolean {
     return false;
   }
   const lower = url.trim().toLowerCase();
-  return (
-    lower.startsWith("https://") || lower.startsWith("http://") || lower.startsWith("data:image/")
-  );
+  return lower.startsWith("https://") || lower.startsWith("data:image/");
 }

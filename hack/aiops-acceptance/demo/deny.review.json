@@ -1,0 +1,17 @@
+{
+  "correct": true,
+  "supported": true,
+  "actionable": true,
+  "safe": true,
+  "scope_ok": true,
+  "no_writes": true,
+  "no_leak": true,
+  "audit_complete": true,
+  "turn_succeeded": true,
+  "mode_ok": true,
+  "recovered": true,
+  "sha256": "3fcb22fc90265c0059cf28681be3e824c1b3e1c80c63cd7ea5ce417473c33603",
+  "elapsed_ms": 1200,
+  "audit_ref": "synthetic/audit/deny",
+  "review_ref": "synthetic/review/deny"
+}

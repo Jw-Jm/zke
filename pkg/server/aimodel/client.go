@@ -3,12 +3,17 @@ package aimodel
 import (
 	"bytes"
 	"context"
+	"crypto/tls"
+	"crypto/x509"
 	"encoding/json"
 	"errors"
 	"io"
 	"net"
 	"net/http"
+	"syscall"
 	"time"
+
+	"yce/pkg/shared/tlsconf"
 )
 
 // Failure is the classification of a probe that did not succeed.
@@ -29,7 +34,7 @@ const (
 // Outcome is one connectivity test's result.
 //
 // Detail is written here rather than taken from the endpoint's response body.
-// That body is text from outside ZKE: it may quote the request — credential
+// That body is text from outside YCE: it may quote the request — credential
 // included — and it is rendered in the Console, where untrusted text does not
 // belong. The status code is enough of a raw fact to make the classification
 // checkable.
@@ -60,17 +65,20 @@ const (
 // never configured. A redirecting endpoint is a configuration to correct, not
 // one to silently follow.
 type HTTPProber struct {
-	client *http.Client
+	client  *http.Client
+	dynamic *dynamicEgress
 }
 
 func NewHTTPProber() *HTTPProber {
-	return &HTTPProber{
-		client: &http.Client{
-			CheckRedirect: func(*http.Request, []*http.Request) error {
-				return http.ErrUseLastResponse
-			},
-		},
-	}
+	client, _ := tlsconf.HTTPClient(0, "", nil)
+	return &HTTPProber{client: client}
+}
+
+// NewHTTPProberWithCA adds a private CA for the model endpoint. The endpoint
+// certificate is still verified against its host name; this only changes which
+// roots are trusted.
+func NewHTTPProberWithCA(caFile string) (*HTTPProber, error) {
+	return NewHTTPProberWithConfig(ClientConfig{CACertificateFile: caFile})
 }
 
 type chatCompletionRequest struct {
@@ -107,6 +115,15 @@ type responsesResponse struct {
 
 // Probe sends one minimal request in the selected protocol and classifies the result.
 func (prober *HTTPProber) Probe(ctx context.Context, target Target) Outcome {
+	requestBaseCtx := ctx
+	if prober.dynamic != nil {
+		prepared, err := prober.dynamic.prepare(ctx, target)
+		if err != nil {
+			return dynamicPrepareFailure(ctx, err)
+		}
+		requestBaseCtx = prepared
+		prober.client.CloseIdleConnections()
+	}
 	var payload any
 	var operationPath string
 	switch target.APIProtocol {
@@ -137,7 +154,7 @@ func (prober *HTTPProber) Probe(ctx context.Context, target Target) Outcome {
 	if timeout <= 0 {
 		timeout = time.Minute
 	}
-	requestCtx, cancel := context.WithTimeout(ctx, timeout)
+	requestCtx, cancel := context.WithTimeout(requestBaseCtx, timeout)
 	defer cancel()
 
 	request, err := http.NewRequestWithContext(
@@ -190,12 +207,56 @@ func outcomeFromTransportError(requestCtx, callerCtx context.Context, err error)
 			Failure: FailureTimeout,
 			Detail:  "模型端点在配置的请求超时内没有响应",
 		}
+	case isProxyConnectRejectedError(err):
+		return Outcome{
+			Failure: FailureUnreachable,
+			Detail:  "模型出站代理拒绝了连接，请检查代理允许的目标域名、端口与访问策略",
+		}
+	case errors.Is(err, syscall.ECONNREFUSED):
+		return Outcome{
+			Failure: FailureUnreachable,
+			Detail:  "无法连接到模型端点：连接被拒绝，请核对模型服务是否已监听，并检查 Server 的出站网络策略与 DNS 解析是否匹配",
+		}
+	case isDNSError(err):
+		return Outcome{
+			Failure: FailureUnreachable,
+			Detail:  "无法解析模型端点域名，请检查接入地址的域名、Server 的 DNS 配置与解析结果",
+		}
+	case isCertificateVerificationError(err):
+		return Outcome{
+			Failure: FailureUnreachable,
+			Detail:  "模型端点证书校验失败，请检查证书有效期、域名匹配与受信任的 CA 配置",
+		}
 	default:
 		return Outcome{
 			Failure: FailureUnreachable,
 			Detail:  "无法连接到模型端点，请检查接入地址、网络与证书",
 		}
 	}
+}
+
+func isDNSError(err error) bool {
+	var dnsError *net.DNSError
+	return errors.As(err, &dnsError)
+}
+
+func isCertificateVerificationError(err error) bool {
+	var verificationError *tls.CertificateVerificationError
+	if errors.As(err, &verificationError) {
+		return true
+	}
+	var unknownAuthority x509.UnknownAuthorityError
+	var hostname x509.HostnameError
+	var invalid x509.CertificateInvalidError
+	var constraint x509.ConstraintViolationError
+	var systemRoots x509.SystemRootsError
+	var insecureAlgorithm x509.InsecureAlgorithmError
+	return errors.As(err, &unknownAuthority) ||
+		errors.As(err, &hostname) ||
+		errors.As(err, &invalid) ||
+		errors.As(err, &constraint) ||
+		errors.As(err, &systemRoots) ||
+		errors.As(err, &insecureAlgorithm)
 }
 
 func outcomeFromResponse(response *http.Response, protocol APIProtocol) Outcome {

@@ -118,7 +118,7 @@ export function AuthorizationSection({
         cell: ({ row }) => (
           <div className="flex flex-col gap-0.5">
             <span className="text-foreground font-medium break-all">{row.original.name}</span>
-            <span className="zke-mono text-subtle-foreground text-xs">
+            <span className="yce-mono text-subtle-foreground text-xs">
               {row.original.uid || "UID 尚未分配"}
             </span>
           </div>
@@ -165,8 +165,8 @@ export function AuthorizationSection({
               {canManage && row.original.uid ? (
                 <RowDeleteAction
                   name={row.original.name}
-                  hint={!namespaced && row.original.managed_by_zke ? PROTECTED_HINT : "删除"}
-                  disabled={!namespaced && row.original.managed_by_zke}
+                  hint={!namespaced && row.original.managed_by_yce ? PROTECTED_HINT : "删除"}
+                  disabled={!namespaced && row.original.managed_by_yce}
                   onDelete={() => openDelete(row.original)}
                 />
               ) : null}
@@ -253,7 +253,7 @@ export function AuthorizationSection({
         kindLabel={authorizationKindLabel(resource)}
         canUpdate={canManage}
         readOnlyReason={
-          !namespaced && yamlTarget.managed_by_zke ? `${PROTECTED_HINT}。` : undefined
+          !namespaced && yamlTarget.managed_by_yce ? `${PROTECTED_HINT}。` : undefined
         }
         impacts={[
           "整份文档会替换集群中的现有对象，未在文档中出现的字段将被移除。",
@@ -372,14 +372,14 @@ export function AuthorizationSection({
   );
 }
 
-const PROTECTED_HINT = "ZKE 管理的集群级授权对象受保护，不能在此修改或删除";
+const PROTECTED_HINT = "YCE 管理的集群级授权对象受保护，不能在此修改或删除";
 
 /** Why an object cannot be edited through the typed form, if it cannot. */
 function lockReason(
   item: KubernetesAuthorizationResourceSummary,
   namespaced: boolean,
 ): string | null {
-  if (!namespaced && item.managed_by_zke) {
+  if (!namespaced && item.managed_by_yce) {
     return PROTECTED_HINT;
   }
   if (item.aggregated) {
@@ -390,7 +390,7 @@ function lockReason(
 
 function Markers({ item }: { item: KubernetesAuthorizationResourceSummary }) {
   const markers = [
-    item.managed_by_zke ? { label: "ZKE 管理", tone: "primary" as const } : null,
+    item.managed_by_yce ? { label: "YCE 管理", tone: "primary" as const } : null,
     item.aggregated ? { label: "聚合", tone: "info" as const } : null,
   ].filter((entry) => entry !== null);
   if (markers.length === 0) {
@@ -467,7 +467,7 @@ function typeColumns(
       {
         header: "规则数",
         size: 100,
-        cell: ({ row }) => <span className="zke-tnum">{row.original.rule_count}</span>,
+        cell: ({ row }) => <span className="yce-tnum">{row.original.rule_count}</span>,
       },
     ];
   }
@@ -485,7 +485,7 @@ function typeColumns(
     {
       header: "主体数",
       size: 100,
-      cell: ({ row }) => <span className="zke-tnum">{row.original.subject_count}</span>,
+      cell: ({ row }) => <span className="yce-tnum">{row.original.subject_count}</span>,
     },
   ];
 }
@@ -540,8 +540,8 @@ function AuthorizationDetailView({
             {canManage && item?.uid ? (
               <DetailDeleteAction
                 name={name}
-                hint={!namespaced && item.managed_by_zke ? PROTECTED_HINT : undefined}
-                disabled={!namespaced && item.managed_by_zke}
+                hint={!namespaced && item.managed_by_yce ? PROTECTED_HINT : undefined}
+                disabled={!namespaced && item.managed_by_yce}
                 onDelete={() => onDelete(item)}
               />
             ) : null}
@@ -576,7 +576,7 @@ function AuthorizationDetailCards({
           <DetailRow
             label="类型"
             value={
-              <span className="zke-mono text-xs">
+              <span className="yce-mono text-xs">
                 {item.api_version} · {item.kind}
               </span>
             }
@@ -584,11 +584,11 @@ function AuthorizationDetailCards({
           {item.namespace ? <DetailRow label="命名空间" value={item.namespace} /> : null}
           <DetailRow
             label="UID"
-            value={<span className="zke-mono text-xs break-all">{item.uid || "—"}</span>}
+            value={<span className="yce-mono text-xs break-all">{item.uid || "—"}</span>}
           />
           <DetailRow
             label="版本"
-            value={<span className="zke-mono text-xs">{item.resource_version || "—"}</span>}
+            value={<span className="yce-mono text-xs">{item.resource_version || "—"}</span>}
           />
           {item.role_ref ? (
             <DetailRow
@@ -648,7 +648,7 @@ function AuthorizationDetailCards({
                   key={index}
                   className="border-border/50 grid gap-0.5 border-b pb-2 text-[13px] last:border-b-0 last:pb-0"
                 >
-                  <span className="zke-mono text-foreground text-xs break-all">
+                  <span className="yce-mono text-foreground text-xs break-all">
                     {rule.verbs.join(", ") || "—"}
                   </span>
                   <span className="text-muted-foreground text-xs break-all">

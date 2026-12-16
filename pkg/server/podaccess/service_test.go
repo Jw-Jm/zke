@@ -19,10 +19,10 @@ import (
 	"time"
 
 	"github.com/gorilla/websocket"
-	"github.com/togettoyou/zke/pkg/server/auth"
-	"github.com/togettoyou/zke/pkg/server/podportforward"
-	"github.com/togettoyou/zke/pkg/server/rbac"
-	"github.com/togettoyou/zke/pkg/shared/agentprotocol"
+	"yce/pkg/server/auth"
+	"yce/pkg/server/podportforward"
+	"yce/pkg/server/rbac"
+	"yce/pkg/shared/agentprotocol"
 )
 
 const webSocketMagic = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11"
@@ -250,14 +250,14 @@ func TestAccessActivationProxyAndCookieIsolation(t *testing.T) {
 		t.Fatalf("reused activation status = %d, want 410", reusedResponse.Code)
 	}
 	if body := reusedResponse.Body.String(); !strings.Contains(body, `class="status-card"`) ||
-		!strings.Contains(body, "此 Pod 访问地址已失效") || !strings.Contains(body, "返回 ZKE Console") {
+		!strings.Contains(body, "此 Pod 访问地址已失效") || !strings.Contains(body, "返回 YCE Console") {
 		t.Fatalf("expired page is missing the styled status card or recovery guidance: %q", body)
 	}
 
 	proxyRequest := httptest.NewRequest(http.MethodGet, "http://127.0.0.1:8081/dashboard", nil)
 	proxyRequest.Host = activationURL.Host
 	proxyRequest.AddCookie(accessCookie)
-	proxyRequest.AddCookie(&http.Cookie{Name: "zke_session", Value: "must-not-reach-pod"})
+	proxyRequest.AddCookie(&http.Cookie{Name: "yce_session", Value: "must-not-reach-pod"})
 	proxyRequest.Header.Set("Authorization", "Bearer application-token")
 	proxyResponse := httptest.NewRecorder()
 	service.ServeHTTP(proxyResponse, proxyRequest)
@@ -268,10 +268,10 @@ func TestAccessActivationProxyAndCookieIsolation(t *testing.T) {
 		t.Fatalf("shared-host state headers reached the browser: %v", proxyResponse.Header())
 	}
 	firstUpstream := <-forwarder.requests
-	if strings.Contains(firstUpstream, "zke_session") || !strings.Contains(firstUpstream, "Authorization: Bearer application-token") {
+	if strings.Contains(firstUpstream, "yce_session") || !strings.Contains(firstUpstream, "Authorization: Bearer application-token") {
 		t.Fatalf("unexpected upstream request:\n%s", firstUpstream)
 	}
-	applicationCookie := responseCookieWithPrefix(t, proxyResponse.Result(), "zke_pa_")
+	applicationCookie := responseCookieWithPrefix(t, proxyResponse.Result(), "yce_pa_")
 	if applicationCookie.Name == "app_session" || !strings.HasSuffix(applicationCookie.Name, "_app_session") {
 		t.Fatalf("application cookie was not namespaced: %q", applicationCookie.Name)
 	}

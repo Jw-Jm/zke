@@ -3,7 +3,7 @@ package rbac
 import (
 	"context"
 
-	"github.com/togettoyou/zke/pkg/server/store"
+	"yce/pkg/server/store"
 )
 
 // Store is the persistence surface authorization needs. It is deliberately

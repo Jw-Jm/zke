@@ -16,19 +16,19 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/gorilla/websocket"
-	agentv1 "github.com/togettoyou/zke/api/agent/v1"
-	"github.com/togettoyou/zke/pkg/server/audit"
-	"github.com/togettoyou/zke/pkg/server/auditaction"
-	"github.com/togettoyou/zke/pkg/server/auth"
-	httpmiddleware "github.com/togettoyou/zke/pkg/server/httpapi/middleware"
-	apiresponse "github.com/togettoyou/zke/pkg/server/httpapi/response"
-	"github.com/togettoyou/zke/pkg/server/podexec"
-	"github.com/togettoyou/zke/pkg/server/rbac"
-	"github.com/togettoyou/zke/pkg/shared/agentprotocol"
+	agentv1 "yce/api/agent/v1"
+	"yce/pkg/server/audit"
+	"yce/pkg/server/auditaction"
+	"yce/pkg/server/auth"
+	httpmiddleware "yce/pkg/server/httpapi/middleware"
+	apiresponse "yce/pkg/server/httpapi/response"
+	"yce/pkg/server/podexec"
+	"yce/pkg/server/rbac"
+	"yce/pkg/shared/agentprotocol"
 )
 
 const (
-	podExecWebSocketProtocol = "zke.pod-exec.v1"
+	podExecWebSocketProtocol = "yce.pod-exec.v1"
 	maxPodExecCreateBytes    = 4096
 	maxPodExecMessageBytes   = 48 * 1024
 )

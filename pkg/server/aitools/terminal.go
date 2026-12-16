@@ -8,10 +8,10 @@ import (
 	"sync"
 	"time"
 
-	"github.com/togettoyou/zke/pkg/server/airuntime"
-	"github.com/togettoyou/zke/pkg/server/clusterterminal"
-	"github.com/togettoyou/zke/pkg/server/rbac"
-	"github.com/togettoyou/zke/pkg/shared/agentprotocol"
+	"yce/pkg/server/airuntime"
+	"yce/pkg/server/clusterterminal"
+	"yce/pkg/server/rbac"
+	"yce/pkg/shared/agentprotocol"
 )
 
 type terminalCommandArguments struct {

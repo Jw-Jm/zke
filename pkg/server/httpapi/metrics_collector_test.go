@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/togettoyou/zke/pkg/server/metricscollector"
+	"yce/pkg/server/metricscollector"
 )
 
 // The contract declares scrape_jobs and targets as arrays, and the Console

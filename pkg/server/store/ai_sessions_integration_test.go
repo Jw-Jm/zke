@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/togettoyou/zke/pkg/server/store"
+	"yce/pkg/server/store"
 )
 
 const (

@@ -11,8 +11,8 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
-	"github.com/togettoyou/zke/pkg/server/enrollment"
-	httpmiddleware "github.com/togettoyou/zke/pkg/server/httpapi/middleware"
+	"yce/pkg/server/enrollment"
+	httpmiddleware "yce/pkg/server/httpapi/middleware"
 )
 
 const maxAgentEnrollmentRequestBytes = 128 * 1024
@@ -78,7 +78,7 @@ func (handler *agentRegistrationHandler) enroll(c *gin.Context) {
 	if !ok {
 		c.Header(
 			"WWW-Authenticate",
-			`Bearer realm="zke-agent-enrollment", error="invalid_token"`,
+			`Bearer realm="yce-agent-enrollment", error="invalid_token"`,
 		)
 		writeError(
 			c,
@@ -128,7 +128,7 @@ func (handler *agentRegistrationHandler) enroll(c *gin.Context) {
 	if errors.Is(err, enrollment.ErrTokenRejected) {
 		c.Header(
 			"WWW-Authenticate",
-			`Bearer realm="zke-agent-enrollment", error="invalid_token"`,
+			`Bearer realm="yce-agent-enrollment", error="invalid_token"`,
 		)
 		writeError(
 			c,

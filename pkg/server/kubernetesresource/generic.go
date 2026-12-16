@@ -8,15 +8,15 @@ import (
 	"io"
 	"strings"
 
-	agentv1 "github.com/togettoyou/zke/api/agent/v1"
-	"github.com/togettoyou/zke/pkg/shared/kubernetescatalog"
-	"github.com/togettoyou/zke/pkg/shared/validation"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	"k8s.io/apimachinery/pkg/fields"
 	"k8s.io/apimachinery/pkg/labels"
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/apimachinery/pkg/runtime/schema"
 	k8svalidation "k8s.io/apimachinery/pkg/util/validation"
+	agentv1 "yce/api/agent/v1"
+	"yce/pkg/shared/kubernetescatalog"
+	"yce/pkg/shared/validation"
 )
 
 const (

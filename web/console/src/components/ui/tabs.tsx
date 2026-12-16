@@ -28,7 +28,7 @@ export function TabsTrigger({
         // carries an icon beside its label needs the two on one line, and a
         // `gap-*` on an inline-block box does nothing at all — the icon wraps
         // above the text instead, which is how it looked before.
-        "zke-focus text-muted-foreground rounded-control inline-flex items-center gap-1.5 border border-transparent px-3 py-1 text-[13px] font-medium whitespace-nowrap transition-colors",
+        "yce-focus text-muted-foreground rounded-control inline-flex items-center gap-1.5 border border-transparent px-3 py-1 text-[13px] font-medium whitespace-nowrap transition-colors",
         "hover:text-foreground",
         "data-[state=active]:border-border data-[state=active]:bg-surface data-[state=active]:text-foreground data-[state=active]:shadow-e1",
         // A tab that cannot be opened has to look like it: without this it

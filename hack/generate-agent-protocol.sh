@@ -23,7 +23,7 @@ mkdir -p "${output_directory}"
 protoc \
   --plugin="protoc-gen-go=${protoc_gen_go}" \
   --go_out="${output_directory}" \
-  --go_opt=module=github.com/togettoyou/zke \
+  --go_opt=module=yce \
   api/agent/v1/*.proto
 
 echo "generated Agent protocol Go sources"

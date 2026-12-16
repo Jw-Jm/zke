@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/togettoyou/zke/pkg/server/store"
+	"yce/pkg/server/store"
 )
 
 // The settings row records who changed it, so an update needs an actor even
@@ -38,16 +38,16 @@ func TestPlatformSettingsDefaultsCoverEveryWorkload(t *testing.T) {
 	//
 	// The Agent's requests are asserted because their absence is what would make
 	// it a BestEffort Pod — the first thing evicted under Node memory pressure,
-	// and the one whose loss takes the Cluster out of ZKE. Its empty CPU limit
+	// and the one whose loss takes the Cluster out of YCE. Its empty CPU limit
 	// is asserted for the same reason it is empty: a throttled Agent does not
 	// fail, it just makes everything in that Cluster slow.
 	want := map[string]store.WorkloadSettings{
 		"agent": {
-			Image: "ghcr.io/togettoyou/zke-agent:latest", ImagePullPolicy: "IfNotPresent",
+			Image: "example.invalid/yce-agent:latest", ImagePullPolicy: "IfNotPresent",
 			CPURequest: "50m", MemoryRequest: "128Mi", CPULimit: "", MemoryLimit: "512Mi",
 		},
 		"cluster-terminal": {
-			Image: "ghcr.io/togettoyou/zke-agent:latest", ImagePullPolicy: "IfNotPresent",
+			Image: "example.invalid/yce-agent:latest", ImagePullPolicy: "IfNotPresent",
 			CPURequest: "25m", MemoryRequest: "64Mi", CPULimit: "500m", MemoryLimit: "256Mi",
 		},
 		"collector": {
@@ -176,8 +176,8 @@ func TestPlatformWorkloadImageReplacementIsIdempotentAndKeepsCustomImages(t *tes
 	components := []string{"agent", "cluster-terminal"}
 	replaced, err := settingsStore.ReplaceWorkloadImage(ctx, store.ReplaceWorkloadImageParams{
 		Components: components,
-		FromImage:  "ghcr.io/togettoyou/zke-agent:latest",
-		ToImage:    "registry.example.com/zke-agent:v2",
+		FromImage:  "example.invalid/yce-agent:latest",
+		ToImage:    "registry.example.com/yce-agent:v2",
 		Now:        now.Add(time.Minute),
 	})
 	if err != nil {
@@ -193,7 +193,7 @@ func TestPlatformWorkloadImageReplacementIsIdempotentAndKeepsCustomImages(t *tes
 	if settings.Workloads["agent"].Image != "registry.example.com/custom-agent:v1" {
 		t.Fatalf("custom Agent image was overwritten: %+v", settings.Workloads["agent"])
 	}
-	if settings.Workloads["cluster-terminal"].Image != "registry.example.com/zke-agent:v2" {
+	if settings.Workloads["cluster-terminal"].Image != "registry.example.com/yce-agent:v2" {
 		t.Fatalf("cluster terminal image = %q", settings.Workloads["cluster-terminal"].Image)
 	}
 	if settings.Revision != 3 {
@@ -202,8 +202,8 @@ func TestPlatformWorkloadImageReplacementIsIdempotentAndKeepsCustomImages(t *tes
 
 	replaced, err = settingsStore.ReplaceWorkloadImage(ctx, store.ReplaceWorkloadImageParams{
 		Components: components,
-		FromImage:  "ghcr.io/togettoyou/zke-agent:latest",
-		ToImage:    "registry.example.com/zke-agent:v3",
+		FromImage:  "example.invalid/yce-agent:latest",
+		ToImage:    "registry.example.com/yce-agent:v3",
 		Now:        now.Add(2 * time.Minute),
 	})
 	if err != nil {
@@ -217,12 +217,12 @@ func TestPlatformWorkloadImageReplacementIsIdempotentAndKeepsCustomImages(t *tes
 		t.Fatalf("repeated replacement = %d, revision %d -> %d",
 			replaced, settings.Revision, settingsAgain.Revision)
 	}
-	if settingsAgain.Workloads["cluster-terminal"].Image != "registry.example.com/zke-agent:v2" {
+	if settingsAgain.Workloads["cluster-terminal"].Image != "registry.example.com/yce-agent:v2" {
 		t.Fatalf("repeated replacement rewrote the image: %+v", settingsAgain.Workloads["cluster-terminal"])
 	}
 
 	remaining, err := settingsStore.CountWorkloadImage(
-		ctx, components, "ghcr.io/togettoyou/zke-agent:latest",
+		ctx, components, "example.invalid/yce-agent:latest",
 	)
 	if err != nil {
 		t.Fatal(err)
@@ -247,7 +247,7 @@ func TestPlatformDefaultEndpointReconciliationIsIdempotent(t *testing.T) {
 			"00000000-0000-0000-0000-000000000010",
 			"00000000-0000-0000-0000-000000000011",
 		},
-		RegistrationURL: "https://zke.example.com", QUICAddress: "zke.example.com:8443", Now: now,
+		RegistrationURL: "https://yce.example.com", QUICAddress: "yce.example.com:8443", Now: now,
 	}
 
 	first, err := settingsStore.ReconcileDefaultEndpoint(ctx, input)
@@ -276,8 +276,8 @@ func TestPlatformDefaultEndpointReconciliationIsIdempotent(t *testing.T) {
 			first.Revision, second.Revision, settings.Revision, settingsAgain.Revision)
 	}
 
-	input.RegistrationURL = "http://zke.internal:8080"
-	input.QUICAddress = "zke.internal:8443"
+	input.RegistrationURL = "https://yce.internal:8080"
+	input.QUICAddress = "yce.internal:8443"
 	input.Now = now.Add(time.Minute)
 	changed, err := settingsStore.ReconcileDefaultEndpoint(ctx, input)
 	if err != nil {
@@ -304,7 +304,7 @@ func TestPlatformDefaultEndpointReconciliationSwitchesCleanlyBetweenDeploymentAn
 			"00000000-0000-0000-0000-000000000010",
 			"00000000-0000-0000-0000-000000000011",
 		},
-		RegistrationURL: "https://zke.example.com", QUICAddress: "zke.example.com:8443", Now: now,
+		RegistrationURL: "https://yce.example.com", QUICAddress: "yce.example.com:8443", Now: now,
 	}
 
 	custom, err := settingsStore.ReconcileDefaultEndpoint(ctx, input)
@@ -315,7 +315,7 @@ func TestPlatformDefaultEndpointReconciliationSwitchesCleanlyBetweenDeploymentAn
 		t.Fatalf("custom profile ID = %q, want reserved ID", custom.ID)
 	}
 
-	input.RegistrationURL = "http://127.0.0.1:8080"
+	input.RegistrationURL = "https://127.0.0.1:8080"
 	input.QUICAddress = "127.0.0.1:8443"
 	input.Now = now.Add(time.Minute)
 	loopback, err := settingsStore.ReconcileDefaultEndpoint(ctx, input)
@@ -329,8 +329,8 @@ func TestPlatformDefaultEndpointReconciliationSwitchesCleanlyBetweenDeploymentAn
 		t.Fatalf("superseded deployment profile error = %v, want not found", err)
 	}
 
-	input.RegistrationURL = "https://zke.example.com"
-	input.QUICAddress = "zke.example.com:8443"
+	input.RegistrationURL = "https://yce.example.com"
+	input.QUICAddress = "yce.example.com:8443"
 	input.Now = now.Add(2 * time.Minute)
 	recreated, err := settingsStore.ReconcileDefaultEndpoint(ctx, input)
 	if err != nil {
@@ -340,7 +340,7 @@ func TestPlatformDefaultEndpointReconciliationSwitchesCleanlyBetweenDeploymentAn
 		t.Fatalf("recreated deployment profile = %+v", recreated)
 	}
 
-	input.RegistrationURL = "http://host.docker.internal:8080"
+	input.RegistrationURL = "https://host.docker.internal:8080"
 	input.QUICAddress = "host.docker.internal:8443"
 	input.Now = now.Add(3 * time.Minute)
 	desktop, err := settingsStore.ReconcileDefaultEndpoint(ctx, input)

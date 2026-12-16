@@ -6,9 +6,9 @@ import (
 	"sort"
 	"sync"
 
-	"github.com/togettoyou/zke/pkg/server/kubernetesresource"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
+	"yce/pkg/server/kubernetesresource"
 )
 
 // What one workload describe is allowed to cost.

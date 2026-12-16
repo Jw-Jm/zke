@@ -8,8 +8,8 @@ import (
 	"net/http"
 	"testing"
 
-	agentv1 "github.com/togettoyou/zke/api/agent/v1"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
+	agentv1 "yce/api/agent/v1"
 )
 
 const testEvictionKey = "0123456789abcdef"

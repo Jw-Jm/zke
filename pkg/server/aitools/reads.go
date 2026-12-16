@@ -10,16 +10,16 @@ import (
 	"strings"
 	"time"
 
-	"github.com/togettoyou/zke/pkg/server/airuntime"
-	"github.com/togettoyou/zke/pkg/server/aisession"
-	"github.com/togettoyou/zke/pkg/server/kubernetesdescribe"
-	"github.com/togettoyou/zke/pkg/server/kubernetesresource"
-	"github.com/togettoyou/zke/pkg/server/metricsquery"
-	"github.com/togettoyou/zke/pkg/server/podlogs"
-	"github.com/togettoyou/zke/pkg/shared/kubernetescatalog"
-	"github.com/togettoyou/zke/pkg/shared/observability"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	"k8s.io/apimachinery/pkg/runtime/schema"
+	"yce/pkg/server/airuntime"
+	"yce/pkg/server/aisession"
+	"yce/pkg/server/kubernetesdescribe"
+	"yce/pkg/server/kubernetesresource"
+	"yce/pkg/server/metricsquery"
+	"yce/pkg/server/podlogs"
+	"yce/pkg/shared/kubernetescatalog"
+	"yce/pkg/shared/observability"
 )
 
 func (catalogue *Catalogue) clusterOverview(
@@ -786,7 +786,7 @@ func containerStates(status map[string]any) []map[string]any {
 //
 // The family projections are shaped for a Console that renders them; a model
 // reading them whole would spend most of the answer on fields it never uses.
-// What survives is the identity, what ZKE concluded, and the Events that
+// What survives is the identity, what YCE concluded, and the Events that
 // support it.
 func describeDigest(result kubernetesdescribe.Result) map[string]any {
 	events := make([]map[string]any, 0, len(result.Events.Items))

@@ -216,7 +216,7 @@ export function EventSection({
       {
         header: "次数",
         size: 70,
-        cell: ({ row }) => <span className="zke-tnum">{row.original.count || 1}</span>,
+        cell: ({ row }) => <span className="yce-tnum">{row.original.count || 1}</span>,
       },
       {
         header: "最近发生",
@@ -403,7 +403,7 @@ export function EventSection({
 
       <div className="text-subtle-foreground mt-3 flex flex-wrap items-center gap-3 text-xs">
         <StreamStatus status={stream.status} following={follow} />
-        <span className="zke-tnum">
+        <span className="yce-tnum">
           共 {rows.length} 条{narrowed ? `（已读取 ${stream.events.length} 条）` : ""}
         </span>
         {nameNeedle || reasonNeedle ? (

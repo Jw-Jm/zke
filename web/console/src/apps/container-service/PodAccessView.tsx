@@ -129,7 +129,7 @@ function PodAccessForm({
     <div className="grid gap-4">
       <Alert tone="info">
         创建一个位于独立 Pod Access 地址的临时入口。浏览器对该地址的根路径、静态资源、流式响应和
-        WebSocket 请求会转发到 Pod；ZKE API 和登录 Cookie 不会转发。该能力仅适用于 HTTP 服务，不支持
+        WebSocket 请求会转发到 Pod；YCE API 和登录 Cookie 不会转发。该能力仅适用于 HTTP 服务，不支持
         Redis、MySQL、SSH 等非 HTTP 协议。
       </Alert>
 

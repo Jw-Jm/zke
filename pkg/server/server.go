@@ -9,47 +9,52 @@ import (
 	"net"
 	"net/http"
 	"os"
+	"path/filepath"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
 
-	"github.com/togettoyou/zke/pkg/server/accessmanagement"
-	"github.com/togettoyou/zke/pkg/server/agentconn"
-	"github.com/togettoyou/zke/pkg/server/agentinstall"
-	"github.com/togettoyou/zke/pkg/server/agentmanagement"
-	"github.com/togettoyou/zke/pkg/server/agentstatus"
-	"github.com/togettoyou/zke/pkg/server/aimodel"
-	"github.com/togettoyou/zke/pkg/server/airuntime"
-	"github.com/togettoyou/zke/pkg/server/aisession"
-	"github.com/togettoyou/zke/pkg/server/aiskills"
-	"github.com/togettoyou/zke/pkg/server/aitools"
-	"github.com/togettoyou/zke/pkg/server/audit"
-	"github.com/togettoyou/zke/pkg/server/auth"
-	"github.com/togettoyou/zke/pkg/server/clusteroverview"
-	"github.com/togettoyou/zke/pkg/server/clusterterminal"
-	"github.com/togettoyou/zke/pkg/server/customapplications"
-	"github.com/togettoyou/zke/pkg/server/enrollment"
-	"github.com/togettoyou/zke/pkg/server/helm"
-	"github.com/togettoyou/zke/pkg/server/httpapi"
-	"github.com/togettoyou/zke/pkg/server/kubernetesdescribe"
-	"github.com/togettoyou/zke/pkg/server/kubernetesmanifest"
-	"github.com/togettoyou/zke/pkg/server/kubernetesresource"
-	"github.com/togettoyou/zke/pkg/server/metricscollector"
-	"github.com/togettoyou/zke/pkg/server/metricsingest"
-	"github.com/togettoyou/zke/pkg/server/metricslibrary"
-	"github.com/togettoyou/zke/pkg/server/metricsquery"
-	"github.com/togettoyou/zke/pkg/server/pki"
-	"github.com/togettoyou/zke/pkg/server/platformsettings"
-	"github.com/togettoyou/zke/pkg/server/podaccess"
-	"github.com/togettoyou/zke/pkg/server/podexec"
-	"github.com/togettoyou/zke/pkg/server/podlogs"
-	"github.com/togettoyou/zke/pkg/server/podportforward"
-	"github.com/togettoyou/zke/pkg/server/rbac"
-	"github.com/togettoyou/zke/pkg/server/resourcemanagement"
-	"github.com/togettoyou/zke/pkg/server/resourcewatch"
-	"github.com/togettoyou/zke/pkg/server/store"
-	"github.com/togettoyou/zke/pkg/server/store/migrations"
-	"github.com/togettoyou/zke/pkg/shared/buildinfo"
+	"yce/pkg/server/accessmanagement"
+	"yce/pkg/server/agentconn"
+	"yce/pkg/server/agentinstall"
+	"yce/pkg/server/agentmanagement"
+	"yce/pkg/server/agentstatus"
+	"yce/pkg/server/aimodel"
+	"yce/pkg/server/airuntime"
+	"yce/pkg/server/aisession"
+	"yce/pkg/server/aiskills"
+	"yce/pkg/server/aitools"
+	"yce/pkg/server/audit"
+	"yce/pkg/server/auditaction"
+	"yce/pkg/server/auth"
+	"yce/pkg/server/clusteroverview"
+	"yce/pkg/server/clusterterminal"
+	"yce/pkg/server/customapplications"
+	"yce/pkg/server/enrollment"
+	"yce/pkg/server/helm"
+	"yce/pkg/server/httpapi"
+	"yce/pkg/server/kubernetesdescribe"
+	"yce/pkg/server/kubernetesmanifest"
+	"yce/pkg/server/kubernetesresource"
+	"yce/pkg/server/metricscollector"
+	"yce/pkg/server/metricsingest"
+	"yce/pkg/server/metricslibrary"
+	"yce/pkg/server/metricsquery"
+	"yce/pkg/server/pki"
+	"yce/pkg/server/platformsettings"
+	"yce/pkg/server/podaccess"
+	"yce/pkg/server/podexec"
+	"yce/pkg/server/podlogs"
+	"yce/pkg/server/podportforward"
+	"yce/pkg/server/rbac"
+	"yce/pkg/server/resourcemanagement"
+	"yce/pkg/server/resourcewatch"
+	"yce/pkg/server/secretbox"
+	"yce/pkg/server/store"
+	"yce/pkg/server/store/migrations"
+	"yce/pkg/shared/buildinfo"
+	"yce/pkg/shared/tlsconf"
 )
 
 // Most documents one manifest request may carry.
@@ -94,11 +99,30 @@ func Run(ctx context.Context, cfg Config, logger *slog.Logger) error {
 	migrationResult, err := migrations.Apply(migrationContext, database)
 	cancelMigration()
 	if err != nil {
-		return fmt.Errorf("migrate PostgreSQL database: %w", err)
+		return fmt.Errorf("migrate database: %w", err)
 	}
 	logger.Info("database schema ready",
 		slog.Int64("current_version", migrationResult.CurrentVersion),
 		slog.Int("applied_count", len(migrationResult.AppliedVersions)),
+	)
+	// Loaded before anything that seals or opens a secret. The key is not in
+	// the database: a stolen backup cannot decrypt a model credential or a CA
+	// private key without this file, and the file is backed up with the data.
+	var masterKey *secretbox.Keyring
+	if cfg.DataSecurity.PreviousMasterKeyFile != "" {
+		masterKey, err = secretbox.LoadWithPrevious(
+			cfg.DataSecurity.MasterKeyFile,
+			cfg.DataSecurity.PreviousMasterKeyFile,
+		)
+	} else {
+		masterKey, err = secretbox.LoadOrCreate(cfg.DataSecurity.MasterKeyFile)
+	}
+	if err != nil {
+		return fmt.Errorf("load data security master key: %w", err)
+	}
+	logger.Info("data security master key ready",
+		slog.String("key_version", masterKey.Version()),
+		slog.Bool("rotation", cfg.DataSecurity.PreviousMasterKeyFile != ""),
 	)
 	platformSettingsStore := store.NewPlatformSettingsStore(database)
 	replacedWorkloadImages, err := reconcilePlatformWorkloadImages(
@@ -116,10 +140,19 @@ func Run(ctx context.Context, cfg Config, logger *slog.Logger) error {
 		)
 	}
 	publicHTTPURL, publicQUICAddress := cfg.AgentInstall.EffectiveEndpoint()
+	var registrationCAPEM []byte
+	if caFile := strings.TrimSpace(cfg.AgentInstall.RegistrationCACertificateFile); caFile != "" {
+		registrationCAPEM, err = os.ReadFile(caFile)
+		if err != nil {
+			return fmt.Errorf("read Agent registration CA certificate: %w", err)
+		}
+	}
 	defaultEndpoint, err := platformSettingsStore.ReconcileDefaultEndpoint(ctx, store.ReconcileDefaultEndpointParams{
 		ReservedID: deploymentDefaultEndpointID, ReservedName: deploymentDefaultEndpointName,
 		PresetProfileIDs: []string{loopbackEndpointProfileID, desktopEndpointProfileID},
-		RegistrationURL:  publicHTTPURL, QUICAddress: publicQUICAddress, Now: time.Now().UTC(),
+		RegistrationURL:  publicHTTPURL, QUICAddress: publicQUICAddress,
+		RegistrationCACertificatePEM: string(registrationCAPEM),
+		Now:                          time.Now().UTC(),
 	})
 	if err != nil {
 		return fmt.Errorf("reconcile platform default Agent endpoint: %w", err)
@@ -141,6 +174,7 @@ func Run(ctx context.Context, cfg Config, logger *slog.Logger) error {
 		AgentListenerValidity:    pkiSettings.ListenerValidity,
 		AgentListenerRenewBefore: pkiSettings.ListenerRenewBefore,
 		ListenerDNSNames:         listenerDNSNames, ListenerIPAddresses: listenerIPAddresses,
+		Sealer: masterKey,
 	}
 	managedFiles, err := pki.Ensure(
 		ctx,
@@ -163,10 +197,58 @@ func Run(ctx context.Context, cfg Config, logger *slog.Logger) error {
 		return err
 	}
 	logServerPKIExpiry(logger, managedFiles.State, cfg.AgentPKI.Monitor.WarnBefore)
+	modelClientConfig := aimodel.ClientConfig{
+		CACertificateFile: cfg.AIOps.ModelCACertificateFile,
+		ProxyURL:          cfg.AIOps.ModelProxyURL,
+		DirectOnly:        cfg.AIOps.DynamicModelEgress.Enabled,
+	}
+	if cfg.AIOps.DynamicModelEgress.Enabled {
+		dynamicConfig := cfg.AIOps.DynamicModelEgress
+		modelClientConfig.DynamicEgress = &aimodel.DynamicEgressConfig{
+			ApprovedHosts:       append([]string(nil), dynamicConfig.ApprovedHosts...),
+			AllowedPorts:        append([]int(nil), dynamicConfig.AllowedPorts...),
+			AllowedPrivateCIDRs: append([]string(nil), dynamicConfig.AllowedPrivateCIDRs...),
+			TargetFile:          dynamicConfig.TargetFile,
+			MaxAddresses:        dynamicConfig.MaxAddresses,
+			ResolveTimeout:      dynamicConfig.ResolveTimeout,
+			SyncTimeout:         dynamicConfig.SyncTimeout,
+		}
+	}
+	modelProber, err := aimodel.NewHTTPProberWithConfig(modelClientConfig)
+	if err != nil {
+		return fmt.Errorf("configure model endpoint client: %w", err)
+	}
+	aiModelSettingsStore := store.NewAIModelSettingsStore(database, masterKey)
+	credentialProtection, err := aiModelSettingsStore.ProtectStoredAPIKey(ctx)
+	if err != nil {
+		return fmt.Errorf("protect stored AI model credential: %w", err)
+	}
+	if credentialProtection.SealedLegacy {
+		logger.Info("sealed the legacy plaintext AI model credential")
+	}
+	if credentialProtection.Rotated {
+		logger.Info("re-sealed the AI model credential with the current master key")
+	}
 	aiModelSettingsService := aimodel.NewService(
-		store.NewAIModelSettingsStore(database),
-		aimodel.NewHTTPProber(),
+		aiModelSettingsStore,
+		modelProber,
 	)
+	var modelEgressPublisher *aimodel.ModelEgressPublisher
+	if cfg.AIOps.DynamicModelEgress.Enabled {
+		modelEgressPublisher = aimodel.NewModelEgressPublisher(
+			aiModelSettingsStore,
+			cfg.AIOps.DynamicModelEgress.TargetFile,
+			logger,
+		)
+		aiModelSettingsService.SetOnChange(func(ctx context.Context) {
+			if err := modelEgressPublisher.Publish(ctx); err != nil && ctx.Err() == nil {
+				logger.Warn(
+					"could not publish model egress target after settings update",
+					slog.String("error", err.Error()),
+				)
+			}
+		})
+	}
 	// A turn is driven by a goroutine in this process, so any session still
 	// marked working belongs to a process that is gone. Ending them here,
 	// before anything can open a new turn, keeps the history from showing a
@@ -216,7 +298,7 @@ func Run(ctx context.Context, cfg Config, logger *slog.Logger) error {
 		return fmt.Errorf("reconcile builtin roles: %w", err)
 	}
 	authStore := store.NewAuthStore(database)
-	certificateSigner, err := loadAgentCertificateSigner(cfg.AgentIdentity)
+	certificateSigner, err := loadAgentCertificateSigner(cfg.AgentIdentity, masterKey)
 	if err != nil {
 		return err
 	}
@@ -232,7 +314,50 @@ func Run(ctx context.Context, cfg Config, logger *slog.Logger) error {
 		},
 	)
 	rbacService := rbac.NewService(store.NewRBACStore(database))
-	auditService := audit.NewService(store.NewAuditStore(database), rbacService)
+	auditStore := store.NewAuditStore(database)
+	auditService := audit.NewService(auditStore, rbacService)
+	var auditArchiver *audit.Archiver
+	if cfg.Retention.AuditArchiveDirectory != "" {
+		// The archive MAC key is independent of the master key so that
+		// rotating the master does not make every existing segment look
+		// tampered. Renaming this file to audit-archive.key.previous rotates it,
+		// and old segments stay verifiable until they age out.
+		archiveKeyFile := filepath.Join(
+			filepath.Dir(cfg.DataSecurity.MasterKeyFile),
+			"audit-archive.key",
+		)
+		var archiveKey *secretbox.Keyring
+		if _, statErr := os.Stat(archiveKeyFile + ".previous"); statErr == nil {
+			// The operator renamed the old key aside; create the new current
+			// key on this start so the two-file rotation needs one move.
+			if _, currentErr := os.Stat(archiveKeyFile); os.IsNotExist(currentErr) {
+				if _, createErr := secretbox.LoadOrCreate(archiveKeyFile); createErr != nil {
+					return fmt.Errorf("create audit archive key: %w", createErr)
+				}
+			}
+			archiveKey, err = secretbox.LoadWithPrevious(
+				archiveKeyFile,
+				archiveKeyFile+".previous",
+			)
+		} else {
+			archiveKey, err = secretbox.LoadOrCreate(archiveKeyFile)
+		}
+		if err != nil {
+			return fmt.Errorf("load audit archive key: %w", err)
+		}
+		auditArchiver, err = audit.NewArchiver(
+			auditStore,
+			audit.ArchiveConfig{
+				Directory: cfg.Retention.AuditArchiveDirectory,
+				HMACKeys:  archiveKey.Subkeys("audit-archive"),
+			},
+			logger,
+		)
+		if err != nil {
+			return fmt.Errorf("prepare audit archive: %w", err)
+		}
+		auditService.WithArchiver(auditArchiver)
+	}
 	enrollmentService := enrollment.NewService(
 		store.NewEnrollmentStore(database),
 		enrollment.ServiceConfig{
@@ -258,6 +383,9 @@ func Run(ctx context.Context, cfg Config, logger *slog.Logger) error {
 	metricsGateway, err := newMetricsGateway(cfg, logger)
 	if err != nil {
 		return err
+	}
+	if metricsGateway != nil {
+		defer metricsGateway.Close()
 	}
 	metricsQueryService, err := newMetricsQueryService(
 		cfg,
@@ -372,7 +500,7 @@ func Run(ctx context.Context, cfg Config, logger *slog.Logger) error {
 		store.NewHelmRepositoryStore(database),
 		agentConnectionManager,
 		helm.Options{
-			UserAgent:      "zke-server/" + buildinfo.Version(),
+			UserAgent:      "yce-server/" + buildinfo.Version(),
 			CacheDirectory: cfg.Helm.Cache.Directory,
 			MaxCacheBytes:  int64(cfg.Helm.Cache.MaxBytes),
 			IndexTTL:       cfg.Helm.Cache.IndexTTL,
@@ -483,7 +611,7 @@ func Run(ctx context.Context, cfg Config, logger *slog.Logger) error {
 	resourceWatchService := resourcewatch.NewService(agentConnectionManager)
 	aiManifestService := kubernetesmanifest.NewService(kubernetesmanifest.Config{
 		MaxDocuments: maxManifestDocuments,
-		FieldManager: "zke-manifest",
+		FieldManager: "yce-manifest",
 	})
 
 	// AIOps reads a Cluster through the same services every other application
@@ -704,9 +832,26 @@ func Run(ctx context.Context, cfg Config, logger *slog.Logger) error {
 			runContext,
 			logger,
 			store.NewRetentionStore(database),
+			auditStore,
+			auditService,
+			auditArchiver,
 			cfg.Retention,
 		)
 	}()
+	if modelEgressPublisher != nil {
+		backgroundTasks.Add(1)
+		go func() {
+			defer backgroundTasks.Done()
+			modelEgressPublisher.Run(runContext)
+		}()
+	}
+	if auditArchiver != nil {
+		backgroundTasks.Add(1)
+		go func() {
+			defer backgroundTasks.Done()
+			auditArchiver.Run(runContext, cfg.Retention.AuditArchiveInterval)
+		}()
+	}
 	httpServer := &http.Server{
 		Addr:              cfg.HTTP.Address,
 		Handler:           handler,
@@ -717,12 +862,25 @@ func Run(ctx context.Context, cfg Config, logger *slog.Logger) error {
 		BaseContext: func(net.Listener) context.Context {
 			return runContext
 		},
-		TLSConfig: &tls.Config{
-			MinVersion: tls.VersionTLS12,
-		},
 	}
+	httpTLSConfig, _, err := tlsconf.ServerTLSConfig(
+		cfg.HTTP.TLS.CertificateFile,
+		cfg.HTTP.TLS.PrivateKeyFile,
+	)
+	if err != nil {
+		return fmt.Errorf("configure HTTP TLS: %w", err)
+	}
+	httpServer.TLSConfig = httpTLSConfig
 	var podAccessServer *http.Server
+	var podAccessTLSConfig *tls.Config
 	if podAccessService != nil {
+		podAccessTLSConfig, _, err = tlsconf.ServerTLSConfig(
+			cfg.PodAccess.TLS.CertificateFile,
+			cfg.PodAccess.TLS.PrivateKeyFile,
+		)
+		if err != nil {
+			return fmt.Errorf("configure Pod Access TLS: %w", err)
+		}
 		podAccessServer = &http.Server{
 			Addr:              cfg.PodAccess.Address,
 			Handler:           podAccessService,
@@ -732,7 +890,7 @@ func Run(ctx context.Context, cfg Config, logger *slog.Logger) error {
 			BaseContext: func(net.Listener) context.Context {
 				return runContext
 			},
-			TLSConfig: &tls.Config{MinVersion: tls.VersionTLS12},
+			TLSConfig: podAccessTLSConfig,
 		}
 	}
 
@@ -740,50 +898,35 @@ func Run(ctx context.Context, cfg Config, logger *slog.Logger) error {
 	backgroundTasks.Add(1)
 	go func() {
 		defer backgroundTasks.Done()
-		tlsEnabled := strings.TrimSpace(cfg.HTTP.TLS.CertificateFile) != ""
-		scheme := "http"
-		if tlsEnabled {
-			scheme = "https"
-		}
 		logger.Info(
 			"HTTP server starting",
 			slog.String("address", cfg.HTTP.Address),
-			slog.String("scheme", scheme),
+			slog.String("scheme", "https"),
 		)
-		if tlsEnabled {
-			serverErrors <- httpServer.ListenAndServeTLS(
-				cfg.HTTP.TLS.CertificateFile,
-				cfg.HTTP.TLS.PrivateKeyFile,
-			)
+		listener, err := net.Listen("tcp", cfg.HTTP.Address)
+		if err != nil {
+			serverErrors <- err
 			return
 		}
-		serverErrors <- httpServer.ListenAndServe()
+		serverErrors <- httpServer.Serve(tls.NewListener(listener, httpTLSConfig))
 	}()
 	if podAccessServer != nil {
 		backgroundTasks.Add(1)
 		go func() {
 			defer backgroundTasks.Done()
-			tlsEnabled := strings.TrimSpace(cfg.PodAccess.TLS.CertificateFile) != ""
-			scheme := "http"
-			if tlsEnabled {
-				scheme = "https"
-			}
 			logger.Info("Pod Access server starting",
 				slog.String("address", cfg.PodAccess.Address),
 				slog.String("external_url", cfg.PodAccess.ExternalURL),
-				slog.String("scheme", scheme),
+				slog.String("scheme", "https"),
 			)
-			var serveErr error
-			if tlsEnabled {
-				serveErr = podAccessServer.ListenAndServeTLS(
-					cfg.PodAccess.TLS.CertificateFile,
-					cfg.PodAccess.TLS.PrivateKeyFile,
-				)
-			} else {
-				serveErr = podAccessServer.ListenAndServe()
+			listener, err := net.Listen("tcp", cfg.PodAccess.Address)
+			if err != nil {
+				serverErrors <- fmt.Errorf("listen for Pod Access: %w", err)
+				return
 			}
+			serveErr := podAccessServer.Serve(tls.NewListener(listener, podAccessTLSConfig))
 			if serveErr != nil && !errors.Is(serveErr, http.ErrServerClosed) {
-				serverErrors <- fmt.Errorf("serve Pod Access HTTP: %w", serveErr)
+				serverErrors <- fmt.Errorf("serve Pod Access HTTPS: %w", serveErr)
 				return
 			}
 			serverErrors <- serveErr
@@ -910,6 +1053,9 @@ func sweepRetainedRecords(
 	ctx context.Context,
 	logger *slog.Logger,
 	retentionStore *store.RetentionStore,
+	auditStore *store.AuditStore,
+	auditService *audit.Service,
+	auditArchiver *audit.Archiver,
 	config RetentionConfig,
 ) {
 	sweep := func() {
@@ -943,7 +1089,64 @@ func sweepRetainedRecords(
 			slog.Int64("agent_credentials", result.Credentials),
 		)
 	}
+
+	purgeAudit := func() {
+		if auditStore == nil || auditService == nil || config.AuditMonths <= 0 {
+			return
+		}
+		// An archive that is not running has no delivery evidence and no fresh
+		// heartbeat. Retention must keep the events rather than fall back to an
+		// older ordering watermark.
+		if auditArchiver == nil || !auditArchiver.Enabled() {
+			return
+		}
+		operationContext, cancel := context.WithTimeout(ctx, time.Minute)
+		defer cancel()
+		healthy, err := auditArchiver.CheckIntegrity(operationContext)
+		if err != nil {
+			if ctx.Err() == nil {
+				logger.Error("check audit archive before retention",
+					slog.String("error", err.Error()))
+			}
+			return
+		}
+		if !healthy {
+			return
+		}
+		now := time.Now().UTC()
+		cutoff := audit.RetentionCutoff(now, config.AuditMonths)
+		purged, err := auditStore.PurgeArchivedAuditBefore(operationContext, cutoff)
+		if err != nil {
+			if ctx.Err() == nil {
+				logger.Error("purge archived audit events", slog.String("error", err.Error()))
+			}
+			return
+		}
+		if purged == 0 {
+			return
+		}
+		logger.Info(
+			"purged archived audit events",
+			slog.Int64("events", purged),
+			slog.Time("cutoff", cutoff),
+		)
+		detail := map[string]string{
+			"count":  strconv.FormatInt(purged, 10),
+			"cutoff": cutoff.Format(time.RFC3339),
+			"months": strconv.Itoa(config.AuditMonths),
+		}
+		if err := auditService.RecordSystemEvent(operationContext, audit.SystemEventInput{
+			Action:     auditaction.AuditRetentionPurge,
+			TargetType: auditaction.TargetAuditArchive,
+			Result:     "succeeded",
+			RequestID:  "retention-" + now.Format("20060102T150405Z"),
+			Detail:     detail,
+		}); err != nil {
+			logger.Error("record audit retention purge", slog.String("error", err.Error()))
+		}
+	}
 	sweep()
+	purgeAudit()
 	ticker := time.NewTicker(config.SweepInterval)
 	defer ticker.Stop()
 	for {
@@ -952,6 +1155,7 @@ func sweepRetainedRecords(
 			return
 		case <-ticker.C:
 			sweep()
+			purgeAudit()
 		}
 	}
 }
@@ -1039,6 +1243,14 @@ func newMetricsQueryService(
 	if gateway != nil {
 		budget = gateway
 	}
+	queryClient, err := tlsconf.HTTPClient(
+		metrics.StorageQueryTimeout,
+		metrics.StorageCACertificateFile,
+		nil,
+	)
+	if err != nil {
+		return nil, fmt.Errorf("configure metrics storage query trust: %w", err)
+	}
 	return metricsquery.NewService(
 		metricsquery.Config{
 			QueryURL:     metrics.StorageQueryURL,
@@ -1048,6 +1260,7 @@ func newMetricsQueryService(
 			MaxRange:     metrics.MaxQueryRange,
 			MinStep:      metrics.MinQueryStep,
 			Budget:       budget,
+			HTTPClient:   queryClient,
 		},
 		metricsquery.RBACVisibility{Service: rbacService},
 		clusters,
@@ -1067,11 +1280,28 @@ func newMetricsGateway(
 	if !metrics.Enabled {
 		return nil, nil
 	}
+	writeClient, err := tlsconf.HTTPClient(
+		metrics.StorageWriteTimeout,
+		metrics.StorageCACertificateFile,
+		nil,
+	)
+	if err != nil {
+		return nil, fmt.Errorf("configure metrics storage write trust: %w", err)
+	}
+	staleGrace := metrics.ScrapeInterval
+	if staleGrace <= 0 {
+		staleGrace = metricscollector.DefaultScrapeInterval
+	}
+	// One aligned second to start the new scrape worker plus the collector's
+	// default 10s scrape timeout, with a bounded margin for queueing.
+	staleGrace = min(staleGrace, 10*time.Second) + 5*time.Second
 	gateway, err := metricsingest.New(
 		metricsingest.Config{
 			WriteURL:             metrics.StorageWriteURL,
+			HTTPClient:           writeClient,
 			WriteTimeout:         metrics.StorageWriteTimeout,
 			MaxDecompressedBytes: metrics.MaxDecompressedBytes,
+			StaleMarkerGrace:     staleGrace,
 			Limits: metricsingest.Limits{
 				MaxSeriesPerBatch:  metrics.MaxSeriesPerBatch,
 				MaxSamplesPerBatch: metrics.MaxSamplesPerBatch,
@@ -1111,6 +1341,7 @@ func shutdownHTTPServer(server *http.Server, timeout time.Duration) error {
 
 func loadAgentCertificateSigner(
 	config AgentIdentityConfig,
+	masterKey *secretbox.Keyring,
 ) (*enrollment.CertificateSigner, error) {
 	certificatePath := strings.TrimSpace(config.CACertificateFile)
 	privateKeyPath := strings.TrimSpace(config.CAPrivateKeyFile)
@@ -1121,7 +1352,7 @@ func loadAgentCertificateSigner(
 	if err != nil {
 		return nil, fmt.Errorf("read Agent identity CA certificate: %w", err)
 	}
-	privateKeyPEM, err := os.ReadFile(privateKeyPath)
+	privateKeyPEM, err := pki.ClientCAPrivateKeyPEM(privateKeyPath, masterKey)
 	if err != nil {
 		return nil, fmt.Errorf("read Agent identity CA private key: %w", err)
 	}

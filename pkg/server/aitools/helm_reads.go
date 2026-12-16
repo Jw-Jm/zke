@@ -13,9 +13,9 @@ import (
 
 	"gopkg.in/yaml.v3"
 
-	"github.com/togettoyou/zke/pkg/server/airuntime"
-	"github.com/togettoyou/zke/pkg/server/aisession"
-	"github.com/togettoyou/zke/pkg/server/kubernetesresource"
+	"yce/pkg/server/airuntime"
+	"yce/pkg/server/aisession"
+	"yce/pkg/server/kubernetesresource"
 )
 
 // Helm releases, for the model.
@@ -277,7 +277,7 @@ func helmReleaseDigest(
 		// object bound.
 		"rendered_objects_partial": objectsPartial || detail.ManifestTruncated,
 		"omitted": "values、NOTES.txt 与渲染后的 Manifest 正文属于 Secret 内容，不会进入 AIOps 上下文；" +
-			"需要查看时请在 ZKE 的 Helm 应用或容器服务的 Helm 分区中打开。",
+			"需要查看时请在 YCE 的 Helm 应用或容器服务的 Helm 分区中打开。",
 	}
 	if detail.FirstDeployed != nil {
 		digest["first_deployed"] = detail.FirstDeployed.UTC().Format(time.RFC3339)
@@ -388,7 +388,7 @@ func helmReleaseFailure(err error) (airuntime.ToolResult, bool) {
 	case errors.Is(err, kubernetesresource.ErrHelmReleaseInventoryTruncated):
 		return airuntime.ToolResult{
 			Text: "该 Namespace 的 Helm Release 修订记录超过一次清点的安全上限，无法可靠判断哪个是当前版本。" +
-				"请改用 ZKE 的 Helm 应用查看，或换一个 Namespace 继续排查。",
+				"请改用 YCE 的 Helm 应用查看，或换一个 Namespace 继续排查。",
 			Failed: true,
 		}, true
 	case errors.Is(err, kubernetesresource.ErrHelmReleaseUnreadable):

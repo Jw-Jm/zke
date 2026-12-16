@@ -13,9 +13,9 @@ import (
 	"testing"
 
 	"github.com/gin-gonic/gin"
-	"github.com/togettoyou/zke/pkg/server/auditaction"
-	"github.com/togettoyou/zke/pkg/server/rbac"
 	"gopkg.in/yaml.v3"
+	"yce/pkg/server/auditaction"
+	"yce/pkg/server/rbac"
 )
 
 var ginPathParameter = regexp.MustCompile(`:([A-Za-z0-9_]+)`)
@@ -60,7 +60,7 @@ func TestOpenAPIContractCoversRegisteredRoutes(t *testing.T) {
 	t.Parallel()
 
 	contractPath := filepath.Join(
-		"..", "..", "..", "api", "openapi", "zke-server.v1.yaml",
+		"..", "..", "..", "api", "openapi", "yce-server.v1.yaml",
 	)
 	contents, err := os.ReadFile(contractPath)
 	if err != nil {
@@ -610,7 +610,7 @@ func loadOpenAPIDocument(t *testing.T) map[string]interface{} {
 	t.Helper()
 
 	contents, err := os.ReadFile(
-		filepath.Join("..", "..", "..", "api", "openapi", "zke-server.v1.yaml"),
+		filepath.Join("..", "..", "..", "api", "openapi", "yce-server.v1.yaml"),
 	)
 	if err != nil {
 		t.Fatal(err)

@@ -5,7 +5,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/togettoyou/zke/pkg/server/store"
+	"yce/pkg/server/store"
 )
 
 const (
@@ -328,7 +328,7 @@ func (stub bindingStub) FindClusterAuthorizationScope(
 	return store.ClusterAuthorizationScope{
 		TenantID:       testTenantID,
 		ProjectID:      testProjectID,
-		AgentNamespace: "zke-system",
+		AgentNamespace: "yce-system",
 	}, nil
 }
 

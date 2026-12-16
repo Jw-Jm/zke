@@ -412,7 +412,7 @@ type Heartbeat struct {
 	state           protoimpl.MessageState `protogen:"open.v1"`
 	Sequence        uint64                 `protobuf:"varint,1,opt,name=sequence,proto3" json:"sequence,omitempty"`
 	SentAtUnixMilli int64                  `protobuf:"varint,2,opt,name=sent_at_unix_milli,json=sentAtUnixMilli,proto3" json:"sent_at_unix_milli,omitempty"`
-	Health          HealthStatus           `protobuf:"varint,3,opt,name=health,proto3,enum=zke.agent.v1.HealthStatus" json:"health,omitempty"`
+	Health          HealthStatus           `protobuf:"varint,3,opt,name=health,proto3,enum=yce.agent.v1.HealthStatus" json:"health,omitempty"`
 	unknownFields   protoimpl.UnknownFields
 	sizeCache       protoimpl.SizeCache
 }
@@ -708,18 +708,18 @@ var File_api_agent_v1_control_proto protoreflect.FileDescriptor
 
 const file_api_agent_v1_control_proto_rawDesc = "" +
 	"\n" +
-	"\x1aapi/agent/v1/control.proto\x12\fzke.agent.v1\"\x90\x05\n" +
+	"\x1aapi/agent/v1/control.proto\x12\fyce.agent.v1\"\x90\x05\n" +
 	"\fControlFrame\x12)\n" +
 	"\x10protocol_version\x18\x01 \x01(\rR\x0fprotocolVersion\x12>\n" +
 	"\fclient_hello\x18\n" +
-	" \x01(\v2\x19.zke.agent.v1.ClientHelloH\x00R\vclientHello\x12>\n" +
-	"\fserver_hello\x18\v \x01(\v2\x19.zke.agent.v1.ServerHelloH\x00R\vserverHello\x127\n" +
-	"\theartbeat\x18\f \x01(\v2\x17.zke.agent.v1.HeartbeatH\x00R\theartbeat\x12A\n" +
-	"\rheartbeat_ack\x18\r \x01(\v2\x1a.zke.agent.v1.HeartbeatAckH\x00R\fheartbeatAck\x12D\n" +
-	"\x0eclient_goodbye\x18\x0e \x01(\v2\x1b.zke.agent.v1.ClientGoodbyeH\x00R\rclientGoodbye\x12/\n" +
-	"\ago_away\x18\x0f \x01(\v2\x14.zke.agent.v1.GoAwayH\x00R\x06goAway\x12i\n" +
-	"\x1bcertificate_renewal_request\x18\x10 \x01(\v2'.zke.agent.v1.CertificateRenewalRequestH\x00R\x19certificateRenewalRequest\x12l\n" +
-	"\x1ccertificate_renewal_response\x18\x11 \x01(\v2(.zke.agent.v1.CertificateRenewalResponseH\x00R\x1acertificateRenewalResponseB\t\n" +
+	" \x01(\v2\x19.yce.agent.v1.ClientHelloH\x00R\vclientHello\x12>\n" +
+	"\fserver_hello\x18\v \x01(\v2\x19.yce.agent.v1.ServerHelloH\x00R\vserverHello\x127\n" +
+	"\theartbeat\x18\f \x01(\v2\x17.yce.agent.v1.HeartbeatH\x00R\theartbeat\x12A\n" +
+	"\rheartbeat_ack\x18\r \x01(\v2\x1a.yce.agent.v1.HeartbeatAckH\x00R\fheartbeatAck\x12D\n" +
+	"\x0eclient_goodbye\x18\x0e \x01(\v2\x1b.yce.agent.v1.ClientGoodbyeH\x00R\rclientGoodbye\x12/\n" +
+	"\ago_away\x18\x0f \x01(\v2\x14.yce.agent.v1.GoAwayH\x00R\x06goAway\x12i\n" +
+	"\x1bcertificate_renewal_request\x18\x10 \x01(\v2'.yce.agent.v1.CertificateRenewalRequestH\x00R\x19certificateRenewalRequest\x12l\n" +
+	"\x1ccertificate_renewal_response\x18\x11 \x01(\v2(.yce.agent.v1.CertificateRenewalResponseH\x00R\x1acertificateRenewalResponseB\t\n" +
 	"\amessage\"\xaf\x01\n" +
 	"\vClientHello\x12\x19\n" +
 	"\bagent_id\x18\x01 \x01(\tR\aagentId\x12\x1d\n" +
@@ -738,7 +738,7 @@ const file_api_agent_v1_control_proto_rawDesc = "" +
 	"\tHeartbeat\x12\x1a\n" +
 	"\bsequence\x18\x01 \x01(\x04R\bsequence\x12+\n" +
 	"\x12sent_at_unix_milli\x18\x02 \x01(\x03R\x0fsentAtUnixMilli\x122\n" +
-	"\x06health\x18\x03 \x01(\x0e2\x1a.zke.agent.v1.HealthStatusR\x06health\"_\n" +
+	"\x06health\x18\x03 \x01(\x0e2\x1a.yce.agent.v1.HealthStatusR\x06health\"_\n" +
 	"\fHeartbeatAck\x12\x1a\n" +
 	"\bsequence\x18\x01 \x01(\x04R\bsequence\x123\n" +
 	"\x16server_time_unix_milli\x18\x02 \x01(\x03R\x13serverTimeUnixMilli\"'\n" +
@@ -754,7 +754,7 @@ const file_api_agent_v1_control_proto_rawDesc = "" +
 	"\fHealthStatus\x12\x1d\n" +
 	"\x19HEALTH_STATUS_UNSPECIFIED\x10\x00\x12\x19\n" +
 	"\x15HEALTH_STATUS_HEALTHY\x10\x01\x12\x1a\n" +
-	"\x16HEALTH_STATUS_DEGRADED\x10\x02B0Z.github.com/togettoyou/zke/api/agent/v1;agentv1b\x06proto3"
+	"\x16HEALTH_STATUS_DEGRADED\x10\x02B\x1aZ\x18yce/api/agent/v1;agentv1b\x06proto3"
 
 var (
 	file_api_agent_v1_control_proto_rawDescOnce sync.Once
@@ -771,27 +771,27 @@ func file_api_agent_v1_control_proto_rawDescGZIP() []byte {
 var file_api_agent_v1_control_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
 var file_api_agent_v1_control_proto_msgTypes = make([]protoimpl.MessageInfo, 9)
 var file_api_agent_v1_control_proto_goTypes = []any{
-	(HealthStatus)(0),                  // 0: zke.agent.v1.HealthStatus
-	(*ControlFrame)(nil),               // 1: zke.agent.v1.ControlFrame
-	(*ClientHello)(nil),                // 2: zke.agent.v1.ClientHello
-	(*ServerHello)(nil),                // 3: zke.agent.v1.ServerHello
-	(*Heartbeat)(nil),                  // 4: zke.agent.v1.Heartbeat
-	(*HeartbeatAck)(nil),               // 5: zke.agent.v1.HeartbeatAck
-	(*ClientGoodbye)(nil),              // 6: zke.agent.v1.ClientGoodbye
-	(*GoAway)(nil),                     // 7: zke.agent.v1.GoAway
-	(*CertificateRenewalRequest)(nil),  // 8: zke.agent.v1.CertificateRenewalRequest
-	(*CertificateRenewalResponse)(nil), // 9: zke.agent.v1.CertificateRenewalResponse
+	(HealthStatus)(0),                  // 0: yce.agent.v1.HealthStatus
+	(*ControlFrame)(nil),               // 1: yce.agent.v1.ControlFrame
+	(*ClientHello)(nil),                // 2: yce.agent.v1.ClientHello
+	(*ServerHello)(nil),                // 3: yce.agent.v1.ServerHello
+	(*Heartbeat)(nil),                  // 4: yce.agent.v1.Heartbeat
+	(*HeartbeatAck)(nil),               // 5: yce.agent.v1.HeartbeatAck
+	(*ClientGoodbye)(nil),              // 6: yce.agent.v1.ClientGoodbye
+	(*GoAway)(nil),                     // 7: yce.agent.v1.GoAway
+	(*CertificateRenewalRequest)(nil),  // 8: yce.agent.v1.CertificateRenewalRequest
+	(*CertificateRenewalResponse)(nil), // 9: yce.agent.v1.CertificateRenewalResponse
 }
 var file_api_agent_v1_control_proto_depIdxs = []int32{
-	2, // 0: zke.agent.v1.ControlFrame.client_hello:type_name -> zke.agent.v1.ClientHello
-	3, // 1: zke.agent.v1.ControlFrame.server_hello:type_name -> zke.agent.v1.ServerHello
-	4, // 2: zke.agent.v1.ControlFrame.heartbeat:type_name -> zke.agent.v1.Heartbeat
-	5, // 3: zke.agent.v1.ControlFrame.heartbeat_ack:type_name -> zke.agent.v1.HeartbeatAck
-	6, // 4: zke.agent.v1.ControlFrame.client_goodbye:type_name -> zke.agent.v1.ClientGoodbye
-	7, // 5: zke.agent.v1.ControlFrame.go_away:type_name -> zke.agent.v1.GoAway
-	8, // 6: zke.agent.v1.ControlFrame.certificate_renewal_request:type_name -> zke.agent.v1.CertificateRenewalRequest
-	9, // 7: zke.agent.v1.ControlFrame.certificate_renewal_response:type_name -> zke.agent.v1.CertificateRenewalResponse
-	0, // 8: zke.agent.v1.Heartbeat.health:type_name -> zke.agent.v1.HealthStatus
+	2, // 0: yce.agent.v1.ControlFrame.client_hello:type_name -> yce.agent.v1.ClientHello
+	3, // 1: yce.agent.v1.ControlFrame.server_hello:type_name -> yce.agent.v1.ServerHello
+	4, // 2: yce.agent.v1.ControlFrame.heartbeat:type_name -> yce.agent.v1.Heartbeat
+	5, // 3: yce.agent.v1.ControlFrame.heartbeat_ack:type_name -> yce.agent.v1.HeartbeatAck
+	6, // 4: yce.agent.v1.ControlFrame.client_goodbye:type_name -> yce.agent.v1.ClientGoodbye
+	7, // 5: yce.agent.v1.ControlFrame.go_away:type_name -> yce.agent.v1.GoAway
+	8, // 6: yce.agent.v1.ControlFrame.certificate_renewal_request:type_name -> yce.agent.v1.CertificateRenewalRequest
+	9, // 7: yce.agent.v1.ControlFrame.certificate_renewal_response:type_name -> yce.agent.v1.CertificateRenewalResponse
+	0, // 8: yce.agent.v1.Heartbeat.health:type_name -> yce.agent.v1.HealthStatus
 	9, // [9:9] is the sub-list for method output_type
 	9, // [9:9] is the sub-list for method input_type
 	9, // [9:9] is the sub-list for extension type_name

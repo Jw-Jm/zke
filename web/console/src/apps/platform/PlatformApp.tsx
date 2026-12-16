@@ -44,7 +44,7 @@ import {
 } from "@/components/ui/select";
 import { parseQuantity } from "@/lib/quantity";
 
-// One section per workload ZKE installs, rather than one section of images and
+// One section per workload YCE installs, rather than one section of images and
 // another of budgets. What image runs and what it may take from the Cluster are
 // one decision about one thing, and splitting them meant an operator sizing the
 // Cluster Terminal read its image on a different page.
@@ -93,7 +93,7 @@ const SECTIONS = {
  * side that has to explain it.
  *
  * Every one of them takes the same six fields, because every one of them is a
- * container ZKE puts into somebody else's Cluster. The placeholders are what
+ * container YCE puts into somebody else's Cluster. The placeholders are what
  * the platform ships with, and they differ on purpose — the node exporter runs
  * on every Node, so its cost is multiplied by the size of the Cluster and its
  * defaults are correspondingly small; the Agent ships with none at all, because
@@ -537,7 +537,7 @@ function MetricsCollectionSection({
       <BudgetHint />
       <FieldHint>
         采集组件的磁盘缓冲区大小仍由 Server 配置文件中的
-        <code className="zke-mono"> observability.metrics.collector_buffer_size </code>
+        <code className="yce-mono"> observability.metrics.collector_buffer_size </code>
         决定。
       </FieldHint>
     </div>
@@ -549,7 +549,7 @@ function MetricsCollectionSection({
  *
  * The same six fields for all of them, because it is the same decision every
  * time — the Agent, the Cluster Terminal Pod and the three metrics workloads
- * are all containers ZKE puts into an operator's Cluster. An empty quantity is
+ * are all containers YCE puts into an operator's Cluster. An empty quantity is
  * a real answer, so nothing here fills a blank back in on their behalf.
  */
 function WorkloadFields({
@@ -668,7 +668,7 @@ function ImageField({
       <Label htmlFor={id}>{label}</Label>
       <Input
         id={id}
-        className="zke-mono"
+        className="yce-mono"
         autoComplete="off"
         spellCheck={false}
         aria-invalid={invalid || undefined}
@@ -698,7 +698,7 @@ function QuantityField({
       <Label htmlFor={id}>{label}</Label>
       <Input
         id={id}
-        className="zke-mono"
+        className="yce-mono"
         placeholder={placeholder}
         autoComplete="off"
         spellCheck={false}
@@ -904,7 +904,7 @@ function EndpointsSection({
                   </Badge>
                   {profile.id === defaultProfileID ? <Badge tone="info">平台默认</Badge> : null}
                 </div>
-                <p className="text-subtle-foreground zke-mono mt-1 truncate text-xs">
+                <p className="text-subtle-foreground yce-mono mt-1 truncate text-xs">
                   {profile.registration_url} · {profile.quic_address}
                 </p>
               </div>
@@ -974,10 +974,10 @@ function EndpointsSection({
                 <Label htmlFor="endpoint-registration-url">注册 URL</Label>
                 <Input
                   id="endpoint-registration-url"
-                  className="zke-mono"
+                  className="yce-mono"
                   autoComplete="off"
                   spellCheck={false}
-                  placeholder="https://zke.example.com"
+                  placeholder="https://yce.example.com"
                   aria-invalid={showProblems.registration_url ? true : undefined}
                   aria-describedby={
                     showProblems.registration_url ? "endpoint-registration-url-error" : undefined
@@ -988,16 +988,11 @@ function EndpointsSection({
                     setProfileDraft({
                       ...profileDraft,
                       registration_url: registrationURL,
-                      registration_ca_certificate_pem: registrationURL
-                        .trimStart()
-                        .toLowerCase()
-                        .startsWith("http://")
-                        ? ""
-                        : profileDraft.registration_ca_certificate_pem,
+                      registration_ca_certificate_pem: profileDraft.registration_ca_certificate_pem,
                     });
                   }}
                 />
-                <FieldHint>支持 HTTP 或 HTTPS，只填协议和主机，不带路径或查询参数。</FieldHint>
+                <FieldHint>只支持 HTTPS，只填协议和主机，不带路径或查询参数。</FieldHint>
                 {showProblems.registration_url ? (
                   <FieldError id="endpoint-registration-url-error">
                     {showProblems.registration_url}
@@ -1008,10 +1003,10 @@ function EndpointsSection({
                 <Label htmlFor="endpoint-quic-address">QUIC 地址</Label>
                 <Input
                   id="endpoint-quic-address"
-                  className="zke-mono"
+                  className="yce-mono"
                   autoComplete="off"
                   spellCheck={false}
-                  placeholder="zke.example.com:8443"
+                  placeholder="yce.example.com:8443"
                   aria-invalid={showProblems.quic_address ? true : undefined}
                   aria-describedby={
                     showProblems.quic_address ? "endpoint-quic-address-error" : undefined
@@ -1034,7 +1029,7 @@ function EndpointsSection({
                   <Textarea
                     id="endpoint-ca"
                     rows={5}
-                    className="zke-mono"
+                    className="yce-mono"
                     spellCheck={false}
                     placeholder="-----BEGIN CERTIFICATE-----"
                     aria-invalid={showProblems.registration_ca_certificate_pem ? true : undefined}

@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/togettoyou/zke/pkg/shared/observability"
+	"yce/pkg/shared/observability"
 )
 
 // Kind separates a query that returns a curve from one that returns a single
@@ -98,7 +98,7 @@ func catalog() []Definition {
 			Unit:  UnitMillicores,
 			build: func(matcher string, params buildParams) string {
 				return fmt.Sprintf(
-					`sum by (zke_cluster_id) (rate(node_cpu_usage_seconds_total{%s}[%s])) * 1000`,
+					`sum by (yce_cluster_id) (rate(node_cpu_usage_seconds_total{%s}[%s])) * 1000`,
 					matcher,
 					params.Window,
 				)
@@ -111,7 +111,7 @@ func catalog() []Definition {
 			Unit:  UnitBytes,
 			build: func(matcher string, _ buildParams) string {
 				return fmt.Sprintf(
-					`sum by (zke_cluster_id) (node_memory_working_set_bytes{%s})`,
+					`sum by (yce_cluster_id) (node_memory_working_set_bytes{%s})`,
 					matcher,
 				)
 			},
@@ -125,7 +125,7 @@ func catalog() []Definition {
 			SupportsTop: true,
 			build: func(matcher string, params buildParams) string {
 				expression := fmt.Sprintf(
-					`sum by (zke_cluster_id, node) (rate(node_cpu_usage_seconds_total{%s}[%s])) * 1000`,
+					`sum by (yce_cluster_id, node) (rate(node_cpu_usage_seconds_total{%s}[%s])) * 1000`,
 					matcher,
 					params.Window,
 				)
@@ -141,7 +141,7 @@ func catalog() []Definition {
 			SupportsTop: true,
 			build: func(matcher string, params buildParams) string {
 				expression := fmt.Sprintf(
-					`sum by (zke_cluster_id, node) (node_memory_working_set_bytes{%s})`,
+					`sum by (yce_cluster_id, node) (node_memory_working_set_bytes{%s})`,
 					matcher,
 				)
 				return topk(expression, params.Top)
@@ -157,7 +157,7 @@ func catalog() []Definition {
 			SupportsNamespace: true,
 			build: func(matcher string, params buildParams) string {
 				expression := fmt.Sprintf(
-					`sum by (zke_cluster_id, namespace) (rate(pod_cpu_usage_seconds_total{%s}[%s])) * 1000`,
+					`sum by (yce_cluster_id, namespace) (rate(pod_cpu_usage_seconds_total{%s}[%s])) * 1000`,
 					namespaceSelector(matcher, params.Namespace),
 					params.Window,
 				)
@@ -174,7 +174,7 @@ func catalog() []Definition {
 			SupportsNamespace: true,
 			build: func(matcher string, params buildParams) string {
 				expression := fmt.Sprintf(
-					`sum by (zke_cluster_id, namespace) (pod_memory_working_set_bytes{%s})`,
+					`sum by (yce_cluster_id, namespace) (pod_memory_working_set_bytes{%s})`,
 					namespaceSelector(matcher, params.Namespace),
 				)
 				return topk(expression, params.Top)
@@ -195,7 +195,7 @@ func catalog() []Definition {
 			SupportsNamespace: true,
 			build: func(matcher string, params buildParams) string {
 				expression := fmt.Sprintf(
-					`sum by (zke_cluster_id, namespace, pod) (rate(pod_cpu_usage_seconds_total{%s}[%s])) * 1000`,
+					`sum by (yce_cluster_id, namespace, pod) (rate(pod_cpu_usage_seconds_total{%s}[%s])) * 1000`,
 					namespaceSelector(matcher, params.Namespace),
 					params.Window,
 				)
@@ -213,7 +213,7 @@ func catalog() []Definition {
 			SupportsNamespace: true,
 			build: func(matcher string, params buildParams) string {
 				expression := fmt.Sprintf(
-					`sum by (zke_cluster_id, namespace, pod) (pod_memory_working_set_bytes{%s})`,
+					`sum by (yce_cluster_id, namespace, pod) (pod_memory_working_set_bytes{%s})`,
 					namespaceSelector(matcher, params.Namespace),
 				)
 				return topk(expression, params.Top)
@@ -233,7 +233,7 @@ func catalog() []Definition {
 			SupportsNamespace: true,
 			build: func(matcher string, params buildParams) string {
 				return topk(fmt.Sprintf(
-					`sum by (zke_cluster_id, namespace, pod, container) `+
+					`sum by (yce_cluster_id, namespace, pod, container) `+
 						`(rate(container_cpu_usage_seconds_total{%s,container!=""}[%s])) * 1000`,
 					namespaceSelector(matcher, params.Namespace),
 					params.Window,
@@ -251,7 +251,7 @@ func catalog() []Definition {
 			SupportsNamespace: true,
 			build: func(matcher string, params buildParams) string {
 				return topk(fmt.Sprintf(
-					`sum by (zke_cluster_id, namespace, pod, container) `+
+					`sum by (yce_cluster_id, namespace, pod, container) `+
 						`(container_memory_working_set_bytes{%s,container!=""})`,
 					namespaceSelector(matcher, params.Namespace),
 				), params.Top)
@@ -276,10 +276,10 @@ func catalog() []Definition {
 				// container with no CPU limit reports no periods at all, and an
 				// unguarded division would answer NaN for every one of them.
 				return topk(fmt.Sprintf(
-					`sum by (zke_cluster_id, namespace, pod, container) `+
+					`sum by (yce_cluster_id, namespace, pod, container) `+
 						`(rate(container_cpu_cfs_throttled_periods_total{%s,container!=""}[%s]))`+
-						` / on (zke_cluster_id, namespace, pod, container) `+
-						`(sum by (zke_cluster_id, namespace, pod, container) `+
+						` / on (yce_cluster_id, namespace, pod, container) `+
+						`(sum by (yce_cluster_id, namespace, pod, container) `+
 						`(rate(container_cpu_cfs_periods_total{%s,container!=""}[%s])) > 0)`,
 					selector,
 					params.Window,
@@ -302,7 +302,7 @@ func catalog() []Definition {
 			SupportsNamespace: true,
 			build: func(matcher string, params buildParams) string {
 				return topk(fmt.Sprintf(
-					`sum by (zke_cluster_id, namespace, pod) `+
+					`sum by (yce_cluster_id, namespace, pod) `+
 						`(rate(container_network_receive_bytes_total{%s,pod!=""}[%s]))`,
 					namespaceSelector(matcher, params.Namespace),
 					params.Window,
@@ -320,7 +320,7 @@ func catalog() []Definition {
 			SupportsNamespace: true,
 			build: func(matcher string, params buildParams) string {
 				return topk(fmt.Sprintf(
-					`sum by (zke_cluster_id, namespace, pod) `+
+					`sum by (yce_cluster_id, namespace, pod) `+
 						`(rate(container_network_transmit_bytes_total{%s,pod!=""}[%s]))`,
 					namespaceSelector(matcher, params.Namespace),
 					params.Window,
@@ -338,9 +338,9 @@ func catalog() []Definition {
 			RequiresComponent: observability.ComponentKubeState,
 			build: func(matcher string, params buildParams) string {
 				return fmt.Sprintf(
-					`sum by (zke_cluster_id) (rate(node_cpu_usage_seconds_total{%s}[%s]))`+
-						` / on (zke_cluster_id) `+
-						`sum by (zke_cluster_id) (kube_node_status_allocatable{%s,resource="cpu"})`,
+					`sum by (yce_cluster_id) (rate(node_cpu_usage_seconds_total{%s}[%s]))`+
+						` / on (yce_cluster_id) `+
+						`sum by (yce_cluster_id) (kube_node_status_allocatable{%s,resource="cpu"})`,
 					matcher,
 					params.Window,
 					matcher,
@@ -355,9 +355,9 @@ func catalog() []Definition {
 			RequiresComponent: observability.ComponentKubeState,
 			build: func(matcher string, _ buildParams) string {
 				return fmt.Sprintf(
-					`sum by (zke_cluster_id) (node_memory_working_set_bytes{%s})`+
-						` / on (zke_cluster_id) `+
-						`sum by (zke_cluster_id) (kube_node_status_allocatable{%s,resource="memory"})`,
+					`sum by (yce_cluster_id) (node_memory_working_set_bytes{%s})`+
+						` / on (yce_cluster_id) `+
+						`sum by (yce_cluster_id) (kube_node_status_allocatable{%s,resource="memory"})`,
 					matcher,
 					matcher,
 				)
@@ -373,9 +373,9 @@ func catalog() []Definition {
 			RequiresComponent: observability.ComponentKubeState,
 			build: func(matcher string, params buildParams) string {
 				return topk(fmt.Sprintf(
-					`sum by (zke_cluster_id, node) (rate(node_cpu_usage_seconds_total{%s}[%s]))`+
-						` / on (zke_cluster_id, node) `+
-						`sum by (zke_cluster_id, node) (kube_node_status_allocatable{%s,resource="cpu"})`,
+					`sum by (yce_cluster_id, node) (rate(node_cpu_usage_seconds_total{%s}[%s]))`+
+						` / on (yce_cluster_id, node) `+
+						`sum by (yce_cluster_id, node) (kube_node_status_allocatable{%s,resource="cpu"})`,
 					matcher,
 					params.Window,
 					matcher,
@@ -392,9 +392,9 @@ func catalog() []Definition {
 			RequiresComponent: observability.ComponentKubeState,
 			build: func(matcher string, params buildParams) string {
 				return topk(fmt.Sprintf(
-					`sum by (zke_cluster_id, node) (node_memory_working_set_bytes{%s})`+
-						` / on (zke_cluster_id, node) `+
-						`sum by (zke_cluster_id, node) (kube_node_status_allocatable{%s,resource="memory"})`,
+					`sum by (yce_cluster_id, node) (node_memory_working_set_bytes{%s})`+
+						` / on (yce_cluster_id, node) `+
+						`sum by (yce_cluster_id, node) (kube_node_status_allocatable{%s,resource="memory"})`,
 					matcher,
 					matcher,
 				), params.Top)
@@ -414,7 +414,7 @@ func catalog() []Definition {
 			RequiresComponent: observability.ComponentKubeState,
 			build: func(matcher string, params buildParams) string {
 				return topk(fmt.Sprintf(
-					`sum by (zke_cluster_id, namespace) `+
+					`sum by (yce_cluster_id, namespace) `+
 						`(kube_pod_container_resource_requests{%s,resource="cpu"}) * 1000`,
 					namespaceSelector(matcher, params.Namespace),
 				), params.Top)
@@ -431,7 +431,7 @@ func catalog() []Definition {
 			RequiresComponent: observability.ComponentKubeState,
 			build: func(matcher string, params buildParams) string {
 				return topk(fmt.Sprintf(
-					`sum by (zke_cluster_id, namespace) `+
+					`sum by (yce_cluster_id, namespace) `+
 						`(kube_pod_container_resource_requests{%s,resource="memory"})`,
 					namespaceSelector(matcher, params.Namespace),
 				), params.Top)
@@ -448,7 +448,7 @@ func catalog() []Definition {
 			RequiresComponent: observability.ComponentKubeState,
 			build: func(matcher string, params buildParams) string {
 				return topk(fmt.Sprintf(
-					`sum by (zke_cluster_id, namespace) `+
+					`sum by (yce_cluster_id, namespace) `+
 						`(kube_pod_container_resource_limits{%s,resource="cpu"}) * 1000`,
 					namespaceSelector(matcher, params.Namespace),
 				), params.Top)
@@ -465,7 +465,7 @@ func catalog() []Definition {
 			RequiresComponent: observability.ComponentKubeState,
 			build: func(matcher string, params buildParams) string {
 				return topk(fmt.Sprintf(
-					`sum by (zke_cluster_id, namespace) `+
+					`sum by (yce_cluster_id, namespace) `+
 						`(kube_pod_container_resource_limits{%s,resource="memory"})`,
 					namespaceSelector(matcher, params.Namespace),
 				), params.Top)
@@ -486,7 +486,7 @@ func catalog() []Definition {
 			build: func(matcher string, params buildParams) string {
 				selector := namespaceSelector(matcher, params.Namespace)
 				usage := fmt.Sprintf(
-					`sum by (zke_cluster_id, namespace, pod) `+
+					`sum by (yce_cluster_id, namespace, pod) `+
 						`(rate(pod_cpu_usage_seconds_total{%s}[%s])) * 1000`,
 					selector,
 					params.Window,
@@ -507,7 +507,7 @@ func catalog() []Definition {
 			build: func(matcher string, params buildParams) string {
 				selector := namespaceSelector(matcher, params.Namespace)
 				usage := fmt.Sprintf(
-					`sum by (zke_cluster_id, namespace, pod) `+
+					`sum by (yce_cluster_id, namespace, pod) `+
 						`(pod_memory_working_set_bytes{%s})`,
 					selector,
 				)
@@ -530,7 +530,7 @@ func catalog() []Definition {
 				// has existed, which says nothing about whether it is restarting
 				// now.
 				return topk(fmt.Sprintf(
-					`sum by (zke_cluster_id, namespace, pod) `+
+					`sum by (yce_cluster_id, namespace, pod) `+
 						`(increase(kube_pod_container_status_restarts_total{%s}[%s]))`,
 					namespaceSelector(matcher, params.Namespace),
 					params.Window,
@@ -549,10 +549,10 @@ func catalog() []Definition {
 			RequiresComponent: observability.ComponentNodeExporter,
 			build: func(matcher string, params buildParams) string {
 				return topk(fmt.Sprintf(
-					`1 - (sum by (zke_cluster_id, node, mountpoint) `+
+					`1 - (sum by (yce_cluster_id, node, mountpoint) `+
 						`(node_filesystem_avail_bytes{%s})`+
-						` / on (zke_cluster_id, node, mountpoint) `+
-						`sum by (zke_cluster_id, node, mountpoint) `+
+						` / on (yce_cluster_id, node, mountpoint) `+
+						`sum by (yce_cluster_id, node, mountpoint) `+
 						`(node_filesystem_size_bytes{%s}))`,
 					matcher,
 					matcher,
@@ -569,7 +569,7 @@ func catalog() []Definition {
 			RequiresComponent: observability.ComponentNodeExporter,
 			build: func(matcher string, params buildParams) string {
 				return topk(fmt.Sprintf(
-					`sum by (zke_cluster_id, node, device) `+
+					`sum by (yce_cluster_id, node, device) `+
 						`(rate(node_network_receive_bytes_total{%s}[%s]))`,
 					matcher,
 					params.Window,
@@ -586,7 +586,7 @@ func catalog() []Definition {
 			RequiresComponent: observability.ComponentNodeExporter,
 			build: func(matcher string, params buildParams) string {
 				return topk(fmt.Sprintf(
-					`sum by (zke_cluster_id, node, device) `+
+					`sum by (yce_cluster_id, node, device) `+
 						`(rate(node_network_transmit_bytes_total{%s}[%s]))`,
 					matcher,
 					params.Window,
@@ -603,7 +603,7 @@ func catalog() []Definition {
 			RequiresComponent: observability.ComponentNodeExporter,
 			build: func(matcher string, params buildParams) string {
 				return topk(fmt.Sprintf(
-					`sum by (zke_cluster_id, node, device) `+
+					`sum by (yce_cluster_id, node, device) `+
 						`(rate(node_disk_read_bytes_total{%s}[%s]))`,
 					matcher,
 					params.Window,
@@ -620,7 +620,7 @@ func catalog() []Definition {
 			RequiresComponent: observability.ComponentNodeExporter,
 			build: func(matcher string, params buildParams) string {
 				return topk(fmt.Sprintf(
-					`sum by (zke_cluster_id, node, device) `+
+					`sum by (yce_cluster_id, node, device) `+
 						`(rate(node_disk_written_bytes_total{%s}[%s]))`,
 					matcher,
 					params.Window,
@@ -640,7 +640,7 @@ func catalog() []Definition {
 			RequiresComponent: observability.ComponentKubeState,
 			build: func(matcher string, _ buildParams) string {
 				return fmt.Sprintf(
-					`sum by (zke_cluster_id) `+
+					`sum by (yce_cluster_id) `+
 						`(kube_pod_container_resource_requests{%s,resource="cpu"}) * 1000`,
 					matcher,
 				)
@@ -654,7 +654,7 @@ func catalog() []Definition {
 			RequiresComponent: observability.ComponentKubeState,
 			build: func(matcher string, _ buildParams) string {
 				return fmt.Sprintf(
-					`sum by (zke_cluster_id) `+
+					`sum by (yce_cluster_id) `+
 						`(kube_pod_container_resource_requests{%s,resource="memory"})`,
 					matcher,
 				)
@@ -668,7 +668,7 @@ func catalog() []Definition {
 			RequiresComponent: observability.ComponentKubeState,
 			build: func(matcher string, _ buildParams) string {
 				return fmt.Sprintf(
-					`sum by (zke_cluster_id) `+
+					`sum by (yce_cluster_id) `+
 						`(kube_pod_container_resource_limits{%s,resource="cpu"}) * 1000`,
 					matcher,
 				)
@@ -682,7 +682,7 @@ func catalog() []Definition {
 			RequiresComponent: observability.ComponentKubeState,
 			build: func(matcher string, _ buildParams) string {
 				return fmt.Sprintf(
-					`sum by (zke_cluster_id) `+
+					`sum by (yce_cluster_id) `+
 						`(kube_pod_container_resource_limits{%s,resource="memory"})`,
 					matcher,
 				)
@@ -696,7 +696,7 @@ func catalog() []Definition {
 			RequiresComponent: observability.ComponentKubeState,
 			build: func(matcher string, _ buildParams) string {
 				return fmt.Sprintf(
-					`sum by (zke_cluster_id) `+
+					`sum by (yce_cluster_id) `+
 						`(kube_node_status_allocatable{%s,resource="cpu"}) * 1000`,
 					matcher,
 				)
@@ -710,7 +710,7 @@ func catalog() []Definition {
 			RequiresComponent: observability.ComponentKubeState,
 			build: func(matcher string, _ buildParams) string {
 				return fmt.Sprintf(
-					`sum by (zke_cluster_id) `+
+					`sum by (yce_cluster_id) `+
 						`(kube_node_status_allocatable{%s,resource="memory"})`,
 					matcher,
 				)
@@ -728,10 +728,10 @@ func catalog() []Definition {
 			RequiresComponent: observability.ComponentKubeState,
 			build: func(matcher string, _ buildParams) string {
 				return fmt.Sprintf(
-					`sum by (zke_cluster_id) `+
+					`sum by (yce_cluster_id) `+
 						`(kube_pod_container_resource_requests{%s,resource="cpu"})`+
-						` / on (zke_cluster_id) `+
-						`sum by (zke_cluster_id) (kube_node_status_allocatable{%s,resource="cpu"})`,
+						` / on (yce_cluster_id) `+
+						`sum by (yce_cluster_id) (kube_node_status_allocatable{%s,resource="cpu"})`,
 					matcher,
 					matcher,
 				)
@@ -745,10 +745,10 @@ func catalog() []Definition {
 			RequiresComponent: observability.ComponentKubeState,
 			build: func(matcher string, _ buildParams) string {
 				return fmt.Sprintf(
-					`sum by (zke_cluster_id) `+
+					`sum by (yce_cluster_id) `+
 						`(kube_pod_container_resource_requests{%s,resource="memory"})`+
-						` / on (zke_cluster_id) `+
-						`sum by (zke_cluster_id) (kube_node_status_allocatable{%s,resource="memory"})`,
+						` / on (yce_cluster_id) `+
+						`sum by (yce_cluster_id) (kube_node_status_allocatable{%s,resource="memory"})`,
 					matcher,
 					matcher,
 				)
@@ -767,7 +767,7 @@ func catalog() []Definition {
 			RequiresComponent: observability.ComponentKubeState,
 			build: func(matcher string, params buildParams) string {
 				return topk(fmt.Sprintf(
-					`max by (zke_cluster_id, node) `+
+					`max by (yce_cluster_id, node) `+
 						`(kube_node_status_allocatable{%s,resource="cpu"})`,
 					matcher,
 				), params.Top)
@@ -788,7 +788,7 @@ func catalog() []Definition {
 				// max rather than sum: one exporter reports per Node, and a second
 				// one during a rollout would otherwise double the number.
 				return topk(fmt.Sprintf(
-					`max by (zke_cluster_id, node) (node_load1{%s})`,
+					`max by (yce_cluster_id, node) (node_load1{%s})`,
 					matcher,
 				), params.Top)
 			},
@@ -817,7 +817,7 @@ func catalog() []Definition {
 				// The kernel's own estimate of what a new allocation could get,
 				// which is not free memory: page cache is reclaimable and counts.
 				return topk(fmt.Sprintf(
-					`max by (zke_cluster_id, node) (node_memory_MemAvailable_bytes{%s})`,
+					`max by (yce_cluster_id, node) (node_memory_MemAvailable_bytes{%s})`,
 					matcher,
 				), params.Top)
 			},
@@ -836,9 +836,9 @@ func catalog() []Definition {
 			RequiresComponent: observability.ComponentNodeExporter,
 			build: func(matcher string, params buildParams) string {
 				return topk(fmt.Sprintf(
-					`max by (zke_cluster_id, node) (node_nf_conntrack_entries{%s})`+
-						` / on (zke_cluster_id, node) `+
-						`(max by (zke_cluster_id, node) `+
+					`max by (yce_cluster_id, node) (node_nf_conntrack_entries{%s})`+
+						` / on (yce_cluster_id, node) `+
+						`(max by (yce_cluster_id, node) `+
 						`(node_nf_conntrack_entries_limit{%s}) > 0)`,
 					matcher,
 					matcher,
@@ -858,10 +858,10 @@ func catalog() []Definition {
 			RequiresComponent: observability.ComponentNodeExporter,
 			build: func(matcher string, params buildParams) string {
 				return topk(fmt.Sprintf(
-					`sum by (zke_cluster_id, node) `+
+					`sum by (yce_cluster_id, node) `+
 						`(rate(node_netstat_Tcp_RetransSegs{%s}[%s]))`+
-						` / on (zke_cluster_id, node) `+
-						`(sum by (zke_cluster_id, node) `+
+						` / on (yce_cluster_id, node) `+
+						`(sum by (yce_cluster_id, node) `+
 						`(rate(node_netstat_Tcp_OutSegs{%s}[%s])) > 0)`,
 					matcher,
 					params.Window,
@@ -884,7 +884,7 @@ func catalog() []Definition {
 			build: func(matcher string, params buildParams) string {
 				term := func(name string) string {
 					return fmt.Sprintf(
-						`sum by (zke_cluster_id, node) (rate(%s{%s}[%s]))`,
+						`sum by (yce_cluster_id, node) (rate(%s{%s}[%s]))`,
 						name,
 						matcher,
 						params.Window,
@@ -958,7 +958,7 @@ func catalog() []Definition {
 			RequiresComponent: observability.ComponentKubeState,
 			build: func(matcher string, params buildParams) string {
 				return topk(fmt.Sprintf(
-					`count by (zke_cluster_id, node) (kube_pod_info{%s,node!=""})`,
+					`count by (yce_cluster_id, node) (kube_pod_info{%s,node!=""})`,
 					matcher,
 				), params.Top)
 			},
@@ -977,9 +977,9 @@ func catalog() []Definition {
 			RequiresComponent: observability.ComponentKubeState,
 			build: func(matcher string, params buildParams) string {
 				return topk(fmt.Sprintf(
-					`count by (zke_cluster_id, node) (kube_pod_info{%s,node!=""})`+
-						` / on (zke_cluster_id, node) `+
-						`sum by (zke_cluster_id, node) `+
+					`count by (yce_cluster_id, node) (kube_pod_info{%s,node!=""})`+
+						` / on (yce_cluster_id, node) `+
+						`sum by (yce_cluster_id, node) `+
 						`(kube_node_status_capacity{%s,resource="pods"})`,
 					matcher,
 					matcher,
@@ -997,7 +997,7 @@ func catalog() []Definition {
 			RequiresComponent: observability.ComponentKubeState,
 			build: func(matcher string, params buildParams) string {
 				return topk(fmt.Sprintf(
-					`sum by (zke_cluster_id, namespace) `+
+					`sum by (yce_cluster_id, namespace) `+
 						`(kube_pod_status_phase{%s,phase="Running"})`,
 					namespaceSelector(matcher, params.Namespace),
 				), params.Top)
@@ -1020,12 +1020,12 @@ func catalog() []Definition {
 			build: func(matcher string, params buildParams) string {
 				selector := namespaceSelector(matcher, params.Namespace)
 				used := fmt.Sprintf(
-					`sum by (zke_cluster_id, namespace, resourcequota, resource) `+
+					`sum by (yce_cluster_id, namespace, resourcequota, resource) `+
 						`(kube_resourcequota{%s,type="used"})`,
 					selector,
 				)
 				hard := fmt.Sprintf(
-					`sum by (zke_cluster_id, namespace, resourcequota, resource) `+
+					`sum by (yce_cluster_id, namespace, resourcequota, resource) `+
 						`(kube_resourcequota{%s,type="hard"})`,
 					selector,
 				)
@@ -1033,8 +1033,8 @@ func catalog() []Definition {
 				// Namespace may carry several ResourceQuotas, and the one it is
 				// about to hit is the answer, not their average.
 				return topk(fmt.Sprintf(
-					`max by (zke_cluster_id, namespace, resource) ((%s)`+
-						` / on (zke_cluster_id, namespace, resourcequota, resource) ((%s) > 0))`,
+					`max by (yce_cluster_id, namespace, resource) ((%s)`+
+						` / on (yce_cluster_id, namespace, resourcequota, resource) ((%s) > 0))`,
 					used,
 					hard,
 				), params.Top)
@@ -1054,7 +1054,7 @@ func catalog() []Definition {
 			RequiresComponent: observability.ComponentKubeState,
 			build: func(matcher string, params buildParams) string {
 				return fmt.Sprintf(
-					`sum by (zke_cluster_id, phase) (kube_pod_status_phase{%s})`,
+					`sum by (yce_cluster_id, phase) (kube_pod_status_phase{%s})`,
 					namespaceSelector(matcher, params.Namespace),
 				)
 			},
@@ -1071,7 +1071,7 @@ func catalog() []Definition {
 				// one it is in, so summing by status counts Nodes per state and
 				// the three add up to the Cluster's Node count.
 				return fmt.Sprintf(
-					`sum by (zke_cluster_id, status) `+
+					`sum by (yce_cluster_id, status) `+
 						`(kube_node_status_condition{%s,condition="Ready"})`,
 					matcher,
 				)
@@ -1089,7 +1089,7 @@ func catalog() []Definition {
 				// the answer an operator wants to see, and it is only readable as
 				// an answer because the series exists.
 				return fmt.Sprintf(
-					`sum by (zke_cluster_id, condition) (kube_node_status_condition{%s,`+
+					`sum by (yce_cluster_id, condition) (kube_node_status_condition{%s,`+
 						`condition=~"MemoryPressure|DiskPressure|PIDPressure",status="true"})`,
 					matcher,
 				)
@@ -1104,7 +1104,7 @@ func catalog() []Definition {
 			RequiresComponent: observability.ComponentKubeState,
 			build: func(matcher string, params buildParams) string {
 				return fmt.Sprintf(
-					`sum by (zke_cluster_id) `+
+					`sum by (yce_cluster_id) `+
 						`(increase(kube_pod_container_status_restarts_total{%s}[%s]))`,
 					namespaceSelector(matcher, params.Namespace),
 					params.Window,
@@ -1130,7 +1130,7 @@ func catalog() []Definition {
 			RequiresComponent: observability.ComponentKubeState,
 			build: func(matcher string, params buildParams) string {
 				return fmt.Sprintf(
-					`sum by (zke_cluster_id, reason) `+
+					`sum by (yce_cluster_id, reason) `+
 						`(kube_pod_container_status_waiting_reason{%s,reason=~"%s"})`,
 					namespaceSelector(matcher, params.Namespace),
 					waitingReasons,
@@ -1151,7 +1151,7 @@ func catalog() []Definition {
 			RequiresComponent: observability.ComponentKubeState,
 			build: func(matcher string, params buildParams) string {
 				return fmt.Sprintf(
-					`sum by (zke_cluster_id, reason) `+
+					`sum by (yce_cluster_id, reason) `+
 						`(kube_pod_container_status_last_terminated_reason{%s,reason=~"%s"})`,
 					namespaceSelector(matcher, params.Namespace),
 					terminatedReasons,
@@ -1231,10 +1231,10 @@ func catalog() []Definition {
 				// A filesystem with free bytes and no free inodes fails every
 				// write, and the disk usage chart shows nothing wrong.
 				return topk(fmt.Sprintf(
-					`1 - (sum by (zke_cluster_id, node, mountpoint) `+
+					`1 - (sum by (yce_cluster_id, node, mountpoint) `+
 						`(node_filesystem_files_free{%s})`+
-						` / on (zke_cluster_id, node, mountpoint) `+
-						`sum by (zke_cluster_id, node, mountpoint) `+
+						` / on (yce_cluster_id, node, mountpoint) `+
+						`sum by (yce_cluster_id, node, mountpoint) `+
 						`(node_filesystem_files{%s}))`,
 					matcher,
 					matcher,
@@ -1260,10 +1260,10 @@ func catalog() []Definition {
 			build: func(matcher string, params buildParams) string {
 				selector := namespaceSelector(matcher, params.Namespace)
 				return topk(fmt.Sprintf(
-					`max by (zke_cluster_id, namespace, persistentvolumeclaim) `+
+					`max by (yce_cluster_id, namespace, persistentvolumeclaim) `+
 						`(kubelet_volume_stats_used_bytes{%s})`+
-						` / on (zke_cluster_id, namespace, persistentvolumeclaim) `+
-						`(max by (zke_cluster_id, namespace, persistentvolumeclaim) `+
+						` / on (yce_cluster_id, namespace, persistentvolumeclaim) `+
+						`(max by (yce_cluster_id, namespace, persistentvolumeclaim) `+
 						`(kubelet_volume_stats_capacity_bytes{%s}) > 0)`,
 					selector,
 					selector,
@@ -1280,7 +1280,7 @@ func catalog() []Definition {
 			SupportsNamespace: true,
 			build: func(matcher string, params buildParams) string {
 				return topk(fmt.Sprintf(
-					`max by (zke_cluster_id, namespace, persistentvolumeclaim) `+
+					`max by (yce_cluster_id, namespace, persistentvolumeclaim) `+
 						`(kubelet_volume_stats_used_bytes{%s})`,
 					namespaceSelector(matcher, params.Namespace),
 				), params.Top)
@@ -1300,10 +1300,10 @@ func catalog() []Definition {
 			build: func(matcher string, params buildParams) string {
 				selector := namespaceSelector(matcher, params.Namespace)
 				return topk(fmt.Sprintf(
-					`max by (zke_cluster_id, namespace, persistentvolumeclaim) `+
+					`max by (yce_cluster_id, namespace, persistentvolumeclaim) `+
 						`(kubelet_volume_stats_inodes_used{%s})`+
-						` / on (zke_cluster_id, namespace, persistentvolumeclaim) `+
-						`(max by (zke_cluster_id, namespace, persistentvolumeclaim) `+
+						` / on (yce_cluster_id, namespace, persistentvolumeclaim) `+
+						`(max by (yce_cluster_id, namespace, persistentvolumeclaim) `+
 						`(kubelet_volume_stats_inodes{%s}) > 0)`,
 					selector,
 					selector,
@@ -1320,7 +1320,7 @@ func catalog() []Definition {
 			RequiresComponent: observability.ComponentNodeExporter,
 			build: func(matcher string, params buildParams) string {
 				return topk(fmt.Sprintf(
-					`sum by (zke_cluster_id, node, device) `+
+					`sum by (yce_cluster_id, node, device) `+
 						`(rate(node_disk_reads_completed_total{%s}[%s]))`,
 					matcher,
 					params.Window,
@@ -1337,7 +1337,7 @@ func catalog() []Definition {
 			RequiresComponent: observability.ComponentNodeExporter,
 			build: func(matcher string, params buildParams) string {
 				return topk(fmt.Sprintf(
-					`sum by (zke_cluster_id, node, device) `+
+					`sum by (yce_cluster_id, node, device) `+
 						`(rate(node_disk_writes_completed_total{%s}[%s]))`,
 					matcher,
 					params.Window,
@@ -1357,7 +1357,7 @@ func catalog() []Definition {
 				// A device at 100% is the reason everything on that Node is slow,
 				// whatever its throughput happens to be.
 				return topk(fmt.Sprintf(
-					`sum by (zke_cluster_id, node, device) `+
+					`sum by (yce_cluster_id, node, device) `+
 						`(rate(node_disk_io_time_seconds_total{%s}[%s]))`,
 					matcher,
 					params.Window,
@@ -1379,7 +1379,7 @@ func catalog() []Definition {
 				// missing one counter does not void the sum.
 				term := func(name string) string {
 					return fmt.Sprintf(
-						`sum by (zke_cluster_id, node, device) (rate(%s{%s}[%s]))`,
+						`sum by (yce_cluster_id, node, device) (rate(%s{%s}[%s]))`,
 						name,
 						matcher,
 						params.Window,
@@ -1412,10 +1412,10 @@ func catalog() []Definition {
 				// whole Cluster, and the shares stack up to the utilisation the
 				// rest of the catalogue reports.
 				return fmt.Sprintf(
-					`sum by (zke_cluster_id, mode) `+
+					`sum by (yce_cluster_id, mode) `+
 						`(rate(node_cpu_seconds_total{%s,mode!="idle"}[%s]))`+
-						` / on (zke_cluster_id) group_left() `+
-						`count by (zke_cluster_id) (node_cpu_seconds_total{%s,mode="idle"})`,
+						` / on (yce_cluster_id) group_left() `+
+						`count by (yce_cluster_id) (node_cpu_seconds_total{%s,mode="idle"})`,
 					matcher,
 					params.Window,
 					matcher,
@@ -1599,7 +1599,7 @@ func catalog() []Definition {
 				// same Node, and the unsynchronised answer is the one worth
 				// showing.
 				return topk(fmt.Sprintf(
-					`min by (zke_cluster_id, node) (node_timex_sync_status{%s})`,
+					`min by (yce_cluster_id, node) (node_timex_sync_status{%s})`,
 					matcher,
 				), params.Top)
 			},
@@ -1723,7 +1723,7 @@ func catalog() []Definition {
 				// increase() over the window, like Pod restarts: the counter's
 				// absolute value is dominated by the Node's uptime.
 				return topk(fmt.Sprintf(
-					`max by (zke_cluster_id, node) (increase(node_vmstat_oom_kill{%s}[%s]))`,
+					`max by (yce_cluster_id, node) (increase(node_vmstat_oom_kill{%s}[%s]))`,
 					matcher,
 					params.Window,
 				), params.Top)
@@ -1813,7 +1813,7 @@ func catalog() []Definition {
 			RequiresComponent: observability.ComponentNodeExporter,
 			build: func(matcher string, params buildParams) string {
 				return topk(fmt.Sprintf(
-					`max by (zke_cluster_id, node, device) `+
+					`max by (yce_cluster_id, node, device) `+
 						`(rate(node_disk_io_time_weighted_seconds_total{%s}[%s]))`,
 					matcher,
 					params.Window,
@@ -1920,7 +1920,7 @@ func catalog() []Definition {
 			SupportsTop: true,
 			build: func(matcher string, params buildParams) string {
 				return topk(fmt.Sprintf(
-					`max by (zke_cluster_id, node) `+
+					`max by (yce_cluster_id, node) `+
 						`(kubelet_running_containers{%s,container_state="running"})`,
 					matcher,
 				), params.Top)
@@ -1939,7 +1939,7 @@ func catalog() []Definition {
 			SupportsTop: true,
 			build: func(matcher string, params buildParams) string {
 				return topk(fmt.Sprintf(
-					`sum by (zke_cluster_id, node) `+
+					`sum by (yce_cluster_id, node) `+
 						`(rate(kubelet_runtime_operations_errors_total{%s}[%s]))`,
 					matcher,
 					params.Window,
@@ -1964,7 +1964,7 @@ func catalog() []Definition {
 			build: func(matcher string, params buildParams) string {
 				term := func(suffix string) string {
 					return fmt.Sprintf(
-						`sum by (zke_cluster_id, node) `+
+						`sum by (yce_cluster_id, node) `+
 							`(rate(kubelet_pleg_relist_duration_seconds_%s{%s}[%s]))`,
 						suffix,
 						matcher,
@@ -1988,7 +1988,7 @@ func catalog() []Definition {
 			SupportsNamespace: true,
 			build: func(matcher string, params buildParams) string {
 				return topk(fmt.Sprintf(
-					`sum by (zke_cluster_id, namespace, pod) `+
+					`sum by (yce_cluster_id, namespace, pod) `+
 						`(rate(container_fs_reads_bytes_total{%s,pod!=""}[%s]))`,
 					namespaceSelector(matcher, params.Namespace),
 					params.Window,
@@ -2006,7 +2006,7 @@ func catalog() []Definition {
 			SupportsNamespace: true,
 			build: func(matcher string, params buildParams) string {
 				return topk(fmt.Sprintf(
-					`sum by (zke_cluster_id, namespace, pod) `+
+					`sum by (yce_cluster_id, namespace, pod) `+
 						`(rate(container_fs_writes_bytes_total{%s,pod!=""}[%s]))`,
 					namespaceSelector(matcher, params.Namespace),
 					params.Window,
@@ -2029,7 +2029,7 @@ func catalog() []Definition {
 				selector := namespaceSelector(matcher, params.Namespace)
 				term := func(name string) string {
 					return fmt.Sprintf(
-						`sum by (zke_cluster_id, namespace, pod) `+
+						`sum by (yce_cluster_id, namespace, pod) `+
 							`(rate(%s{%s,pod!=""}[%s]))`,
 						name,
 						selector,
@@ -2059,7 +2059,7 @@ func catalog() []Definition {
 			SupportsNamespace: true,
 			build: func(matcher string, params buildParams) string {
 				return topk(fmt.Sprintf(
-					`sum by (zke_cluster_id, namespace, pod) `+
+					`sum by (yce_cluster_id, namespace, pod) `+
 						`(increase(container_oom_events_total{%s,pod!=""}[%s]))`,
 					namespaceSelector(matcher, params.Namespace),
 					params.Window,
@@ -2081,7 +2081,7 @@ func catalog() []Definition {
 			RequiresComponent: observability.ComponentKubeState,
 			build: func(matcher string, _ buildParams) string {
 				return fmt.Sprintf(
-					`sum by (zke_cluster_id) (kube_node_spec_unschedulable{%s})`,
+					`sum by (yce_cluster_id) (kube_node_spec_unschedulable{%s})`,
 					matcher,
 				)
 			},
@@ -2099,7 +2099,7 @@ func catalog() []Definition {
 			RequiresComponent: observability.ComponentKubeState,
 			build: func(matcher string, params buildParams) string {
 				return fmt.Sprintf(
-					`sum by (zke_cluster_id) (kube_pod_status_unschedulable{%s})`,
+					`sum by (yce_cluster_id) (kube_pod_status_unschedulable{%s})`,
 					namespaceSelector(matcher, params.Namespace),
 				)
 			},
@@ -2117,7 +2117,7 @@ func catalog() []Definition {
 			RequiresComponent: observability.ComponentKubeState,
 			build: func(matcher string, params buildParams) string {
 				return fmt.Sprintf(
-					`sum by (zke_cluster_id) (kube_pod_status_ready{%s,condition="true"})`,
+					`sum by (yce_cluster_id) (kube_pod_status_ready{%s,condition="true"})`,
 					namespaceSelector(matcher, params.Namespace),
 				)
 			},
@@ -2131,7 +2131,7 @@ func catalog() []Definition {
 			RequiresComponent: observability.ComponentKubeState,
 			build: func(matcher string, params buildParams) string {
 				return fmt.Sprintf(
-					`sum by (zke_cluster_id) (kube_job_status_active{%s})`,
+					`sum by (yce_cluster_id) (kube_job_status_active{%s})`,
 					namespaceSelector(matcher, params.Namespace),
 				)
 			},
@@ -2149,7 +2149,7 @@ func catalog() []Definition {
 			RequiresComponent: observability.ComponentKubeState,
 			build: func(matcher string, params buildParams) string {
 				return fmt.Sprintf(
-					`sum by (zke_cluster_id) (kube_job_status_failed{%s})`,
+					`sum by (yce_cluster_id) (kube_job_status_failed{%s})`,
 					namespaceSelector(matcher, params.Namespace),
 				)
 			},
@@ -2165,7 +2165,7 @@ func catalog() []Definition {
 			RequiresComponent: observability.ComponentKubeState,
 			build: func(matcher string, params buildParams) string {
 				return topk(fmt.Sprintf(
-					`sum by (zke_cluster_id, namespace) (kube_job_status_failed{%s})`,
+					`sum by (yce_cluster_id, namespace) (kube_job_status_failed{%s})`,
 					namespaceSelector(matcher, params.Namespace),
 				), params.Top)
 			},
@@ -2185,7 +2185,7 @@ func catalog() []Definition {
 			RequiresComponent: observability.ComponentKubeState,
 			build: func(matcher string, params buildParams) string {
 				return fmt.Sprintf(
-					`sum by (zke_cluster_id, phase) `+
+					`sum by (yce_cluster_id, phase) `+
 						`(kube_persistentvolumeclaim_status_phase{%s})`,
 					namespaceSelector(matcher, params.Namespace),
 				)
@@ -2203,7 +2203,7 @@ func catalog() []Definition {
 			RequiresComponent: observability.ComponentKubeState,
 			build: func(matcher string, _ buildParams) string {
 				return fmt.Sprintf(
-					`sum by (zke_cluster_id, phase) `+
+					`sum by (yce_cluster_id, phase) `+
 						`(kube_persistentvolume_status_phase{%s})`,
 					matcher,
 				)
@@ -2264,7 +2264,7 @@ func catalog() []Definition {
 			SupportsTop: true,
 			build: func(matcher string, params buildParams) string {
 				return topk(fmt.Sprintf(
-					`avg by (zke_cluster_id, job) (up{%s})`,
+					`avg by (yce_cluster_id, job) (up{%s})`,
 					matcher,
 				), params.Top)
 			},
@@ -2282,7 +2282,7 @@ func catalog() []Definition {
 			SupportsTop: true,
 			build: func(matcher string, params buildParams) string {
 				return topk(fmt.Sprintf(
-					`max by (zke_cluster_id, job) (scrape_duration_seconds{%s})`,
+					`max by (yce_cluster_id, job) (scrape_duration_seconds{%s})`,
 					matcher,
 				), params.Top)
 			},
@@ -2301,7 +2301,7 @@ func catalog() []Definition {
 			SupportsTop: true,
 			build: func(matcher string, params buildParams) string {
 				return topk(fmt.Sprintf(
-					`sum by (zke_cluster_id, job) `+
+					`sum by (yce_cluster_id, job) `+
 						`(scrape_samples_post_metric_relabeling{%s})`,
 					matcher,
 				), params.Top)
@@ -2321,7 +2321,7 @@ func catalog() []Definition {
 			SupportsTop: true,
 			build: func(matcher string, params buildParams) string {
 				return topk(fmt.Sprintf(
-					`sum by (zke_cluster_id, job) (scrape_series_added{%s})`,
+					`sum by (yce_cluster_id, job) (scrape_series_added{%s})`,
 					matcher,
 				), params.Top)
 			},
@@ -2346,7 +2346,7 @@ func catalog() []Definition {
 				// an empty chart is the one reading this panel exists to rule
 				// out.
 				return topk(fmt.Sprintf(
-					`sum by (zke_cluster_id, collector) `+
+					`sum by (yce_cluster_id, collector) `+
 						`(1 - node_scrape_collector_success{%s})`,
 					matcher,
 				), params.Top)
@@ -2363,7 +2363,7 @@ func catalog() []Definition {
 				// has sent nothing recently, which the caller must show as
 				// "no data" rather than as zero.
 				return fmt.Sprintf(
-					`avg by (zke_cluster_id) (up{%s})`,
+					`avg by (yce_cluster_id) (up{%s})`,
 					matcher,
 				)
 			},
@@ -2405,14 +2405,14 @@ var (
 // `max` rather than `sum`: one exporter reports per Node, and a second one
 // during a rollout would otherwise double every number on this screen.
 func nodeGauge(name string, matcher string) string {
-	return fmt.Sprintf(`max by (zke_cluster_id, node) (%s{%s})`, name, matcher)
+	return fmt.Sprintf(`max by (yce_cluster_id, node) (%s{%s})`, name, matcher)
 }
 
 // nodeCounter reads one per-Node counter as a per-second rate, guarded the same
 // way against a second exporter.
 func nodeCounter(name string, matcher string, window string) string {
 	return fmt.Sprintf(
-		`max by (zke_cluster_id, node) (rate(%s{%s}[%s]))`,
+		`max by (yce_cluster_id, node) (rate(%s{%s}[%s]))`,
 		name,
 		matcher,
 		window,
@@ -2424,7 +2424,7 @@ func nodeCounter(name string, matcher string, window string) string {
 // device is part of the answer rather than something to reduce away.
 func deviceCounter(name string, matcher string, window string) string {
 	return fmt.Sprintf(
-		`sum by (zke_cluster_id, node, device) (rate(%s{%s}[%s]))`,
+		`sum by (yce_cluster_id, node, device) (rate(%s{%s}[%s]))`,
 		name,
 		matcher,
 		window,
@@ -2437,7 +2437,7 @@ func deviceCounter(name string, matcher string, window string) string {
 // ratio at all: dividing anyway produces an infinity that takes the whole axis
 // with it, and the empty series it becomes instead is the honest answer.
 func nodeRatio(numerator string, denominator string) string {
-	return fmt.Sprintf(`%s / on (zke_cluster_id, node) (%s > 0)`, numerator, denominator)
+	return fmt.Sprintf(`%s / on (yce_cluster_id, node) (%s > 0)`, numerator, denominator)
 }
 
 // cpuModeShare reads one CPU mode as a share of the Node's own core count,
@@ -2445,10 +2445,10 @@ func nodeRatio(numerator string, denominator string) string {
 // the same stall reads differently on a 4-core and a 64-core Node.
 func cpuModeShare(matcher string, mode string, window string) string {
 	return fmt.Sprintf(
-		`sum by (zke_cluster_id, node) `+
+		`sum by (yce_cluster_id, node) `+
 			`(rate(node_cpu_seconds_total{%s,mode="%s"}[%s]))`+
-			` / on (zke_cluster_id, node) `+
-			`count by (zke_cluster_id, node) (node_cpu_seconds_total{%s,mode="idle"})`,
+			` / on (yce_cluster_id, node) `+
+			`count by (yce_cluster_id, node) (node_cpu_seconds_total{%s,mode="idle"})`,
 		matcher,
 		mode,
 		window,
@@ -2462,8 +2462,8 @@ func cpuModeShare(matcher string, mode string, window string) string {
 // rollout reports the same faulty mount rather than two of them.
 func mountpointFault(name string, matcher string) string {
 	return fmt.Sprintf(
-		`sum by (zke_cluster_id, node) `+
-			`(max by (zke_cluster_id, node, mountpoint) (%s{%s}))`,
+		`sum by (yce_cluster_id, node) `+
+			`(max by (yce_cluster_id, node, mountpoint) (%s{%s}))`,
 		name,
 		matcher,
 	)
@@ -2477,14 +2477,14 @@ func mountpointFault(name string, matcher string) string {
 func diskLatency(timeName string, countName string, matcher string, window string) string {
 	term := func(name string) string {
 		return fmt.Sprintf(
-			`sum by (zke_cluster_id, node, device) (rate(%s{%s}[%s]))`,
+			`sum by (yce_cluster_id, node, device) (rate(%s{%s}[%s]))`,
 			name,
 			matcher,
 			window,
 		)
 	}
 	return fmt.Sprintf(
-		`%s / on (zke_cluster_id, node, device) (%s > 0)`,
+		`%s / on (yce_cluster_id, node, device) (%s > 0)`,
 		term(timeName),
 		term(countName),
 	)
@@ -2496,7 +2496,7 @@ func diskLatency(timeName string, countName string, matcher string, window strin
 // doubling it.
 func pressureStall(name string, matcher string, window string) string {
 	return fmt.Sprintf(
-		`max by (zke_cluster_id, node) (rate(%s{%s}[%s]))`,
+		`max by (yce_cluster_id, node) (rate(%s{%s}[%s]))`,
 		name,
 		matcher,
 		window,
@@ -2525,7 +2525,7 @@ func workloadRollup(usage string, selector string) string {
 		`label_replace(label_replace(`+
 			`label_replace(kube_pod_owner{%s,owner_kind="ReplicaSet"}, `+
 			`"replicaset", "$1", "owner_name", "(.*)")`+
-			` * on (zke_cluster_id, namespace, replicaset) group_left(deployment) `+
+			` * on (yce_cluster_id, namespace, replicaset) group_left(deployment) `+
 			`label_replace(kube_replicaset_owner{%s}, "deployment", "$1", "owner_name", "(.*)")`+
 			`, "workload", "$1", "deployment", "(.*)")`+
 			`, "workload_kind", "Deployment", "namespace", ".*")`,
@@ -2544,13 +2544,13 @@ func workloadRollup(usage string, selector string) string {
 		selector,
 	)
 	owners := fmt.Sprintf(
-		`max by (zke_cluster_id, namespace, pod, workload, workload_kind) ((%s) or (%s))`,
+		`max by (yce_cluster_id, namespace, pod, workload, workload_kind) ((%s) or (%s))`,
 		viaReplicaSet,
 		direct,
 	)
 	return fmt.Sprintf(
-		`sum by (zke_cluster_id, namespace, workload_kind, workload) (`+
-			`(%s) * on (zke_cluster_id, namespace, pod) `+
+		`sum by (yce_cluster_id, namespace, workload_kind, workload) (`+
+			`(%s) * on (yce_cluster_id, namespace, pod) `+
 			`group_left(workload, workload_kind) (%s))`,
 		usage,
 		owners,
@@ -2600,7 +2600,7 @@ func replicaUnion(selector string, families [3]string) string {
 		))
 	}
 	return fmt.Sprintf(
-		`sum by (zke_cluster_id, namespace, workload_kind, workload) ((%s))`,
+		`sum by (yce_cluster_id, namespace, workload_kind, workload) ((%s))`,
 		strings.Join(branches, ") or ("),
 	)
 }
@@ -2620,12 +2620,12 @@ func clusterInventory(matcher string) string {
 		// reports the Ready condition, valued 1 only when it holds, so counting
 		// the series gives the Nodes and summing them gives the ready ones.
 		{"node", fmt.Sprintf(
-			`count by (zke_cluster_id) `+
+			`count by (yce_cluster_id) `+
 				`(kube_node_status_condition{%s,condition="Ready",status="true"})`,
 			matcher,
 		)},
 		{"node_ready", fmt.Sprintf(
-			`sum by (zke_cluster_id) `+
+			`sum by (yce_cluster_id) `+
 				`(kube_node_status_condition{%s,condition="Ready",status="true"})`,
 			matcher,
 		)},
@@ -2633,15 +2633,15 @@ func clusterInventory(matcher string) string {
 		{"pod_pending", phaseCount(matcher, "Pending")},
 		{"pod_failed", phaseCount(matcher, "Failed")},
 		{"deployment", fmt.Sprintf(
-			`count by (zke_cluster_id) (kube_deployment_status_replicas{%s})`,
+			`count by (yce_cluster_id) (kube_deployment_status_replicas{%s})`,
 			matcher,
 		)},
 		{"statefulset", fmt.Sprintf(
-			`count by (zke_cluster_id) (kube_statefulset_status_replicas{%s})`,
+			`count by (yce_cluster_id) (kube_statefulset_status_replicas{%s})`,
 			matcher,
 		)},
 		{"daemonset", fmt.Sprintf(
-			`count by (zke_cluster_id) `+
+			`count by (yce_cluster_id) `+
 				`(kube_daemonset_status_desired_number_scheduled{%s})`,
 			matcher,
 		)},
@@ -2659,7 +2659,7 @@ func clusterInventory(matcher string) string {
 
 func phaseCount(matcher string, phase string) string {
 	return fmt.Sprintf(
-		`sum by (zke_cluster_id) (kube_pod_status_phase{%s,phase="%s"})`,
+		`sum by (yce_cluster_id) (kube_pod_status_phase{%s,phase="%s"})`,
 		matcher,
 		phase,
 	)

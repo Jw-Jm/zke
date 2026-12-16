@@ -82,7 +82,7 @@ type PodExecRequest struct {
 	MaxOutputBytes uint64                 `protobuf:"varint,8,opt,name=max_output_bytes,json=maxOutputBytes,proto3" json:"max_output_bytes,omitempty"`
 	MaxInputBytes  uint64                 `protobuf:"varint,9,opt,name=max_input_bytes,json=maxInputBytes,proto3" json:"max_input_bytes,omitempty"`
 	// Empty keeps the interactive shell behavior used by Web Terminal. A
-	// non-empty argv is only accepted for a ZKE-managed credential-proxy
+	// non-empty argv is only accepted for a YCE-managed credential-proxy
 	// Cluster Terminal Pod and runs without a TTY; this is the bounded command
 	// path used by AIOps.
 	Command       []string `protobuf:"bytes,10,rep,name=command,proto3" json:"command,omitempty"`
@@ -192,7 +192,7 @@ func (x *PodExecRequest) GetCommand() []string {
 
 type PodExecResponse struct {
 	state                protoimpl.MessageState `protogen:"open.v1"`
-	Result               ResultCode             `protobuf:"varint,1,opt,name=result,proto3,enum=zke.agent.v1.ResultCode" json:"result,omitempty"`
+	Result               ResultCode             `protobuf:"varint,1,opt,name=result,proto3,enum=yce.agent.v1.ResultCode" json:"result,omitempty"`
 	KubernetesStatusCode int32                  `protobuf:"varint,2,opt,name=kubernetes_status_code,json=kubernetesStatusCode,proto3" json:"kubernetes_status_code,omitempty"`
 	Reason               string                 `protobuf:"bytes,3,opt,name=reason,proto3" json:"reason,omitempty"`
 	Message              string                 `protobuf:"bytes,4,opt,name=message,proto3" json:"message,omitempty"`
@@ -408,7 +408,7 @@ func (*PodExecCloseInput) Descriptor() ([]byte, []int) {
 
 type PodExecOutput struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	Stream        PodExecOutputStream    `protobuf:"varint,1,opt,name=stream,proto3,enum=zke.agent.v1.PodExecOutputStream" json:"stream,omitempty"`
+	Stream        PodExecOutputStream    `protobuf:"varint,1,opt,name=stream,proto3,enum=yce.agent.v1.PodExecOutputStream" json:"stream,omitempty"`
 	Data          []byte                 `protobuf:"bytes,2,opt,name=data,proto3" json:"data,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -460,7 +460,7 @@ func (x *PodExecOutput) GetData() []byte {
 
 type PodExecExit struct {
 	state              protoimpl.MessageState `protogen:"open.v1"`
-	Result             ResultCode             `protobuf:"varint,1,opt,name=result,proto3,enum=zke.agent.v1.ResultCode" json:"result,omitempty"`
+	Result             ResultCode             `protobuf:"varint,1,opt,name=result,proto3,enum=yce.agent.v1.ResultCode" json:"result,omitempty"`
 	ExitCode           int32                  `protobuf:"varint,2,opt,name=exit_code,json=exitCode,proto3" json:"exit_code,omitempty"`
 	Reason             string                 `protobuf:"bytes,3,opt,name=reason,proto3" json:"reason,omitempty"`
 	Message            string                 `protobuf:"bytes,4,opt,name=message,proto3" json:"message,omitempty"`
@@ -676,7 +676,7 @@ var File_api_agent_v1_exec_proto protoreflect.FileDescriptor
 
 const file_api_agent_v1_exec_proto_rawDesc = "" +
 	"\n" +
-	"\x17api/agent/v1/exec.proto\x12\fzke.agent.v1\x1a\x19api/agent/v1/stream.proto\"\xac\x02\n" +
+	"\x17api/agent/v1/exec.proto\x12\fyce.agent.v1\x1a\x19api/agent/v1/stream.proto\"\xac\x02\n" +
 	"\x0ePodExecRequest\x12\x1c\n" +
 	"\tnamespace\x18\x01 \x01(\tR\tnamespace\x12\x19\n" +
 	"\bpod_name\x18\x02 \x01(\tR\apodName\x12\x17\n" +
@@ -690,7 +690,7 @@ const file_api_agent_v1_exec_proto_rawDesc = "" +
 	"\acommand\x18\n" +
 	" \x03(\tR\acommand\"\xe2\x01\n" +
 	"\x0fPodExecResponse\x120\n" +
-	"\x06result\x18\x01 \x01(\x0e2\x18.zke.agent.v1.ResultCodeR\x06result\x124\n" +
+	"\x06result\x18\x01 \x01(\x0e2\x18.yce.agent.v1.ResultCodeR\x06result\x124\n" +
 	"\x16kubernetes_status_code\x18\x02 \x01(\x05R\x14kubernetesStatusCode\x12\x16\n" +
 	"\x06reason\x18\x03 \x01(\tR\x06reason\x12\x18\n" +
 	"\amessage\x18\x04 \x01(\tR\amessage\x12\x17\n" +
@@ -703,27 +703,27 @@ const file_api_agent_v1_exec_proto_rawDesc = "" +
 	"\x04rows\x18\x02 \x01(\rR\x04rows\"\x13\n" +
 	"\x11PodExecCloseInput\"^\n" +
 	"\rPodExecOutput\x129\n" +
-	"\x06stream\x18\x01 \x01(\x0e2!.zke.agent.v1.PodExecOutputStreamR\x06stream\x12\x12\n" +
+	"\x06stream\x18\x01 \x01(\x0e2!.yce.agent.v1.PodExecOutputStreamR\x06stream\x12\x12\n" +
 	"\x04data\x18\x02 \x01(\fR\x04data\"\xe3\x01\n" +
 	"\vPodExecExit\x120\n" +
-	"\x06result\x18\x01 \x01(\x0e2\x18.zke.agent.v1.ResultCodeR\x06result\x12\x1b\n" +
+	"\x06result\x18\x01 \x01(\x0e2\x18.yce.agent.v1.ResultCodeR\x06result\x12\x1b\n" +
 	"\texit_code\x18\x02 \x01(\x05R\bexitCode\x12\x16\n" +
 	"\x06reason\x18\x03 \x01(\tR\x06reason\x12\x18\n" +
 	"\amessage\x18\x04 \x01(\tR\amessage\x12!\n" +
 	"\foutput_bytes\x18\x05 \x01(\x04R\voutputBytes\x120\n" +
 	"\x14output_limit_reached\x18\x06 \x01(\bR\x12outputLimitReached\"\xb0\x02\n" +
 	"\fPodExecFrame\x122\n" +
-	"\x05input\x18\x01 \x01(\v2\x1a.zke.agent.v1.PodExecInputH\x00R\x05input\x125\n" +
-	"\x06resize\x18\x02 \x01(\v2\x1b.zke.agent.v1.PodExecResizeH\x00R\x06resize\x12B\n" +
-	"\vclose_input\x18\x03 \x01(\v2\x1f.zke.agent.v1.PodExecCloseInputH\x00R\n" +
+	"\x05input\x18\x01 \x01(\v2\x1a.yce.agent.v1.PodExecInputH\x00R\x05input\x125\n" +
+	"\x06resize\x18\x02 \x01(\v2\x1b.yce.agent.v1.PodExecResizeH\x00R\x06resize\x12B\n" +
+	"\vclose_input\x18\x03 \x01(\v2\x1f.yce.agent.v1.PodExecCloseInputH\x00R\n" +
 	"closeInput\x125\n" +
-	"\x06output\x18\x04 \x01(\v2\x1b.zke.agent.v1.PodExecOutputH\x00R\x06output\x12/\n" +
-	"\x04exit\x18\x05 \x01(\v2\x19.zke.agent.v1.PodExecExitH\x00R\x04exitB\t\n" +
+	"\x06output\x18\x04 \x01(\v2\x1b.yce.agent.v1.PodExecOutputH\x00R\x06output\x12/\n" +
+	"\x04exit\x18\x05 \x01(\v2\x19.yce.agent.v1.PodExecExitH\x00R\x04exitB\t\n" +
 	"\amessage*\x83\x01\n" +
 	"\x13PodExecOutputStream\x12&\n" +
 	"\"POD_EXEC_OUTPUT_STREAM_UNSPECIFIED\x10\x00\x12!\n" +
 	"\x1dPOD_EXEC_OUTPUT_STREAM_STDOUT\x10\x01\x12!\n" +
-	"\x1dPOD_EXEC_OUTPUT_STREAM_STDERR\x10\x02B0Z.github.com/togettoyou/zke/api/agent/v1;agentv1b\x06proto3"
+	"\x1dPOD_EXEC_OUTPUT_STREAM_STDERR\x10\x02B\x1aZ\x18yce/api/agent/v1;agentv1b\x06proto3"
 
 var (
 	file_api_agent_v1_exec_proto_rawDescOnce sync.Once
@@ -740,26 +740,26 @@ func file_api_agent_v1_exec_proto_rawDescGZIP() []byte {
 var file_api_agent_v1_exec_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
 var file_api_agent_v1_exec_proto_msgTypes = make([]protoimpl.MessageInfo, 8)
 var file_api_agent_v1_exec_proto_goTypes = []any{
-	(PodExecOutputStream)(0),  // 0: zke.agent.v1.PodExecOutputStream
-	(*PodExecRequest)(nil),    // 1: zke.agent.v1.PodExecRequest
-	(*PodExecResponse)(nil),   // 2: zke.agent.v1.PodExecResponse
-	(*PodExecInput)(nil),      // 3: zke.agent.v1.PodExecInput
-	(*PodExecResize)(nil),     // 4: zke.agent.v1.PodExecResize
-	(*PodExecCloseInput)(nil), // 5: zke.agent.v1.PodExecCloseInput
-	(*PodExecOutput)(nil),     // 6: zke.agent.v1.PodExecOutput
-	(*PodExecExit)(nil),       // 7: zke.agent.v1.PodExecExit
-	(*PodExecFrame)(nil),      // 8: zke.agent.v1.PodExecFrame
-	(ResultCode)(0),           // 9: zke.agent.v1.ResultCode
+	(PodExecOutputStream)(0),  // 0: yce.agent.v1.PodExecOutputStream
+	(*PodExecRequest)(nil),    // 1: yce.agent.v1.PodExecRequest
+	(*PodExecResponse)(nil),   // 2: yce.agent.v1.PodExecResponse
+	(*PodExecInput)(nil),      // 3: yce.agent.v1.PodExecInput
+	(*PodExecResize)(nil),     // 4: yce.agent.v1.PodExecResize
+	(*PodExecCloseInput)(nil), // 5: yce.agent.v1.PodExecCloseInput
+	(*PodExecOutput)(nil),     // 6: yce.agent.v1.PodExecOutput
+	(*PodExecExit)(nil),       // 7: yce.agent.v1.PodExecExit
+	(*PodExecFrame)(nil),      // 8: yce.agent.v1.PodExecFrame
+	(ResultCode)(0),           // 9: yce.agent.v1.ResultCode
 }
 var file_api_agent_v1_exec_proto_depIdxs = []int32{
-	9, // 0: zke.agent.v1.PodExecResponse.result:type_name -> zke.agent.v1.ResultCode
-	0, // 1: zke.agent.v1.PodExecOutput.stream:type_name -> zke.agent.v1.PodExecOutputStream
-	9, // 2: zke.agent.v1.PodExecExit.result:type_name -> zke.agent.v1.ResultCode
-	3, // 3: zke.agent.v1.PodExecFrame.input:type_name -> zke.agent.v1.PodExecInput
-	4, // 4: zke.agent.v1.PodExecFrame.resize:type_name -> zke.agent.v1.PodExecResize
-	5, // 5: zke.agent.v1.PodExecFrame.close_input:type_name -> zke.agent.v1.PodExecCloseInput
-	6, // 6: zke.agent.v1.PodExecFrame.output:type_name -> zke.agent.v1.PodExecOutput
-	7, // 7: zke.agent.v1.PodExecFrame.exit:type_name -> zke.agent.v1.PodExecExit
+	9, // 0: yce.agent.v1.PodExecResponse.result:type_name -> yce.agent.v1.ResultCode
+	0, // 1: yce.agent.v1.PodExecOutput.stream:type_name -> yce.agent.v1.PodExecOutputStream
+	9, // 2: yce.agent.v1.PodExecExit.result:type_name -> yce.agent.v1.ResultCode
+	3, // 3: yce.agent.v1.PodExecFrame.input:type_name -> yce.agent.v1.PodExecInput
+	4, // 4: yce.agent.v1.PodExecFrame.resize:type_name -> yce.agent.v1.PodExecResize
+	5, // 5: yce.agent.v1.PodExecFrame.close_input:type_name -> yce.agent.v1.PodExecCloseInput
+	6, // 6: yce.agent.v1.PodExecFrame.output:type_name -> yce.agent.v1.PodExecOutput
+	7, // 7: yce.agent.v1.PodExecFrame.exit:type_name -> yce.agent.v1.PodExecExit
 	8, // [8:8] is the sub-list for method output_type
 	8, // [8:8] is the sub-list for method input_type
 	8, // [8:8] is the sub-list for extension type_name

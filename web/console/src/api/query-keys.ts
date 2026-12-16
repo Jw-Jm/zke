@@ -208,9 +208,12 @@ export const queryKeys = {
   permissions: () => ["permissions"] as const,
 
   roleBindings: (params: RoleBindingListParams = {}) => ["role-bindings", params] as const,
+  roleBindingApprovals: (params: Record<string, unknown> = {}) =>
+    ["role-binding-approvals", params] as const,
 
   auditEvents: (params: Record<string, unknown> = {}) => ["audit-events", params] as const,
   auditActions: () => ["audit-actions"] as const,
+  auditArchive: () => ["audit-archive"] as const,
   aiTools: () => ["ai-tools"] as const,
   aiQuota: (tenantId: string, projectId: string) => ["ai-quota", tenantId, projectId] as const,
   aiEvaluation: (tenantId: string, projectId: string, clusterId: string, days: number) =>
@@ -253,6 +256,7 @@ export const queryKeyPrefixes = {
   roles: ["roles"] as const,
   role: ["role"] as const,
   roleBindings: ["role-bindings"] as const,
+  roleBindingApprovals: ["role-binding-approvals"] as const,
   authorizationResources: ["authorization-resources"] as const,
   authorizationResource: ["authorization-resource"] as const,
   storageResources: ["storage-resources"] as const,

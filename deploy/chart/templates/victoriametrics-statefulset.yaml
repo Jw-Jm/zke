@@ -3,31 +3,32 @@
 {{- if ne (empty .Values.server.metrics.storageWriteURL) (empty .Values.server.metrics.storageQueryURL) -}}
 {{- fail "server.metrics.storageWriteURL and server.metrics.storageQueryURL must be configured together" -}}
 {{- end -}}
-{{- if include "zke.metrics.bundled" . }}
+{{- if include "yce.metrics.bundled" . }}
+{{- $tlsSecret := include "yce.metrics.tlsSecret" . -}}
 # Metrics storage, part of the release so that a default install has a pipeline
 # that works end to end rather than one whose every write fails.
 #
-# A StatefulSet for the same reason PostgreSQL is one — it owns a volume whose
+# A StatefulSet for the same reason the database is one — it owns a volume whose
 # identity has to survive a rollout — and a single replica, because this is
 # single-node VictoriaMetrics. Pointing server.metrics.storageWriteURL and
 # storageQueryURL at your own installation removes these objects.
 apiVersion: apps/v1
 kind: StatefulSet
 metadata:
-  name: {{ include "zke.metrics.fullname" . }}
+  name: {{ include "yce.metrics.fullname" . }}
   labels:
-    {{- include "zke.labels" . | nindent 4 }}
-    {{- include "zke.metrics.selectorLabels" . | nindent 4 }}
+    {{- include "yce.labels" . | nindent 4 }}
+    {{- include "yce.metrics.selectorLabels" . | nindent 4 }}
 spec:
-  serviceName: {{ include "zke.metrics.fullname" . }}
+  serviceName: {{ include "yce.metrics.fullname" . }}
   replicas: 1
   selector:
     matchLabels:
-      {{- include "zke.metrics.selectorLabels" . | nindent 6 }}
+      {{- include "yce.metrics.selectorLabels" . | nindent 6 }}
   template:
     metadata:
       labels:
-        {{- include "zke.metrics.selectorLabels" . | nindent 8 }}
+        {{- include "yce.metrics.selectorLabels" . | nindent 8 }}
     spec:
       {{- with .Values.imagePullSecrets }}
       imagePullSecrets:
@@ -45,6 +46,9 @@ spec:
             - -storageDataPath=/victoria-metrics-data
             - -httpListenAddr=:8428
             - -retentionPeriod={{ .Values.metrics.retentionPeriod }}
+            - -tls
+            - -tlsCertFile=/etc/yce-metrics-tls/tls.crt
+            - -tlsKeyFile=/etc/yce-metrics-tls/tls.key
             {{- with .Values.metrics.extraArgs }}
             {{- toYaml . | nindent 12 }}
             {{- end }}
@@ -56,6 +60,7 @@ spec:
             httpGet:
               path: /health
               port: http
+              scheme: HTTPS
             initialDelaySeconds: 5
             periodSeconds: 5
             timeoutSeconds: 3
@@ -64,6 +69,7 @@ spec:
             httpGet:
               path: /health
               port: http
+              scheme: HTTPS
             initialDelaySeconds: 30
             periodSeconds: 10
             timeoutSeconds: 5
@@ -77,11 +83,18 @@ spec:
           volumeMounts:
             - name: data
               mountPath: /victoria-metrics-data
-      {{- if not .Values.metrics.persistence.enabled }}
+            - name: tls
+              mountPath: /etc/yce-metrics-tls
+              readOnly: true
       volumes:
+        - name: tls
+          secret:
+            secretName: {{ $tlsSecret }}
+            defaultMode: 0400
+        {{- if not .Values.metrics.persistence.enabled }}
         - name: data
           emptyDir: {}
-      {{- end }}
+        {{- end }}
       {{- with .Values.metrics.nodeSelector }}
       nodeSelector:
         {{- toYaml . | nindent 8 }}

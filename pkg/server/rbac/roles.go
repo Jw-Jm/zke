@@ -4,8 +4,9 @@ import "slices"
 
 // Role names the two roles the Server defines for itself.
 const (
-	RoleAdmin  = "admin"
-	RoleViewer = "viewer"
+	RoleAdmin   = "admin"
+	RoleViewer  = "viewer"
+	RoleAuditor = "auditor"
 )
 
 // BuiltinRole is a role the Server owns rather than an operator. It exists as a
@@ -27,8 +28,9 @@ type BuiltinRole struct {
 // only place they are written, and startup reconciliation is what puts them in
 // the database.
 const (
-	builtinAdminRoleID  = "00000000-0000-4000-8000-000000000001"
-	builtinViewerRoleID = "00000000-0000-4000-8000-000000000002"
+	builtinAdminRoleID   = "00000000-0000-4000-8000-000000000001"
+	builtinViewerRoleID  = "00000000-0000-4000-8000-000000000002"
+	builtinAuditorRoleID = "00000000-0000-4000-8000-000000000003"
 )
 
 // BuiltinRoles reports the roles the Server ships, and why they stay in code.
@@ -58,6 +60,20 @@ func BuiltinRoles() []BuiltinRole {
 			DisplayName: "只读用户",
 			Description: "平台内置角色，只能查看租户、项目与集群，不能执行任何变更。",
 			Permissions: []Permission{
+				PermissionTenantRead,
+				PermissionProjectRead,
+				PermissionClusterRead,
+			},
+		},
+		{
+			ID:          builtinAuditorRoleID,
+			Name:        RoleAuditor,
+			DisplayName: "安全审计员",
+			Description: "平台内置角色，只能读取用户、角色、租户、项目、集群与审计记录，不能修改任何配置或授权。",
+			Permissions: []Permission{
+				PermissionUserRead,
+				PermissionRBACRead,
+				PermissionAuditRead,
 				PermissionTenantRead,
 				PermissionProjectRead,
 				PermissionClusterRead,

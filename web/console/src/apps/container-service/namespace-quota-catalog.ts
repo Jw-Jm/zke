@@ -87,4 +87,4 @@ export function isUnmodelledQuotaKey(key: string): boolean {
  * whatever name it already has, because renaming it would mean deleting the
  * object that is currently being enforced and creating another.
  */
-export const NAMESPACE_QUOTA_OBJECT_NAME = "zke-namespace-quota";
+export const NAMESPACE_QUOTA_OBJECT_NAME = "yce-namespace-quota";

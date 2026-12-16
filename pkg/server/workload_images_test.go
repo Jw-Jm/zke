@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/togettoyou/zke/pkg/server/store"
+	"yce/pkg/server/store"
 )
 
 type fakeWorkloadImageStore struct {
@@ -42,7 +42,7 @@ func TestReconcilePlatformWorkloadImagesReplacesOnlyTheHistoricalDefault(t *test
 	replaced, err := reconcilePlatformWorkloadImages(
 		context.Background(),
 		fake,
-		" registry.example.com/zke-agent:test ",
+		" registry.example.com/yce-agent:test ",
 		now,
 	)
 	if err != nil {
@@ -51,8 +51,8 @@ func TestReconcilePlatformWorkloadImagesReplacesOnlyTheHistoricalDefault(t *test
 	if replaced != 1 || fake.countCalls != 0 {
 		t.Fatalf("replaced = %d, count calls = %d", replaced, fake.countCalls)
 	}
-	if fake.replaced.ToImage != "registry.example.com/zke-agent:test" ||
-		fake.replaced.FromImage != "ghcr.io/togettoyou/zke-agent:latest" ||
+	if fake.replaced.ToImage != "registry.example.com/yce-agent:test" ||
+		fake.replaced.FromImage != "example.invalid/yce-agent:latest" ||
 		len(fake.replaced.Components) != 2 ||
 		!fake.replaced.Now.Equal(now) {
 		t.Fatalf("replacement = %+v", fake.replaced)
@@ -72,7 +72,7 @@ func TestReconcilePlatformWorkloadImagesNeedsConfigOnlyWhenDefaultRemains(t *tes
 		context.Background(), &fakeWorkloadImageStore{remaining: 2}, "", time.Now().UTC(),
 	)
 	if err == nil || !strings.Contains(err.Error(), "workload_images.agent") ||
-		!strings.Contains(err.Error(), "ZKE_WORKLOAD_IMAGES_AGENT") {
+		!strings.Contains(err.Error(), "YCE_WORKLOAD_IMAGES_AGENT") {
 		t.Fatalf("error = %v, want a locatable configuration error", err)
 	}
 }

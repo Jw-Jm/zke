@@ -8,7 +8,7 @@
  * words — the collection help and the networking form — so they share one list
  * instead of each spelling the keys out.
  */
-export const SCRAPE_ANNOTATION_PREFIX = "zke-metrics-collector.io/";
+export const SCRAPE_ANNOTATION_PREFIX = "yce-metrics-collector.io/";
 
 export const SCRAPE_ANNOTATIONS = {
   scrape: `${SCRAPE_ANNOTATION_PREFIX}scrape`,

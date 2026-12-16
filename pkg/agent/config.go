@@ -11,14 +11,14 @@ import (
 	"strings"
 	"time"
 
-	"github.com/togettoyou/zke/pkg/shared/agentprotocol"
 	"gopkg.in/yaml.v3"
 	k8svalidation "k8s.io/apimachinery/pkg/util/validation"
+	"yce/pkg/shared/agentprotocol"
 )
 
 const (
-	defaultIdentityNamespace  = "zke-system"
-	defaultIdentitySecretName = "zke-agent-identity"
+	defaultIdentityNamespace  = "yce-system"
+	defaultIdentitySecretName = "yce-agent-identity"
 	defaultLogLevel           = "info"
 	// The cache's own Kubernetes rate limit. A LIST per resource at startup and
 	// watches after it is a small, bounded amount of traffic, so these are set
@@ -81,8 +81,10 @@ type MetricsIngestConfig struct {
 	// does not: an Agent started on a developer's machine has no Pod, so no
 	// Endpoint, and a collector pointed at the Service would retry forever.
 	// Setting it to the address the Cluster can reach the host on — commonly
-	// http://host.docker.internal:8429 — makes that setup work without
-	// pretending the Agent is somewhere it is not.
+	// https://host.docker.internal:8429 — makes that setup work without
+	// pretending the Agent is somewhere it is not. It must be an HTTPS origin;
+	// the collector verifies the Agent's certificate against the CA in the
+	// ingest Secret.
 	AdvertisedURL        string
 	MaxBatchBytes        uint64
 	MaxConcurrentBatches int
@@ -236,7 +238,7 @@ func DefaultConfig() Config {
 		IdentitySecretName:     defaultIdentitySecretName,
 		CertificateRenewBefore: 7 * 24 * time.Hour,
 		Registration: RegistrationConfig{
-			ServerURL:            "http://127.0.0.1:8080",
+			ServerURL:            "https://127.0.0.1:8080",
 			Timeout:              10 * time.Second,
 			RetryInitialInterval: time.Second,
 			RetryMaxInterval:     15 * time.Second,
@@ -583,7 +585,7 @@ func applyEnvironmentOverrides(cfg *Config) {
 		name   string
 		target *string
 	}{
-		{"ZKE_METRICS_INGEST_ADVERTISED_URL", &cfg.MetricsIngest.AdvertisedURL},
+		{"YCE_METRICS_INGEST_ADVERTISED_URL", &cfg.MetricsIngest.AdvertisedURL},
 	}
 	for _, override := range overrides {
 		if value, exists := os.LookupEnv(override.name); exists {
@@ -593,7 +595,7 @@ func applyEnvironmentOverrides(cfg *Config) {
 }
 
 func findConfigPath(args []string) (string, error) {
-	fs := flag.NewFlagSet("zke-agent", flag.ContinueOnError)
+	fs := flag.NewFlagSet("yce-agent", flag.ContinueOnError)
 	fs.SetOutput(io.Discard)
 
 	configPath := ""
@@ -616,16 +618,8 @@ func (cfg Config) Validate() error {
 	if serverURL.Host == "" {
 		return errors.New("registration Server URL must include a host")
 	}
-	switch serverURL.Scheme {
-	case "https":
-	case "http":
-		if cfg.Registration.CACertificateFile != "" {
-			return errors.New(
-				"registration CA certificate file cannot be used with HTTP",
-			)
-		}
-	default:
-		return errors.New("registration Server URL must use HTTP or HTTPS")
+	if serverURL.Scheme != "https" {
+		return errors.New("registration Server URL must use HTTPS; plaintext enrollment is not supported")
 	}
 	if serverURL.User != nil {
 		return errors.New("registration Server URL must not contain credentials")
@@ -890,12 +884,11 @@ func (config MetricsIngestConfig) validate() error {
 	if advertised := strings.TrimSpace(config.AdvertisedURL); advertised != "" {
 		parsed, err := url.Parse(advertised)
 		if err != nil || advertised != config.AdvertisedURL ||
-			parsed.Host == "" ||
-			(parsed.Scheme != "http" && parsed.Scheme != "https") ||
+			parsed.Host == "" || parsed.Scheme != "https" ||
 			parsed.User != nil || parsed.RawQuery != "" || parsed.Fragment != "" ||
 			(parsed.Path != "" && parsed.Path != "/") {
 			return errors.New(
-				"metrics ingest advertised URL must be an HTTP(S) origin without credentials, path, query, or fragment",
+				"metrics ingest advertised URL must be an HTTPS origin without credentials, path, query, or fragment",
 			)
 		}
 	}

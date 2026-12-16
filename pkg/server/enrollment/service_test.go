@@ -167,7 +167,7 @@ func createTestIdentity(t *testing.T, now time.Time) ([]byte, []byte) {
 	csrDER, err := x509.CreateCertificateRequest(
 		rand.Reader,
 		&x509.CertificateRequest{
-			Subject: pkix.Name{CommonName: "zke-agent"},
+			Subject: pkix.Name{CommonName: "yce-agent"},
 		},
 		privateKey,
 	)
@@ -182,14 +182,14 @@ func createTestIdentity(t *testing.T, now time.Time) ([]byte, []byte) {
 		rand.Reader,
 		&x509.Certificate{
 			SerialNumber: big.NewInt(1),
-			Subject:      pkix.Name{CommonName: "zke-agent"},
+			Subject:      pkix.Name{CommonName: "yce-agent"},
 			NotBefore:    now.Add(-time.Minute),
 			NotAfter:     now.Add(time.Hour),
 			KeyUsage:     x509.KeyUsageDigitalSignature,
 		},
 		&x509.Certificate{
 			SerialNumber: big.NewInt(1),
-			Subject:      pkix.Name{CommonName: "zke-agent"},
+			Subject:      pkix.Name{CommonName: "yce-agent"},
 			NotBefore:    now.Add(-time.Minute),
 			NotAfter:     now.Add(time.Hour),
 			KeyUsage:     x509.KeyUsageDigitalSignature,

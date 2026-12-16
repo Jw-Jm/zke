@@ -8,10 +8,10 @@ import (
 	"strings"
 	"testing"
 
-	agentv1 "github.com/togettoyou/zke/api/agent/v1"
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/types"
+	agentv1 "yce/api/agent/v1"
 )
 
 func TestConfigMapObjectRoundTrip(t *testing.T) {

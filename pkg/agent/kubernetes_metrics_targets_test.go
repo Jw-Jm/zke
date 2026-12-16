@@ -6,8 +6,6 @@ import (
 	"strings"
 	"testing"
 
-	agentv1 "github.com/togettoyou/zke/api/agent/v1"
-	"github.com/togettoyou/zke/pkg/shared/observability"
 	corev1 "k8s.io/api/core/v1"
 	rbacv1 "k8s.io/api/rbac/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
@@ -16,6 +14,8 @@ import (
 	"k8s.io/apimachinery/pkg/runtime/schema"
 	"k8s.io/client-go/kubernetes/fake"
 	k8stesting "k8s.io/client-go/testing"
+	agentv1 "yce/api/agent/v1"
+	"yce/pkg/shared/observability"
 )
 
 func bundleRequest() *agentv1.MetricsCollectorRequest {
@@ -334,7 +334,7 @@ func TestScrapeConfigCoversExactlyTheInstalledTargets(t *testing.T) {
 			// collector-owned targets. They discover workloads already present in
 			// the Cluster and each applies the same reserved-label boundary.
 			const platformDiscoveryJobs = 6
-			if strings.Count(builtIn, "regex: ^zke_.*$") != len(testCase.jobs)+platformDiscoveryJobs {
+			if strings.Count(builtIn, "regex: ^yce_.*$") != len(testCase.jobs)+platformDiscoveryJobs {
 				t.Fatalf("not every job drops reserved scope labels:\n%s", config)
 			}
 			for _, job := range []string{"coredns", "kube-apiserver", "kube-controller-manager", "kube-scheduler", "kube-proxy", "dcgm-exporter"} {
@@ -342,10 +342,25 @@ func TestScrapeConfigCoversExactlyTheInstalledTargets(t *testing.T) {
 					t.Fatalf("scrape configuration is missing platform discovery job %q:\n%s", job, config)
 				}
 			}
+			// DCGM reports the workload using a device in the metric's own
+			// namespace and pod labels. Promoting the exporter's identity onto
+			// those labels makes the scrape rename the workload labels to
+			// exported_* and files every GPU under the exporter Pod, so the
+			// exporter's own identity gets separate labels instead.
+			dcgmJob := builtIn[strings.Index(builtIn, "  - job_name: dcgm-exporter\n"):]
+			if strings.Contains(dcgmJob, "target_label: namespace\n") ||
+				strings.Contains(dcgmJob, "target_label: pod\n") {
+				t.Fatalf("the DCGM job overrides the workload labels:\n%s", dcgmJob)
+			}
+			for _, label := range []string{"exporter_namespace", "exporter_pod", "node"} {
+				if !strings.Contains(dcgmJob, "target_label: "+label+"\n") {
+					t.Fatalf("the DCGM job does not label %q:\n%s", label, dcgmJob)
+				}
+			}
 			// The discovery jobs drop the same reserved prefix, together with
 			// the temporary labels the annotation relabeling stages through.
 			// Four jobs partition the targets by authentication and TLS mode.
-			if strings.Count(discovery, "regex: ^(__tmp_zke_.*|zke_.*)$") != 4 {
+			if strings.Count(discovery, "regex: ^(__tmp_yce_.*|yce_.*)$") != 4 {
 				t.Fatalf("annotation discovery keeps working labels:\n%s", discovery)
 			}
 			// EndpointSlice, not the deprecated v1 Endpoints: Kubernetes is
@@ -389,7 +404,7 @@ func TestScrapeConfigCoversExactlyTheInstalledTargets(t *testing.T) {
 			// query-side selector would have paid for every reason the exporter
 			// knows, per container, in storage every Cluster shares.
 			if strings.Contains(config, "job_name: kube-state-metrics") &&
-				!strings.Contains(config, "__tmp_zke_keep") {
+				!strings.Contains(config, "__tmp_yce_keep") {
 				t.Fatalf("container state reasons are not filtered at the scrape:\n%s", config)
 			}
 			// Readiness is filtered the same way: only the condition the
@@ -556,6 +571,23 @@ func TestBundleUninstallRemovesEveryComponent(t *testing.T) {
 		ctx, observability.IngestSecretName, metav1.GetOptions{},
 	); !apierrors.IsNotFound(err) {
 		t.Fatalf("the ingest credential survived the uninstall: %v", err)
+	}
+	if _, err := client.CoreV1().Secrets(collectorNamespace).Get(
+		ctx, collectorTLSSecretName, metav1.GetOptions{},
+	); !apierrors.IsNotFound(err) {
+		t.Fatalf("the exporter private keys survived the uninstall: %v", err)
+	}
+	if _, err := client.CoreV1().ConfigMaps(collectorNamespace).Get(
+		ctx, collectorTLSWebConfigMapName, metav1.GetOptions{},
+	); !apierrors.IsNotFound(err) {
+		t.Fatalf("the exporter TLS configuration survived the uninstall: %v", err)
+	}
+	// The kubelet trust material belongs to the Cluster operator. Uninstall
+	// removes what YCE created and leaves that ConfigMap where it was.
+	if _, err := client.CoreV1().ConfigMaps(collectorNamespace).Get(
+		ctx, kubeletTrustConfigMapName, metav1.GetOptions{},
+	); err != nil {
+		t.Fatalf("uninstall removed the operator's kubelet CA: %v", err)
 	}
 }
 

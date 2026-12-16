@@ -87,7 +87,7 @@ export function HelmReleaseSection({
         cell: ({ row }) => (
           <div className="flex flex-col gap-0.5">
             <span className="text-foreground font-medium break-all">{row.original.name}</span>
-            <span className="zke-mono text-subtle-foreground text-xs break-all">
+            <span className="yce-mono text-subtle-foreground text-xs break-all">
               {row.original.secret_name}
             </span>
           </div>
@@ -103,7 +103,7 @@ export function HelmReleaseSection({
       {
         header: "修订",
         size: 90,
-        cell: ({ row }) => <span className="zke-tnum">{row.original.revision}</span>,
+        cell: ({ row }) => <span className="yce-tnum">{row.original.revision}</span>,
       },
       {
         header: "更新时间",
@@ -201,7 +201,7 @@ function HelmReleaseDetailView({
               />
               <DetailRow
                 label="修订"
-                value={<span className="zke-tnum">{detail.data.revision}</span>}
+                value={<span className="yce-tnum">{detail.data.revision}</span>}
               />
               <DetailRow label="说明" value={detail.data.description || "—"} />
               <DetailRow
@@ -217,7 +217,7 @@ function HelmReleaseDetailView({
               <DetailRow
                 label="存储对象"
                 value={
-                  <span className="zke-mono text-xs break-all">{detail.data.secret_name}</span>
+                  <span className="yce-mono text-xs break-all">{detail.data.secret_name}</span>
                 }
               />
             </DetailCard>
@@ -225,11 +225,11 @@ function HelmReleaseDetailView({
               <DetailRow label="名称" value={detail.data.chart_name || "—"} />
               <DetailRow
                 label="版本"
-                value={<span className="zke-mono text-xs">{detail.data.chart_version || "—"}</span>}
+                value={<span className="yce-mono text-xs">{detail.data.chart_version || "—"}</span>}
               />
               <DetailRow
                 label="应用版本"
-                value={<span className="zke-mono text-xs">{detail.data.app_version || "—"}</span>}
+                value={<span className="yce-mono text-xs">{detail.data.app_version || "—"}</span>}
               />
               <DetailRow label="描述" value={detail.data.chart_description || "—"} />
             </DetailCard>
@@ -239,7 +239,7 @@ function HelmReleaseDetailView({
 
           {detail.data.notes ? (
             <DetailCard title="NOTES">
-              <pre className="zke-mono text-muted-foreground border-border bg-surface-muted/60 rounded-control border p-2.5 text-xs leading-relaxed whitespace-pre-wrap">
+              <pre className="yce-mono text-muted-foreground border-border bg-surface-muted/60 rounded-control border p-2.5 text-xs leading-relaxed whitespace-pre-wrap">
                 {detail.data.notes}
               </pre>
             </DetailCard>
@@ -272,7 +272,7 @@ function HelmReleaseDetailView({
                     key={item.revision}
                     className="border-border flex flex-wrap items-center gap-2 border-b py-1.5 last:border-b-0"
                   >
-                    <span className="zke-tnum text-foreground w-12 text-xs">#{item.revision}</span>
+                    <span className="yce-tnum text-foreground w-12 text-xs">#{item.revision}</span>
                     <StatusBadge kind="helmRelease" value={item.status || "unknown"} />
                     <RelativeTime value={item.updated} className="text-muted-foreground text-xs" />
                     <span className="grow" />

@@ -20,60 +20,134 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  go:
+  identifiers:
     runs-on: ubuntu-latest
-    env:
-      ZKE_TEST_DATABASE_URL: postgres://zke_test:zke_test@localhost:5432/zke_test?sslmode=disable
-    services:
-      postgres:
-        image: postgres:17
-        env:
-          POSTGRES_DB: zke_test
-          POSTGRES_USER: zke_test
-          POSTGRES_PASSWORD: zke_test
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd "pg_isready -U zke_test -d zke_test"
-          --health-interval 5s
-          --health-timeout 5s
-          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check the working tree for legacy platform identifiers
+        run: ./hack/check-legacy-identifiers.sh
+
+  identifiers-artifacts:
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
           cache: true
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.17.0
+          run_install: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: web/console/pnpm-lock.yaml
+      - uses: azure/setup-helm@v4
+        with:
+          version: v3.18.6
+      - name: Build server and agent binaries
+        run: make build-server build-agent
+      - name: Build the console bundle
+        working-directory: web/console
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm build
+      - name: Capture rendered and runtime identifiers
+        shell: bash
+        run: |
+          set -euo pipefail
+          artifacts="${RUNNER_TEMP}/yce-identifiers"
+          mkdir -p "${artifacts}"
+          helm template yce deploy/chart --namespace yce-system \
+            --set server.image.repository=registry.example.com/yce-server \
+            --set server.workloadImages.agent=registry.example.com/yce-agent:test \
+            --set server.tls.existingSecret=yce-server-tls \
+            --set server.tls.registrationCA=true \
+            --set metrics.tls.existingSecret=yce-metrics-tls \
+            --set networkPolicy.databaseEgressCIDRs='{10.0.0.0/8}' \
+            --set database.url='postgres://yce:change_me@database.example.internal:5432/yce?sslmode=verify-full' \
+            > "${artifacts}/chart.yaml"
+          # A render that silently opens 5432 to every host is the failure this
+          # guard exists for; the Chart must refuse it.
+          if helm template yce deploy/chart --namespace yce-system \
+            --set server.image.repository=registry.example.com/yce-server \
+            --set server.workloadImages.agent=registry.example.com/yce-agent:test \
+            --set server.tls.existingSecret=yce-server-tls \
+            --set metrics.tls.existingSecret=yce-metrics-tls \
+            --set database.url='postgres://yce:change_me@database.example.internal:5432/yce?sslmode=verify-full' \
+            >/dev/null 2>&1; then
+            echo "chart rendered without networkPolicy.databaseEgressCIDRs" >&2
+            exit 1
+          fi
+          # The binary's own module path only shows up in its build info, which
+          # is text and therefore checked for the bare token.
+          go version -m bin/yce-server > "${artifacts}/yce-server-buildinfo.txt"
+          go version -m bin/yce-agent > "${artifacts}/yce-agent-buildinfo.txt"
+          # Both probes start the real binaries and exit on their first
+          # unreachable dependency, so the log records the runtime identity.
+          YCE_DATABASE_URL='postgres://yce@127.0.0.1:1/yce?sslmode=verify-full&connect_timeout=1' \
+            timeout 30 ./bin/yce-server --config configs/yce-server.yaml \
+            > "${artifacts}/yce-server-runtime.log" 2>&1 || true
+          # The Agent probe must not inspect a real kubeconfig.
+          KUBECONFIG=/dev/null \
+            timeout 30 ./bin/yce-agent --config configs/yce-agent.yaml \
+            > "${artifacts}/yce-agent-runtime.log" 2>&1 || true
+          # A binary that refuses to start would otherwise leave a log that
+          # trivially passes the scan.
+          grep -q 'server configuration loaded' "${artifacts}/yce-server-runtime.log"
+          grep -q 'agent configuration loaded' "${artifacts}/yce-agent-runtime.log"
+      - name: Check build output and runtime logs
+        run: ./hack/check-legacy-identifiers.sh --artifacts "${RUNNER_TEMP}/yce-identifiers"
+
+  go:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+      - name: Start a TLS-only test database
+        run: ./hack/start-tls-test-database.sh --github-env >> "$GITHUB_ENV"
       - run: make fmt-check
       - run: go vet ./...
       - run: go test ./...
+      - name: Stop the test database
+        if: always()
+        run: ./hack/start-tls-test-database.sh --stop
 
   race:
     runs-on: ubuntu-latest
-    env:
-      ZKE_TEST_DATABASE_URL: postgres://zke_test:zke_test@localhost:5432/zke_test?sslmode=disable
-    services:
-      postgres:
-        image: postgres:17
-        env:
-          POSTGRES_DB: zke_test
-          POSTGRES_USER: zke_test
-          POSTGRES_PASSWORD: zke_test
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd "pg_isready -U zke_test -d zke_test"
-          --health-interval 5s
-          --health-timeout 5s
-          --health-retries 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
           cache: true
+      - name: Start a TLS-only test database
+        run: ./hack/start-tls-test-database.sh --github-env >> "$GITHUB_ENV"
       - name: Run race tests
         run: go test -race ./...
+      - name: Stop the test database
+        if: always()
+        run: ./hack/start-tls-test-database.sh --stop
+
+  metrics-catalogue:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+      - name: Pull the pinned metrics images
+        run: |
+          docker pull victoriametrics/victoria-metrics:v1.149.0
+          docker pull victoriametrics/vmagent:v1.149.0
+      - name: Run the metrics catalogue acceptance gate
+        run: make test-metrics-catalogue
 
   console:
     runs-on: ubuntu-latest
@@ -103,8 +177,11 @@ jobs:
   release:
     name: Release
     needs:
+      - identifiers
+      - identifiers-artifacts
       - go
       - race
+      - metrics-catalogue
       - console
     permissions:
       contents: read

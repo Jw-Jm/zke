@@ -16,8 +16,8 @@ import (
 	"github.com/opencontainers/go-digest"
 	"github.com/opencontainers/image-spec/specs-go"
 	ocispec "github.com/opencontainers/image-spec/specs-go/v1"
-	"github.com/togettoyou/zke/pkg/server/store"
 	helmregistry "helm.sh/helm/v3/pkg/registry"
+	"yce/pkg/server/store"
 )
 
 func sha256Digest(payload []byte) string {
@@ -137,6 +137,7 @@ entries:
 		}
 	}))
 	t.Cleanup(server.Close)
+	registerTestRepositoryCA(server.Server)
 	return server
 }
 
@@ -157,14 +158,11 @@ func (server *ociRegistryServer) fetched(path string) int {
 	return count
 }
 
-// ociRepositoryEntry points the catalogue at the stub. Verification is skipped
-// because the stub's certificate is generated per run — the same switch an
-// operator sets for an internal registry, and the reason the registry is reached
-// with the repository's own client rather than a default one.
+// ociRepositoryEntry points the catalogue at the stub. Its per-run certificate
+// is trusted through the repository's own CA field, which is how an internal
+// registry with a private CA is configured.
 func ociRepositoryEntry(url string) store.HelmRepository {
-	repository := testRepository(url)
-	repository.InsecureSkipTLSVerify = true
-	return repository
+	return testRepository(url)
 }
 
 // The chart the index points into a registry reads and installs like any other:

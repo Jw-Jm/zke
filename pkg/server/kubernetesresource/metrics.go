@@ -8,10 +8,10 @@ import (
 	"sort"
 	"time"
 
-	agentv1 "github.com/togettoyou/zke/api/agent/v1"
-	"github.com/togettoyou/zke/pkg/shared/validation"
 	apiresource "k8s.io/apimachinery/pkg/api/resource"
 	k8svalidation "k8s.io/apimachinery/pkg/util/validation"
+	agentv1 "yce/api/agent/v1"
+	"yce/pkg/shared/validation"
 )
 
 const (

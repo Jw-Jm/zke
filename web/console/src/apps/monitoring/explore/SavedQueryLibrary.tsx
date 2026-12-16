@@ -74,7 +74,7 @@ export function SavedQueryLibrary({
             <BookMarked />
             保存的查询
             {entries.length > 0 ? (
-              <span className="text-subtle-foreground zke-tnum">{entries.length}</span>
+              <span className="text-subtle-foreground yce-tnum">{entries.length}</span>
             ) : null}
           </Button>
         </PopoverTrigger>
@@ -125,7 +125,7 @@ export function SavedQueryLibrary({
                   <div className="hover:bg-surface-muted flex items-start gap-2 px-2 py-2 transition-colors">
                     <button
                       type="button"
-                      className="zke-focus rounded-control min-w-0 flex-1 px-1 py-0.5 text-left"
+                      className="yce-focus rounded-control min-w-0 flex-1 px-1 py-0.5 text-left"
                       onClick={() => {
                         onInsert(entry.expression);
                         setOpen(false);
@@ -147,7 +147,7 @@ export function SavedQueryLibrary({
                           {entry.description}
                         </span>
                       ) : null}
-                      <span className="zke-mono text-subtle-foreground mt-1 block truncate text-[11px]">
+                      <span className="yce-mono text-subtle-foreground mt-1 block truncate text-[11px]">
                         {entry.expression}
                       </span>
                       {entry.visibility === "project" ? (

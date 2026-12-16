@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	agentv1 "github.com/togettoyou/zke/api/agent/v1"
-	"github.com/togettoyou/zke/pkg/shared/helmrelease"
+	agentv1 "yce/api/agent/v1"
+	"yce/pkg/shared/helmrelease"
 )
 
 func validHelmInstall() *agentv1.HelmRequest {

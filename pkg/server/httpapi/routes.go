@@ -2,7 +2,7 @@ package httpapi
 
 import (
 	"github.com/gin-gonic/gin"
-	"github.com/togettoyou/zke/pkg/server/rbac"
+	"yce/pkg/server/rbac"
 )
 
 // registerRoutes wires every HTTP route.
@@ -343,6 +343,46 @@ func registerRoutes(router *gin.Engine, handlers handlers) {
 		handlers.authorizationMiddleware.RequireGlobal(rbac.PermissionRBACManage),
 		handlers.accessManagement.deleteRoleBinding,
 	)
+
+	// A privileged global grant is proposed here and decided by a second global
+	// administrator. Reading the queue is a `rbac.read` operation; deciding one
+	// is `rbac.manage`, and the store additionally requires the decider to hold
+	// every permission the grant carries and to be somebody other than the
+	// requester.
+	approvalRoutes := apiV1.Group("/role-binding-approvals")
+	approvalRoutes.Use(
+		handlers.requestTimeout,
+		handlers.roleBindingCache,
+		handlers.authMiddleware.RequireAuthentication,
+	)
+	approvalRoutes.GET(
+		"",
+		handlers.authorizationMiddleware.RequireGlobal(rbac.PermissionRBACRead),
+		handlers.accessManagement.listRoleBindingApprovals,
+	)
+	approvalRoutes.GET(
+		"/:approval_id",
+		handlers.authorizationMiddleware.RequireGlobal(rbac.PermissionRBACRead),
+		handlers.accessManagement.getRoleBindingApproval,
+	)
+	approvalRoutes.POST(
+		"",
+		handlers.authMiddleware.RequireCSRF,
+		handlers.authorizationMiddleware.RequireGlobal(rbac.PermissionRBACManage),
+		handlers.accessManagement.requestRoleBindingApproval,
+	)
+	approvalRoutes.POST(
+		"/:approval_id/approve",
+		handlers.authMiddleware.RequireCSRF,
+		handlers.authorizationMiddleware.RequireGlobal(rbac.PermissionRBACManage),
+		handlers.accessManagement.approveRoleBindingApproval,
+	)
+	approvalRoutes.POST(
+		"/:approval_id/reject",
+		handlers.authMiddleware.RequireCSRF,
+		handlers.authorizationMiddleware.RequireGlobal(rbac.PermissionRBACManage),
+		handlers.accessManagement.rejectRoleBindingApproval,
+	)
 	roleBindingRoutes.GET(
 		"/:role_binding_id",
 		handlers.authorizationMiddleware.RequireGlobal(rbac.PermissionRBACRead),
@@ -359,6 +399,20 @@ func registerRoutes(router *gin.Engine, handlers handlers) {
 	// Static vocabulary rather than a resource, so it sits under the collection
 	// it describes and needs only the same authentication.
 	auditRoutes.GET("/actions", handlers.auditQuery.listActions)
+	// A controlled copy. The service resolves the caller's visibility exactly
+	// as the list does; the manifest and the export row make the copy
+	// self-describing and accountable.
+	auditRoutes.GET("/export", handlers.auditQuery.export)
+	// Archive state is system-wide and the handler requires global audit.read
+	// itself, so a tenant-scoped auditor is refused without raising the
+	// permission's minimum binding scope. Verification is a POST because it
+	// re-reads and re-authenticates every checked segment.
+	auditRoutes.GET("/archive", handlers.auditQuery.archiveStatus)
+	auditRoutes.POST(
+		"/archive/verify",
+		handlers.authMiddleware.RequireCSRF,
+		handlers.auditQuery.verifyArchive,
+	)
 
 	apiV1.GET(
 		"/events",

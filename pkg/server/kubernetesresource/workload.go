@@ -4,7 +4,6 @@ import (
 	"context"
 	"time"
 
-	"github.com/togettoyou/zke/pkg/shared/resourcesummary"
 	appsv1 "k8s.io/api/apps/v1"
 	batchv1 "k8s.io/api/batch/v1"
 	corev1 "k8s.io/api/core/v1"
@@ -12,6 +11,7 @@ import (
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	"k8s.io/apimachinery/pkg/runtime"
 	k8svalidation "k8s.io/apimachinery/pkg/util/validation"
+	"yce/pkg/shared/resourcesummary"
 )
 
 type WorkloadResource string

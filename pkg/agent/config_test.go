@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/togettoyou/zke/pkg/shared/agentprotocol"
+	"yce/pkg/shared/agentprotocol"
 )
 
 func TestLoadConfigYAML(t *testing.T) {
@@ -20,18 +20,18 @@ func TestLoadConfigYAML(t *testing.T) {
 	content := []byte(`
 kubeconfig_file: /home/test/.kube/config
 identity:
-  namespace: zke-system
-  secret_name: zke-agent-identity
+  namespace: yce-system
+  secret_name: yce-agent-identity
   renew_before: 120h
 registration:
   server_url: https://api.example.invalid:8443
-  ca_certificate_file: /var/run/secrets/zke-server/ca.crt
+  ca_certificate_file: /var/run/secrets/yce-server/ca.crt
   timeout: 12s
   retry_initial_interval: 2s
   retry_max_interval: 20s
 connection:
   server_address: agent.example.invalid:9443
-  ca_certificate_file: /var/run/secrets/zke-agent-listener/ca.crt
+  ca_certificate_file: /var/run/secrets/yce-agent-listener/ca.crt
   connect_timeout: 9s
   retry_initial_interval: 3s
   retry_max_interval: 25s
@@ -70,7 +70,7 @@ log_level: debug
 		t.Fatal(err)
 	}
 	if cfg.Registration.ServerURL != "https://api.example.invalid:8443" ||
-		cfg.Registration.CACertificateFile != "/var/run/secrets/zke-server/ca.crt" ||
+		cfg.Registration.CACertificateFile != "/var/run/secrets/yce-server/ca.crt" ||
 		cfg.Registration.Timeout != 12*time.Second ||
 		cfg.Registration.RetryInitialInterval != 2*time.Second ||
 		cfg.Registration.RetryMaxInterval != 20*time.Second {
@@ -83,13 +83,13 @@ log_level: debug
 		t.Fatalf("log level = %q, want YAML value", cfg.LogLevel)
 	}
 	if cfg.KubeconfigFile != "/home/test/.kube/config" ||
-		cfg.IdentityNamespace != "zke-system" ||
-		cfg.IdentitySecretName != "zke-agent-identity" ||
+		cfg.IdentityNamespace != "yce-system" ||
+		cfg.IdentitySecretName != "yce-agent-identity" ||
 		cfg.CertificateRenewBefore != 120*time.Hour {
 		t.Fatalf("unexpected Agent config: %+v", cfg)
 	}
 	if cfg.Connection.ServerAddress != "agent.example.invalid:9443" ||
-		cfg.Connection.CACertificateFile != "/var/run/secrets/zke-agent-listener/ca.crt" ||
+		cfg.Connection.CACertificateFile != "/var/run/secrets/yce-agent-listener/ca.crt" ||
 		cfg.Connection.ConnectTimeout != 9*time.Second ||
 		cfg.Connection.RetryInitialInterval != 3*time.Second ||
 		cfg.Connection.RetryMaxInterval != 25*time.Second ||
@@ -137,34 +137,18 @@ func TestConfigRejectsCredentialsInServerAddress(t *testing.T) {
 	}
 }
 
-func TestConfigAllowsHTTPServerAddress(t *testing.T) {
+func TestConfigRejectsPlaintextRegistrationServer(t *testing.T) {
 	t.Parallel()
 
-	cfg := validAgentConfig()
-	cfg.Registration.ServerURL = "http://127.0.0.1:8080"
-	if err := cfg.Validate(); err != nil {
-		t.Fatalf("Validate() rejected HTTP registration Server URL: %v", err)
-	}
-}
-
-func TestConfigRejectsHTTPServerCA(t *testing.T) {
-	t.Parallel()
-
-	cfg := validAgentConfig()
-	cfg.Registration.ServerURL = "http://192.0.2.1:8080"
-	cfg.Registration.CACertificateFile = "/http-server-ca.crt"
-	if err := cfg.Validate(); err == nil {
-		t.Fatal("Validate() accepted a registration Server CA for HTTP")
-	}
-}
-
-func TestConfigAllowsRemoteHTTPRegistrationServer(t *testing.T) {
-	t.Parallel()
-
-	cfg := validAgentConfig()
-	cfg.Registration.ServerURL = "http://192.0.2.1:8080"
-	if err := cfg.Validate(); err != nil {
-		t.Fatalf("Validate() rejected a remote HTTP registration Server URL: %v", err)
+	for _, serverURL := range []string{
+		"http://127.0.0.1:8080",
+		"http://192.0.2.1:8080",
+	} {
+		cfg := validAgentConfig()
+		cfg.Registration.ServerURL = serverURL
+		if err := cfg.Validate(); err == nil {
+			t.Fatalf("Validate() accepted plaintext registration Server URL %q", serverURL)
+		}
 	}
 }
 
@@ -234,7 +218,7 @@ connection:
 		cfg.IdentitySecretName != defaultIdentitySecretName ||
 		cfg.CertificateRenewBefore != 7*24*time.Hour ||
 		cfg.Registration.Timeout != 10*time.Second ||
-		cfg.Registration.ServerURL != "http://127.0.0.1:8080" ||
+		cfg.Registration.ServerURL != "https://127.0.0.1:8080" ||
 		cfg.Registration.RetryInitialInterval != time.Second ||
 		cfg.Registration.RetryMaxInterval != 15*time.Second ||
 		cfg.Connection.ServerAddress != "127.0.0.1:8443" ||
@@ -283,16 +267,16 @@ unknown_field: true
 // The value that makes a host-run Agent usable comes from the environment, so
 // the checked-in sample can keep describing an Agent that runs in a Pod.
 func TestEnvironmentOverridesTheAdvertisedIngestURL(t *testing.T) {
-	t.Setenv("ZKE_METRICS_INGEST_ADVERTISED_URL", "http://host.docker.internal:8429")
+	t.Setenv("YCE_METRICS_INGEST_ADVERTISED_URL", "https://host.docker.internal:8429")
 
 	cfg, err := LoadConfig([]string{
 		"--config",
-		filepath.Join("..", "..", "configs", "zke-agent.yaml"),
+		filepath.Join("..", "..", "configs", "yce-agent.yaml"),
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if cfg.MetricsIngest.AdvertisedURL != "http://host.docker.internal:8429" {
+	if cfg.MetricsIngest.AdvertisedURL != "https://host.docker.internal:8429" {
 		t.Fatalf("advertised URL = %q", cfg.MetricsIngest.AdvertisedURL)
 	}
 }
@@ -302,7 +286,7 @@ func TestRepositoryAgentConfigLoads(t *testing.T) {
 
 	if _, err := LoadConfig([]string{
 		"--config",
-		filepath.Join("..", "..", "configs", "zke-agent.yaml"),
+		filepath.Join("..", "..", "configs", "yce-agent.yaml"),
 	}); err != nil {
 		t.Fatal(err)
 	}
@@ -321,13 +305,13 @@ func TestRepositoryAgentConfigMatchesDefaults(t *testing.T) {
 	}
 	repository, err := LoadConfig([]string{
 		"--config",
-		filepath.Join("..", "..", "configs", "zke-agent.yaml"),
+		filepath.Join("..", "..", "configs", "yce-agent.yaml"),
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
 	if !reflect.DeepEqual(defaults, repository) {
-		t.Fatalf("Agent code defaults differ from configs/zke-agent.yaml\ndefaults: %+v\nrepository: %+v", defaults, repository)
+		t.Fatalf("Agent code defaults differ from configs/yce-agent.yaml\ndefaults: %+v\nrepository: %+v", defaults, repository)
 	}
 }
 
@@ -337,8 +321,8 @@ func validAgentConfig() Config {
 	metricsIngest := DefaultConfig().MetricsIngest
 	return Config{
 		MetricsIngest:          metricsIngest,
-		IdentityNamespace:      "zke-system",
-		IdentitySecretName:     "zke-agent-identity",
+		IdentityNamespace:      "yce-system",
+		IdentitySecretName:     "yce-agent-identity",
 		CertificateRenewBefore: 7 * 24 * time.Hour,
 		Registration: RegistrationConfig{
 			ServerURL:            "https://api.example.invalid:8443",

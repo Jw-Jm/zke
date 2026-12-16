@@ -132,7 +132,7 @@ export function CollectionSection() {
         cell: ({ row }) => (
           <div className="flex flex-col gap-0.5">
             <span className="text-foreground font-medium">{row.original.name}</span>
-            <span className="text-subtle-foreground zke-mono text-xs">
+            <span className="text-subtle-foreground yce-mono text-xs">
               {byCluster.get(row.original.id)?.state?.namespace || "—"}
             </span>
           </div>
@@ -178,7 +178,7 @@ export function CollectionSection() {
             // that Cluster.
             return (
               <div className="flex flex-col gap-0.5">
-                <span className="zke-mono text-muted-foreground text-xs">
+                <span className="yce-mono text-muted-foreground text-xs">
                   {state.installed ? state.image : state.desired_image}
                 </span>
                 <span className="text-subtle-foreground text-xs">
@@ -440,7 +440,7 @@ function CollectionDetailView({
         size: 210,
         cell: ({ row }) => (
           <div className="flex flex-col gap-0.5">
-            <span className="zke-mono text-foreground text-xs">{row.original.job_name}</span>
+            <span className="yce-mono text-foreground text-xs">{row.original.job_name}</span>
             <span className="text-subtle-foreground text-[11px]">{sourceLabel(row.original)}</span>
           </div>
         ),
@@ -449,7 +449,7 @@ function CollectionDetailView({
         header: "抓取地址",
         size: 250,
         cell: ({ row }) => (
-          <span className="zke-mono text-muted-foreground text-xs break-all">
+          <span className="yce-mono text-muted-foreground text-xs break-all">
             {scrapeAddress(row.original)}
           </span>
         ),
@@ -580,7 +580,7 @@ function readyTargetCount(jobs: MetricsScrapeJob[]): number {
 
 function sourceLabel(job: MetricsScrapeJob): string {
   if (job.source_kind === "Builtin") {
-    return "ZKE 内置";
+    return "YCE 内置";
   }
   return `${job.source_kind} · ${job.namespace}/${job.source_name}`;
 }
@@ -601,7 +601,7 @@ function JobTargets({ job }: { job: MetricsScrapeJob }) {
   return (
     <div className="grid max-h-28 gap-0.5 overflow-auto">
       {job.targets.map((target) => (
-        <span key={target} className="zke-mono text-muted-foreground text-[11px] break-all">
+        <span key={target} className="yce-mono text-muted-foreground text-[11px] break-all">
           {target}
         </span>
       ))}
@@ -649,7 +649,7 @@ function ComponentLine({ component }: { component: MetricsComponentState }) {
         )}
       </div>
       {component.installed && component.image ? (
-        <span className="zke-mono text-subtle-foreground text-[11px]">{component.image}</span>
+        <span className="yce-mono text-subtle-foreground text-[11px]">{component.image}</span>
       ) : null}
       {isComponentOutdated(component) ? (
         <span className="text-warning text-[11px]">平台配置已更新为 {component.desired_image}</span>

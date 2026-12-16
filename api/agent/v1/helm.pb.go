@@ -90,7 +90,7 @@ func (HelmAction) EnumDescriptor() ([]byte, []int) {
 
 type HelmRequest struct {
 	state       protoimpl.MessageState `protogen:"open.v1"`
-	Action      HelmAction             `protobuf:"varint,1,opt,name=action,proto3,enum=zke.agent.v1.HelmAction" json:"action,omitempty"`
+	Action      HelmAction             `protobuf:"varint,1,opt,name=action,proto3,enum=yce.agent.v1.HelmAction" json:"action,omitempty"`
 	Namespace   string                 `protobuf:"bytes,2,opt,name=namespace,proto3" json:"namespace,omitempty"`
 	ReleaseName string                 `protobuf:"bytes,3,opt,name=release_name,json=releaseName,proto3" json:"release_name,omitempty"`
 	// Bytes of the values document, sent first on the Stream. YAML, and may be
@@ -472,7 +472,7 @@ func (*HelmEvent_Response) isHelmEvent_Payload() {}
 
 type HelmResponse struct {
 	state                protoimpl.MessageState `protogen:"open.v1"`
-	Result               ResultCode             `protobuf:"varint,1,opt,name=result,proto3,enum=zke.agent.v1.ResultCode" json:"result,omitempty"`
+	Result               ResultCode             `protobuf:"varint,1,opt,name=result,proto3,enum=yce.agent.v1.ResultCode" json:"result,omitempty"`
 	KubernetesStatusCode int32                  `protobuf:"varint,2,opt,name=kubernetes_status_code,json=kubernetesStatusCode,proto3" json:"kubernetes_status_code,omitempty"`
 	Reason               string                 `protobuf:"bytes,3,opt,name=reason,proto3" json:"reason,omitempty"`
 	Message              string                 `protobuf:"bytes,4,opt,name=message,proto3" json:"message,omitempty"`
@@ -554,9 +554,9 @@ var File_api_agent_v1_helm_proto protoreflect.FileDescriptor
 
 const file_api_agent_v1_helm_proto_rawDesc = "" +
 	"\n" +
-	"\x17api/agent/v1/helm.proto\x12\fzke.agent.v1\x1a\x19api/agent/v1/stream.proto\"\xa1\x05\n" +
+	"\x17api/agent/v1/helm.proto\x12\fyce.agent.v1\x1a\x19api/agent/v1/stream.proto\"\xa1\x05\n" +
 	"\vHelmRequest\x120\n" +
-	"\x06action\x18\x01 \x01(\x0e2\x18.zke.agent.v1.HelmActionR\x06action\x12\x1c\n" +
+	"\x06action\x18\x01 \x01(\x0e2\x18.yce.agent.v1.HelmActionR\x06action\x12\x1c\n" +
 	"\tnamespace\x18\x02 \x01(\tR\tnamespace\x12!\n" +
 	"\frelease_name\x18\x03 \x01(\tR\vreleaseName\x12\x1f\n" +
 	"\vvalues_size\x18\x04 \x01(\x04R\n" +
@@ -583,11 +583,11 @@ const file_api_agent_v1_helm_proto_rawDesc = "" +
 	"\x0eat_unix_millis\x18\x01 \x01(\x03R\fatUnixMillis\x12\x18\n" +
 	"\amessage\x18\x02 \x01(\tR\amessage\"\x8a\x01\n" +
 	"\tHelmEvent\x128\n" +
-	"\bprogress\x18\x01 \x01(\v2\x1a.zke.agent.v1.HelmProgressH\x00R\bprogress\x128\n" +
-	"\bresponse\x18\x02 \x01(\v2\x1a.zke.agent.v1.HelmResponseH\x00R\bresponseB\t\n" +
+	"\bprogress\x18\x01 \x01(\v2\x1a.yce.agent.v1.HelmProgressH\x00R\bprogress\x128\n" +
+	"\bresponse\x18\x02 \x01(\v2\x1a.yce.agent.v1.HelmResponseH\x00R\bresponseB\t\n" +
 	"\apayload\"\xc5\x01\n" +
 	"\fHelmResponse\x120\n" +
-	"\x06result\x18\x01 \x01(\x0e2\x18.zke.agent.v1.ResultCodeR\x06result\x124\n" +
+	"\x06result\x18\x01 \x01(\x0e2\x18.yce.agent.v1.ResultCodeR\x06result\x124\n" +
 	"\x16kubernetes_status_code\x18\x02 \x01(\x05R\x14kubernetesStatusCode\x12\x16\n" +
 	"\x06reason\x18\x03 \x01(\tR\x06reason\x12\x18\n" +
 	"\amessage\x18\x04 \x01(\tR\amessage\x12\x1b\n" +
@@ -598,7 +598,7 @@ const file_api_agent_v1_helm_proto_rawDesc = "" +
 	"\x13HELM_ACTION_INSTALL\x10\x01\x12\x17\n" +
 	"\x13HELM_ACTION_UPGRADE\x10\x02\x12\x18\n" +
 	"\x14HELM_ACTION_ROLLBACK\x10\x03\x12\x19\n" +
-	"\x15HELM_ACTION_UNINSTALL\x10\x04B0Z.github.com/togettoyou/zke/api/agent/v1;agentv1b\x06proto3"
+	"\x15HELM_ACTION_UNINSTALL\x10\x04B\x1aZ\x18yce/api/agent/v1;agentv1b\x06proto3"
 
 var (
 	file_api_agent_v1_helm_proto_rawDescOnce sync.Once
@@ -615,18 +615,18 @@ func file_api_agent_v1_helm_proto_rawDescGZIP() []byte {
 var file_api_agent_v1_helm_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
 var file_api_agent_v1_helm_proto_msgTypes = make([]protoimpl.MessageInfo, 4)
 var file_api_agent_v1_helm_proto_goTypes = []any{
-	(HelmAction)(0),      // 0: zke.agent.v1.HelmAction
-	(*HelmRequest)(nil),  // 1: zke.agent.v1.HelmRequest
-	(*HelmProgress)(nil), // 2: zke.agent.v1.HelmProgress
-	(*HelmEvent)(nil),    // 3: zke.agent.v1.HelmEvent
-	(*HelmResponse)(nil), // 4: zke.agent.v1.HelmResponse
-	(ResultCode)(0),      // 5: zke.agent.v1.ResultCode
+	(HelmAction)(0),      // 0: yce.agent.v1.HelmAction
+	(*HelmRequest)(nil),  // 1: yce.agent.v1.HelmRequest
+	(*HelmProgress)(nil), // 2: yce.agent.v1.HelmProgress
+	(*HelmEvent)(nil),    // 3: yce.agent.v1.HelmEvent
+	(*HelmResponse)(nil), // 4: yce.agent.v1.HelmResponse
+	(ResultCode)(0),      // 5: yce.agent.v1.ResultCode
 }
 var file_api_agent_v1_helm_proto_depIdxs = []int32{
-	0, // 0: zke.agent.v1.HelmRequest.action:type_name -> zke.agent.v1.HelmAction
-	2, // 1: zke.agent.v1.HelmEvent.progress:type_name -> zke.agent.v1.HelmProgress
-	4, // 2: zke.agent.v1.HelmEvent.response:type_name -> zke.agent.v1.HelmResponse
-	5, // 3: zke.agent.v1.HelmResponse.result:type_name -> zke.agent.v1.ResultCode
+	0, // 0: yce.agent.v1.HelmRequest.action:type_name -> yce.agent.v1.HelmAction
+	2, // 1: yce.agent.v1.HelmEvent.progress:type_name -> yce.agent.v1.HelmProgress
+	4, // 2: yce.agent.v1.HelmEvent.response:type_name -> yce.agent.v1.HelmResponse
+	5, // 3: yce.agent.v1.HelmResponse.result:type_name -> yce.agent.v1.ResultCode
 	4, // [4:4] is the sub-list for method output_type
 	4, // [4:4] is the sub-list for method input_type
 	4, // [4:4] is the sub-list for extension type_name

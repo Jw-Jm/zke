@@ -5,8 +5,8 @@ import (
 	"errors"
 	"sort"
 
-	"github.com/togettoyou/zke/pkg/server/kubernetesresource"
-	"github.com/togettoyou/zke/pkg/shared/resourcesummary"
+	"yce/pkg/server/kubernetesresource"
+	"yce/pkg/shared/resourcesummary"
 )
 
 // SnapshotReader is an Agent that keeps a resource cache and can answer the

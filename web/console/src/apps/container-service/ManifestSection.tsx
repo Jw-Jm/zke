@@ -371,7 +371,7 @@ export function ManifestSection({ clusterId, clusterName }: ManifestSectionProps
       ) : null}
       {/*
         Four different things a preview can say, and they must not be collapsed:
-        a document ZKE cannot send, a document the permissions do not cover, a
+        a document YCE cannot send, a document the permissions do not cover, a
         document Kubernetes rejected, and a preview that passed. Reporting 预检通过
         while the result carried a failure told the operator the opposite of what
         the disabled 确认 button was doing.
@@ -474,7 +474,7 @@ function manifestImpacts(
     return impacts;
   }
   impacts.push(
-    "按文档顺序以 Server-Side Apply 提交：对象不存在则创建，存在则合并，清单中未出现的字段由 ZKE 接管后会被移除。",
+    "按文档顺序以 Server-Side Apply 提交：对象不存在则创建，存在则合并，清单中未出现的字段由 YCE 接管后会被移除。",
     "控制器可能因此重建 Pod 或触发滚动更新。",
   );
   if (force) {
@@ -492,7 +492,7 @@ function manifestColumns(): ColumnDef<ManifestDocument, unknown>[] {
       id: "index",
       header: "#",
       size: 56,
-      cell: ({ row }) => <span className="zke-tnum">{row.original.index + 1}</span>,
+      cell: ({ row }) => <span className="yce-tnum">{row.original.index + 1}</span>,
     },
     {
       id: "object",
@@ -502,7 +502,7 @@ function manifestColumns(): ColumnDef<ManifestDocument, unknown>[] {
           <span className="font-medium">
             {row.original.kind || "—"} / {row.original.name || "—"}
           </span>
-          <span className="text-subtle-foreground zke-mono text-[11px]">
+          <span className="text-subtle-foreground yce-mono text-[11px]">
             {row.original.api_version || "—"}
             {row.original.namespace ? ` · ${row.original.namespace}` : ""}
           </span>
@@ -529,7 +529,7 @@ function manifestColumns(): ColumnDef<ManifestDocument, unknown>[] {
       header: "所需权限",
       size: 200,
       cell: ({ row }) => (
-        <span className="zke-mono text-[11px]">{row.original.permission || "—"}</span>
+        <span className="yce-mono text-[11px]">{row.original.permission || "—"}</span>
       ),
     },
     {

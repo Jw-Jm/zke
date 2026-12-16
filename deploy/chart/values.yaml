@@ -39,12 +39,48 @@ server:
   nodeSelector: {}
   tolerations: []
   affinity: {}
+  # Pod Access runs on its own origin, so the browser must reach it at an
+  # HTTPS address. Leave empty to use https://<service>.<namespace>.svc:<port>.
   podAccessExternalURL: ""
+  tls:
+    # Required. An Opaque Secret with these keys:
+    #   http.crt, http.key             Console/API listener
+    #   pod-access.crt, pod-access.key Pod Access listener
+    #   http-ca.crt                    CA that signed http.crt (when registrationCA)
+    #   database-ca.crt                private CA for members of your database
+    #   metrics-ca.crt                 private CA for the bundled metrics storage
+    #   model-ca.crt                   optional private CA bundle for the model
+    #                                  client (target endpoint and, when set,
+    #                                  the HTTPS CONNECT proxy)
+    # There is no plaintext fallback: the Server refuses to start without the
+    # two listener pairs. The database URL must use sslmode=verify-full.
+    existingSecret: ""
+    # Set when the model endpoint or configured model proxy presents a
+    # certificate from model-ca.crt.
+    modelCA: false
+    # Set true when enrollment endpoints use the same private CA. The Server
+    # then publishes /data/tls/http-ca.crt in Agent install profiles, so an
+    # Agent verifies the CA before it has an identity of its own. Requires the
+    # http-ca.crt key in existingSecret; leave false for a publicly trusted
+    # enrollment endpoint.
+    registrationCA: false
+    # True when http.crt is issued by the private CA in http-ca.crt. The CA is
+    # embedded in the deployment default endpoint so an Agent can verify the
+    # first bootstrap request. Set false for a publicly trusted certificate.
+    registrationCA: true
   agentInstall:
     # Leave both empty to use this release's in-cluster Service FQDN. Configure
     # both when Agents connect through an address outside this Kubernetes cluster.
     publicHTTPURL: ""
     publicQUICAddress: ""
+  # Optional deployment-provided stable HTTPS CONNECT egress proxy used only by
+  # the model client. Must be an https:// origin without credentials, path,
+  # query, or fragment. Empty keeps existing direct/environment-proxy behavior;
+  # a configured proxy never falls back to direct access. Allow only the
+  # proxy's stable CIDR(s) and port in networkPolicy.externalEgress*; do not
+  # add a broad CIDR or open 443 by default. Mutually exclusive with
+  # networkPolicy.modelEgress.enabled.
+  modelProxyURL: ""
   metrics:
     # On by default; the Chart deploys the storage (see the metrics section
     # below), so nothing has to be stood up first.
@@ -55,6 +91,10 @@ server:
     # of the two would split writes and queries.
     storageWriteURL: ""
     storageQueryURL: ""
+    # Set true when an external storage endpoint presents a certificate from
+    # metrics-ca.crt in server.tls.existingSecret. The bundled storage always
+    # uses that CA when it is enabled.
+    storageCA: false
 
 # Metrics storage, deployed only when server.metrics.enabled is true and no
 # external endpoint is named. Single-node VictoriaMetrics, pinned to the same
@@ -67,6 +107,12 @@ metrics:
   # Months unless a unit is given; 1d, 12w and 1y are all accepted.
   retentionPeriod: "1"
   extraArgs: []
+  tls:
+    # Required while the Chart deploys this storage: a TLS Secret with
+    # tls.crt/tls.key whose certificate covers the Service DNS name
+    # <release>-victoriametrics.<namespace>.svc. The Server verifies it against
+    # metrics-ca.crt in server.tls.existingSecret.
+    existingSecret: ""
   persistence:
     enabled: true
     storageClass: ""
@@ -83,27 +129,82 @@ metrics:
   tolerations: []
   affinity: {}
 
-postgresql:
-  image:
-    repository: postgres
-    tag: 17-alpine
-    pullPolicy: IfNotPresent
-  auth:
-    database: zke
-    username: zke
-    # Empty generates a random password and reuses it on upgrades.
-    password: ""
-  persistence:
-    enabled: true
-    storageClass: ""
-    accessModes: [ReadWriteOnce]
-    size: 10Gi
-  resources:
-    requests:
-      cpu: 250m
-      memory: 256Mi
-    limits:
-      cpu: "2"
-      memory: 2Gi
+database:
+  # Required unless existingSecret is set. A PostgreSQL-compatible endpoint:
+  # IvorySQL for development and test, HighGo Database V9.0 for pre-production
+  # and production. Escape credentials as required in a URL, and use TLS.
+  url: ""
+  # Optional Secret containing the complete URL under the key below. When set,
+  # url is ignored; prefer this for credentials.
+  existingSecret: ""
+  existingSecretKey: url
+
+networkPolicy:
+  # Default-deny ingress and egress for this release, then allow only the
+  # documented paths. Set false only where another controller owns policy.
+  enabled: true
+  # Extra CIDRs allowed to reach the Console/API and Pod Access listeners.
+  # Empty means any source, which is what a load balancer outside the Cluster
+  # needs; narrow it when the client networks are known.
+  userIngressCIDRs: []
+  # Required. CIDRs that contain the database endpoint. The Server can reach
+  # TCP 5432 only inside these blocks; there is no "any host on 5432" fallback.
+  # A hostname cannot be expressed in a NetworkPolicy, so resolve the endpoint
+  # and name its network here.
+  databaseEgressCIDRs: []
+  # Optional CIDRs for approved external HTTPS destinations: the model
+  # endpoint, Helm repositories, an external metrics storage and other
+  # read-only connectors. Empty blocks all external egress, which is correct
+  # when none is configured.
+  externalEgressCIDRs: []
+  # Ports allowed to externalEgressCIDRs. Add 8428 when external metrics
+  # storage is used; 443 covers the model, Helm and other HTTPS endpoints.
+  externalEgressPorts: [443]
+  # Optional deployment-managed dynamic model egress. Disabled by default so
+  # the original default-deny and static externalEgressCIDRs behavior is
+  # unchanged. When enabled, a least-privilege same-Pod synchronizer container
+  # re-resolves the current model BaseURL host (only if that exact FQDN is
+  # approved below) and updates ONLY the Helm-created dedicated Egress
+  # NetworkPolicy with exact /32 or /128 addresses and the current target TCP
+  # port. The Server gets no Kubernetes token or RBAC; only the synchronizer
+  # mounts a projected ServiceAccount token. Requires server.replicaCount=1 so
+  # replicas cannot contend over the shared target and managed policy.
+  # Mutually exclusive with server.modelProxyURL.
+  modelEgress:
+    enabled: false
+    # Exact model FQDNs approved for dynamic direct egress. No wildcards, IP
+    # addresses, URLs or ports. Switching Console's saved BaseURL between
+    # approved hosts needs no Helm change; unapproved hosts never expand.
+    allowedHosts: []
+    # Approved TCP ports for the model target. Default 443. Only the current
+    # BaseURL's valid port is opened, never the full Cartesian port list.
+    allowedPorts: [443]
+    # Optional explicit bounded ranges for private-network models or OrbStack
+    # Fake-IP. These ranges only gate eligibility; they are never written as
+    # NetworkPolicy rules, which remain exact /32 or /128 addresses. Loopback,
+    # link-local, cloud metadata, multicast and unspecified space are always
+    # refused. Do not use 0.0.0.0/0 or ::/0.
+    allowedPrivateCIDRs: []
+    # Required when enabled unless apiServerEgressRules is used: exact /32 or
+    # /128 addresses of the Kubernetes API reachable by this Pod. Include the
+    # Service ClusterIP /32 and, when the CNI evaluates NetworkPolicy after
+    # DNAT, the real API endpoint address(es). Every address gets the single
+    # apiServerEgressPort below; broad subnets are rejected.
+    apiServerEgressCIDRs: []
+    apiServerEgressPort: 443
+    # Preferred when Service and DNAT backend ports differ (for example a
+    # Service on 443 whose EndpointSlice backend is 26443). Each entry is an
+    # exact {cidr: /32 or /128, port: 1-65535} pair emitted as its own rule, so
+    # addresses and ports are never combined across pairs. Mutually exclusive
+    # with apiServerEgressCIDRs; do not set a non-default apiServerEgressPort.
+    apiServerEgressRules: []
+    # Bounded DNS re-resolution, failure-retention and address limits.
+    resolveInterval: 60s
+    resolveTimeout: 5s
+    maxStale: 5m
+    maxAddresses: 32
+    # Upper bound the Server waits, cancelably and before sending any request,
+    # for the synchronizer acknowledgement after a target change.
+    syncWaitTimeout: 15s
 
 imagePullSecrets: []

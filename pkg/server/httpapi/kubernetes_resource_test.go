@@ -12,9 +12,9 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
-	agentv1 "github.com/togettoyou/zke/api/agent/v1"
-	"github.com/togettoyou/zke/pkg/server/kubernetesresource"
-	"github.com/togettoyou/zke/pkg/shared/kubernetescatalog"
+	agentv1 "yce/api/agent/v1"
+	"yce/pkg/server/kubernetesresource"
+	"yce/pkg/shared/kubernetescatalog"
 )
 
 func TestGenericKubernetesResourceMutationHandlers(t *testing.T) {
@@ -49,7 +49,7 @@ func TestGenericKubernetesResourceMutationHandlers(t *testing.T) {
 			input kubernetesresource.UpdateResourceInput,
 		) (map[string]any, error) {
 			if input.Name != "widget-a" ||
-				input.Options.FieldManager != "zke-server" ||
+				input.Options.FieldManager != "yce-server" ||
 				!input.Confirm ||
 				input.IdempotencyKey != idempotencyKey {
 				t.Fatalf("unexpected update input: %+v", input)
@@ -118,7 +118,7 @@ func TestGenericKubernetesResourceMutationHandlers(t *testing.T) {
 						"resourceVersion":"42"
 					}
 				},
-				"options":{"field_manager":"zke-server"},
+				"options":{"field_manager":"yce-server"},
 				"confirm":true
 			}`,
 			status: http.StatusOK,

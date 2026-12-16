@@ -215,7 +215,7 @@ func (x *ResourceWatchRequest) GetClusterEventAccess() bool {
 
 type ResourceWatchResponse struct {
 	state                  protoimpl.MessageState `protogen:"open.v1"`
-	Result                 ResultCode             `protobuf:"varint,1,opt,name=result,proto3,enum=zke.agent.v1.ResultCode" json:"result,omitempty"`
+	Result                 ResultCode             `protobuf:"varint,1,opt,name=result,proto3,enum=yce.agent.v1.ResultCode" json:"result,omitempty"`
 	KubernetesStatusCode   int32                  `protobuf:"varint,2,opt,name=kubernetes_status_code,json=kubernetesStatusCode,proto3" json:"kubernetes_status_code,omitempty"`
 	Reason                 string                 `protobuf:"bytes,3,opt,name=reason,proto3" json:"reason,omitempty"`
 	Message                string                 `protobuf:"bytes,4,opt,name=message,proto3" json:"message,omitempty"`
@@ -307,7 +307,7 @@ func (x *ResourceWatchResponse) GetInitialEventsTruncated() bool {
 
 type ResourceWatchEvent struct {
 	state           protoimpl.MessageState `protogen:"open.v1"`
-	Type            ResourceWatchEventType `protobuf:"varint,1,opt,name=type,proto3,enum=zke.agent.v1.ResourceWatchEventType" json:"type,omitempty"`
+	Type            ResourceWatchEventType `protobuf:"varint,1,opt,name=type,proto3,enum=yce.agent.v1.ResourceWatchEventType" json:"type,omitempty"`
 	Object          []byte                 `protobuf:"bytes,2,opt,name=object,proto3" json:"object,omitempty"`
 	ResourceVersion string                 `protobuf:"bytes,3,opt,name=resource_version,json=resourceVersion,proto3" json:"resource_version,omitempty"`
 	unknownFields   protoimpl.UnknownFields
@@ -367,7 +367,7 @@ func (x *ResourceWatchEvent) GetResourceVersion() string {
 
 type ResourceWatchTrailer struct {
 	state                protoimpl.MessageState `protogen:"open.v1"`
-	Result               ResultCode             `protobuf:"varint,1,opt,name=result,proto3,enum=zke.agent.v1.ResultCode" json:"result,omitempty"`
+	Result               ResultCode             `protobuf:"varint,1,opt,name=result,proto3,enum=yce.agent.v1.ResultCode" json:"result,omitempty"`
 	KubernetesStatusCode int32                  `protobuf:"varint,2,opt,name=kubernetes_status_code,json=kubernetesStatusCode,proto3" json:"kubernetes_status_code,omitempty"`
 	Reason               string                 `protobuf:"bytes,3,opt,name=reason,proto3" json:"reason,omitempty"`
 	Message              string                 `protobuf:"bytes,4,opt,name=message,proto3" json:"message,omitempty"`
@@ -551,9 +551,9 @@ var File_api_agent_v1_watch_proto protoreflect.FileDescriptor
 
 const file_api_agent_v1_watch_proto_rawDesc = "" +
 	"\n" +
-	"\x18api/agent/v1/watch.proto\x12\fzke.agent.v1\x1a\x1bapi/agent/v1/resource.proto\x1a\x19api/agent/v1/stream.proto\"\x99\x04\n" +
+	"\x18api/agent/v1/watch.proto\x12\fyce.agent.v1\x1a\x1bapi/agent/v1/resource.proto\x1a\x19api/agent/v1/stream.proto\"\x99\x04\n" +
 	"\x14ResourceWatchRequest\x12>\n" +
-	"\bresource\x18\x01 \x01(\v2\".zke.agent.v1.GroupVersionResourceR\bresource\x12\x1c\n" +
+	"\bresource\x18\x01 \x01(\v2\".yce.agent.v1.GroupVersionResourceR\bresource\x12\x1c\n" +
 	"\tnamespace\x18\x02 \x01(\tR\tnamespace\x12%\n" +
 	"\x0efield_selector\x18\x03 \x01(\tR\rfieldSelector\x12)\n" +
 	"\x10resource_version\x18\x04 \x01(\tR\x0fresourceVersion\x124\n" +
@@ -568,7 +568,7 @@ const file_api_agent_v1_watch_proto_rawDesc = "" +
 	"max_events\x18\v \x01(\x04R\tmaxEvents\x120\n" +
 	"\x14cluster_event_access\x18\f \x01(\bR\x12clusterEventAccess\"\xb9\x02\n" +
 	"\x15ResourceWatchResponse\x120\n" +
-	"\x06result\x18\x01 \x01(\x0e2\x18.zke.agent.v1.ResultCodeR\x06result\x124\n" +
+	"\x06result\x18\x01 \x01(\x0e2\x18.yce.agent.v1.ResultCodeR\x06result\x124\n" +
 	"\x16kubernetes_status_code\x18\x02 \x01(\x05R\x14kubernetesStatusCode\x12\x16\n" +
 	"\x06reason\x18\x03 \x01(\tR\x06reason\x12\x18\n" +
 	"\amessage\x18\x04 \x01(\tR\amessage\x12!\n" +
@@ -576,11 +576,11 @@ const file_api_agent_v1_watch_proto_rawDesc = "" +
 	"\x10resource_version\x18\x06 \x01(\tR\x0fresourceVersion\x128\n" +
 	"\x18initial_events_truncated\x18\a \x01(\bR\x16initialEventsTruncated\"\x91\x01\n" +
 	"\x12ResourceWatchEvent\x128\n" +
-	"\x04type\x18\x01 \x01(\x0e2$.zke.agent.v1.ResourceWatchEventTypeR\x04type\x12\x16\n" +
+	"\x04type\x18\x01 \x01(\x0e2$.yce.agent.v1.ResourceWatchEventTypeR\x04type\x12\x16\n" +
 	"\x06object\x18\x02 \x01(\fR\x06object\x12)\n" +
 	"\x10resource_version\x18\x03 \x01(\tR\x0fresourceVersion\"\xc9\x02\n" +
 	"\x14ResourceWatchTrailer\x120\n" +
-	"\x06result\x18\x01 \x01(\x0e2\x18.zke.agent.v1.ResultCodeR\x06result\x124\n" +
+	"\x06result\x18\x01 \x01(\x0e2\x18.yce.agent.v1.ResultCodeR\x06result\x124\n" +
 	"\x16kubernetes_status_code\x18\x02 \x01(\x05R\x14kubernetesStatusCode\x12\x16\n" +
 	"\x06reason\x18\x03 \x01(\tR\x06reason\x12\x18\n" +
 	"\amessage\x18\x04 \x01(\tR\amessage\x12\x1f\n" +
@@ -591,15 +591,15 @@ const file_api_agent_v1_watch_proto_rawDesc = "" +
 	"\x15last_resource_version\x18\a \x01(\tR\x13lastResourceVersion\x12#\n" +
 	"\rlimit_reached\x18\b \x01(\bR\flimitReached\"\x99\x01\n" +
 	"\x12ResourceWatchFrame\x128\n" +
-	"\x05event\x18\x01 \x01(\v2 .zke.agent.v1.ResourceWatchEventH\x00R\x05event\x12>\n" +
-	"\atrailer\x18\x02 \x01(\v2\".zke.agent.v1.ResourceWatchTrailerH\x00R\atrailerB\t\n" +
+	"\x05event\x18\x01 \x01(\v2 .yce.agent.v1.ResourceWatchEventH\x00R\x05event\x12>\n" +
+	"\atrailer\x18\x02 \x01(\v2\".yce.agent.v1.ResourceWatchTrailerH\x00R\atrailerB\t\n" +
 	"\amessage*\xdf\x01\n" +
 	"\x16ResourceWatchEventType\x12)\n" +
 	"%RESOURCE_WATCH_EVENT_TYPE_UNSPECIFIED\x10\x00\x12#\n" +
 	"\x1fRESOURCE_WATCH_EVENT_TYPE_ADDED\x10\x01\x12&\n" +
 	"\"RESOURCE_WATCH_EVENT_TYPE_MODIFIED\x10\x02\x12%\n" +
 	"!RESOURCE_WATCH_EVENT_TYPE_DELETED\x10\x03\x12&\n" +
-	"\"RESOURCE_WATCH_EVENT_TYPE_BOOKMARK\x10\x04B0Z.github.com/togettoyou/zke/api/agent/v1;agentv1b\x06proto3"
+	"\"RESOURCE_WATCH_EVENT_TYPE_BOOKMARK\x10\x04B\x1aZ\x18yce/api/agent/v1;agentv1b\x06proto3"
 
 var (
 	file_api_agent_v1_watch_proto_rawDescOnce sync.Once
@@ -616,22 +616,22 @@ func file_api_agent_v1_watch_proto_rawDescGZIP() []byte {
 var file_api_agent_v1_watch_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
 var file_api_agent_v1_watch_proto_msgTypes = make([]protoimpl.MessageInfo, 5)
 var file_api_agent_v1_watch_proto_goTypes = []any{
-	(ResourceWatchEventType)(0),   // 0: zke.agent.v1.ResourceWatchEventType
-	(*ResourceWatchRequest)(nil),  // 1: zke.agent.v1.ResourceWatchRequest
-	(*ResourceWatchResponse)(nil), // 2: zke.agent.v1.ResourceWatchResponse
-	(*ResourceWatchEvent)(nil),    // 3: zke.agent.v1.ResourceWatchEvent
-	(*ResourceWatchTrailer)(nil),  // 4: zke.agent.v1.ResourceWatchTrailer
-	(*ResourceWatchFrame)(nil),    // 5: zke.agent.v1.ResourceWatchFrame
-	(*GroupVersionResource)(nil),  // 6: zke.agent.v1.GroupVersionResource
-	(ResultCode)(0),               // 7: zke.agent.v1.ResultCode
+	(ResourceWatchEventType)(0),   // 0: yce.agent.v1.ResourceWatchEventType
+	(*ResourceWatchRequest)(nil),  // 1: yce.agent.v1.ResourceWatchRequest
+	(*ResourceWatchResponse)(nil), // 2: yce.agent.v1.ResourceWatchResponse
+	(*ResourceWatchEvent)(nil),    // 3: yce.agent.v1.ResourceWatchEvent
+	(*ResourceWatchTrailer)(nil),  // 4: yce.agent.v1.ResourceWatchTrailer
+	(*ResourceWatchFrame)(nil),    // 5: yce.agent.v1.ResourceWatchFrame
+	(*GroupVersionResource)(nil),  // 6: yce.agent.v1.GroupVersionResource
+	(ResultCode)(0),               // 7: yce.agent.v1.ResultCode
 }
 var file_api_agent_v1_watch_proto_depIdxs = []int32{
-	6, // 0: zke.agent.v1.ResourceWatchRequest.resource:type_name -> zke.agent.v1.GroupVersionResource
-	7, // 1: zke.agent.v1.ResourceWatchResponse.result:type_name -> zke.agent.v1.ResultCode
-	0, // 2: zke.agent.v1.ResourceWatchEvent.type:type_name -> zke.agent.v1.ResourceWatchEventType
-	7, // 3: zke.agent.v1.ResourceWatchTrailer.result:type_name -> zke.agent.v1.ResultCode
-	3, // 4: zke.agent.v1.ResourceWatchFrame.event:type_name -> zke.agent.v1.ResourceWatchEvent
-	4, // 5: zke.agent.v1.ResourceWatchFrame.trailer:type_name -> zke.agent.v1.ResourceWatchTrailer
+	6, // 0: yce.agent.v1.ResourceWatchRequest.resource:type_name -> yce.agent.v1.GroupVersionResource
+	7, // 1: yce.agent.v1.ResourceWatchResponse.result:type_name -> yce.agent.v1.ResultCode
+	0, // 2: yce.agent.v1.ResourceWatchEvent.type:type_name -> yce.agent.v1.ResourceWatchEventType
+	7, // 3: yce.agent.v1.ResourceWatchTrailer.result:type_name -> yce.agent.v1.ResultCode
+	3, // 4: yce.agent.v1.ResourceWatchFrame.event:type_name -> yce.agent.v1.ResourceWatchEvent
+	4, // 5: yce.agent.v1.ResourceWatchFrame.trailer:type_name -> yce.agent.v1.ResourceWatchTrailer
 	6, // [6:6] is the sub-list for method output_type
 	6, // [6:6] is the sub-list for method input_type
 	6, // [6:6] is the sub-list for extension type_name

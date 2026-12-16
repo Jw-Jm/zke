@@ -16,7 +16,7 @@ import (
 // Everything here belongs to `spec.template.spec` rather than to the controller,
 // so it is shared by all five workload types: a Deployment and a CronJob differ
 // in how Pods are produced, not in what a Pod is. Fields Kubernetes derives or
-// the platform owns — the selector, the restart policy, `zke.io/workload-id` —
+// the platform owns — the selector, the restart policy, `yce.io/workload-id` —
 // stay out. Affinity, topology spread and documented container ports have
 // bounded service types in workload_advanced.go; host ports and the rest of the
 // security context remain managed through YAML.
@@ -32,7 +32,7 @@ const (
 	maxWorkloadPathBytes          = 4096
 	maxWorkloadEnvValueBytes      = 32 * 1024
 	maxWorkloadDescriptionRunes   = 1000
-	workloadDescriptionAnnotation = "zke.io/description"
+	workloadDescriptionAnnotation = "yce.io/description"
 )
 
 // WorkloadEnvVar is a single environment variable.
@@ -126,7 +126,7 @@ type WorkloadConfigMapVolume struct {
 
 // WorkloadSecretVolume is a Secret mounted as a volume.
 //
-// Only the reference travels: ZKE neither reads nor returns Secret contents, and
+// Only the reference travels: YCE neither reads nor returns Secret contents, and
 // this names one for the kubelet to mount exactly as an Ingress names one for
 // TLS.
 type WorkloadSecretVolume struct {

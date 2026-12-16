@@ -10,8 +10,8 @@ import (
 	"testing"
 	"time"
 
-	agentv1 "github.com/togettoyou/zke/api/agent/v1"
-	"github.com/togettoyou/zke/pkg/shared/requestctx"
+	agentv1 "yce/api/agent/v1"
+	"yce/pkg/shared/requestctx"
 )
 
 func TestRealQUICPodPortForwardRelaysBinaryTrafficAndExit(t *testing.T) {

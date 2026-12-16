@@ -8,6 +8,16 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"yce/pkg/server/secretbox"
+)
+
+// The seal purpose and context bind the ciphertext to this one column. Copying
+// it to another sealed column, or opening it with a different purpose, fails
+// authentication instead of yielding the credential.
+const (
+	aiModelAPIKeyPurpose = "ai_model.api_key"
+	aiModelAPIKeyContext = "ai_model_settings:singleton"
 )
 
 // ErrAIModelSettingsConflict reports a save that lost a revision race. Its own
@@ -22,12 +32,17 @@ var (
 // AIModelSettings is the stored row, API Key included. It is the only shape
 // that carries the credential; everything above this package works with a
 // projection that reports whether a key is set instead of what it is.
+//
+// APIKey is decrypted in this package from api_key_sealed and exists only for
+// the model client. APIKeyKeyVersion names the master key that protects it and
+// is safe to report: it identifies the key without describing it.
 type AIModelSettings struct {
 	Enabled             bool
 	BaseURL             string
 	Model               string
 	APIProtocol         string
 	APIKey              string
+	APIKeyKeyVersion    string
 	ContextWindowTokens int32
 	MaxOutputTokens     int32
 	RequestTimeout      time.Duration
@@ -67,11 +82,18 @@ type SetAIModelEnabledParams struct {
 }
 
 type AIModelSettingsStore struct {
-	pool *pgxpool.Pool
+	pool   *pgxpool.Pool
+	sealer *secretbox.Keyring
 }
 
-func NewAIModelSettingsStore(pool *pgxpool.Pool) *AIModelSettingsStore {
-	return &AIModelSettingsStore{pool: pool}
+// NewAIModelSettingsStore takes the master keyring because writes seal the
+// credential. A nil keyring is not "store in the clear": any write carrying a
+// credential, and any read of a sealed one, fails instead.
+func NewAIModelSettingsStore(
+	pool *pgxpool.Pool,
+	sealer *secretbox.Keyring,
+) *AIModelSettingsStore {
+	return &AIModelSettingsStore{pool: pool, sealer: sealer}
 }
 
 const aiModelSettingsColumns = `
@@ -80,6 +102,7 @@ const aiModelSettingsColumns = `
     model,
     api_protocol,
     api_key,
+    COALESCE(api_key_sealed, ''),
     context_window_tokens,
     max_output_tokens,
     request_timeout_seconds,
@@ -87,15 +110,20 @@ const aiModelSettingsColumns = `
     COALESCE(updated_by_user_id::text, ''),
     updated_at`
 
-func scanAIModelSettings(row pgx.Row) (AIModelSettings, error) {
+func scanAIModelSettings(
+	row pgx.Row,
+	sealer *secretbox.Keyring,
+) (AIModelSettings, error) {
 	var settings AIModelSettings
 	var requestTimeoutSeconds int32
+	var sealedKey string
 	err := row.Scan(
 		&settings.Enabled,
 		&settings.BaseURL,
 		&settings.Model,
 		&settings.APIProtocol,
 		&settings.APIKey,
+		&sealedKey,
 		&settings.ContextWindowTokens,
 		&settings.MaxOutputTokens,
 		&requestTimeoutSeconds,
@@ -107,6 +135,23 @@ func scanAIModelSettings(row pgx.Row) (AIModelSettings, error) {
 		return AIModelSettings{}, err
 	}
 	settings.RequestTimeout = time.Duration(requestTimeoutSeconds) * time.Second
+	if sealedKey != "" {
+		if sealer == nil {
+			return AIModelSettings{}, errors.New("AI model credential is sealed but no master key is configured")
+		}
+		opened, err := sealer.Open(
+			aiModelAPIKeyPurpose,
+			aiModelAPIKeyContext,
+			sealedKey,
+		)
+		if err != nil {
+			return AIModelSettings{}, fmt.Errorf("decrypt AI model credential: %w", err)
+		}
+		settings.APIKey = string(opened)
+		if version, ok := secretbox.EnvelopeVersion(sealedKey); ok {
+			settings.APIKeyKeyVersion = version
+		}
+	}
 	return settings, nil
 }
 
@@ -116,11 +161,26 @@ func (store *AIModelSettingsStore) GetAIModelSettings(
 	settings, err := scanAIModelSettings(store.pool.QueryRow(ctx, `SELECT `+
 		aiModelSettingsColumns+`
 FROM ai_model_settings
-WHERE singleton = true`))
+WHERE singleton = true`), store.sealer)
 	if err != nil {
 		return AIModelSettings{}, fmt.Errorf("get AI model settings: %w", err)
 	}
 	return settings, nil
+}
+
+// GetAIModelEgressBaseURL reads only the configured endpoint URL for the
+// dynamic egress publisher. It never decrypts or returns the credential.
+func (store *AIModelSettingsStore) GetAIModelEgressBaseURL(
+	ctx context.Context,
+) (string, error) {
+	var baseURL string
+	if err := store.pool.QueryRow(ctx, `
+SELECT base_url
+FROM ai_model_settings
+WHERE singleton = true`).Scan(&baseURL); err != nil {
+		return "", fmt.Errorf("get AI model egress base URL: %w", err)
+	}
+	return baseURL, nil
 }
 
 // UpdateAIModelSettings writes the section under a revision check and returns
@@ -130,12 +190,38 @@ func (store *AIModelSettingsStore) UpdateAIModelSettings(
 	ctx context.Context,
 	input UpdateAIModelSettingsParams,
 ) (AIModelSettings, error) {
+	var sealedKey *string
+	if input.APIKey != nil {
+		value := ""
+		if *input.APIKey != "" {
+			if store.sealer == nil {
+				return AIModelSettings{}, errors.New(
+					"cannot store an AI model credential without a master key",
+				)
+			}
+			sealed, err := store.sealer.Seal(
+				aiModelAPIKeyPurpose,
+				aiModelAPIKeyContext,
+				[]byte(*input.APIKey),
+			)
+			if err != nil {
+				return AIModelSettings{}, fmt.Errorf("seal AI model credential: %w", err)
+			}
+			value = sealed
+		}
+		sealedKey = &value
+	}
 	settings, err := scanAIModelSettings(store.pool.QueryRow(ctx, `
 UPDATE ai_model_settings
 SET base_url = $1,
     model = $2,
     api_protocol = $3,
-    api_key = COALESCE($4, api_key),
+    api_key = CASE WHEN $4::text IS NULL THEN api_key ELSE '' END,
+    api_key_sealed = CASE
+        WHEN $4::text IS NULL THEN api_key_sealed
+        WHEN $11::text = '' THEN NULL
+        ELSE $11::text
+    END,
     context_window_tokens = $5,
     max_output_tokens = $6,
     request_timeout_seconds = $7,
@@ -156,7 +242,8 @@ RETURNING `+aiModelSettingsColumns,
 		input.ActorUserID,
 		input.Now,
 		input.ExpectedRevision,
-	))
+		sealedKey,
+	), store.sealer)
 	if err != nil {
 		// The row is seeded by the migration and never deleted, so no rows
 		// returned means the revision moved. There is no "not found" case to
@@ -185,7 +272,7 @@ WHERE singleton = true AND revision = $4
   AND (NOT $1 OR (base_url <> '' AND model <> ''))
 RETURNING `+aiModelSettingsColumns,
 		input.Enabled, input.ActorUserID, input.Now, input.ExpectedRevision,
-	))
+	), store.sealer)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return AIModelSettings{}, store.classifyAIModelSettingsWrite(ctx, input.ExpectedRevision)
 	}
@@ -207,4 +294,102 @@ SELECT revision FROM ai_model_settings WHERE singleton = true`).Scan(&revision);
 		return ErrAIModelSettingsConflict
 	}
 	return ErrAIModelSettingsNotConfigured
+}
+
+// AIModelCredentialProtection reports what startup protection changed.
+type AIModelCredentialProtection struct {
+	SealedLegacy bool
+	Rotated      bool
+}
+
+// ProtectStoredAPIKey moves a legacy plaintext credential into the sealed
+// column and re-seals one sealed with a previous key.
+//
+// It runs at startup before any model request can be served. The row lock makes
+// two Server processes starting at once harmless: the second finds the column
+// already sealed and does nothing. A failure is returned rather than logged and
+// ignored, because leaving a credential in the clear after an upgrade is the
+// one outcome this migration exists to prevent.
+func (store *AIModelSettingsStore) ProtectStoredAPIKey(
+	ctx context.Context,
+) (AIModelCredentialProtection, error) {
+	var result AIModelCredentialProtection
+	if store.sealer == nil {
+		return result, errors.New("master key is not configured")
+	}
+	transaction, err := store.pool.Begin(ctx)
+	if err != nil {
+		return result, fmt.Errorf("begin AI model credential protection: %w", err)
+	}
+	defer func() { _ = transaction.Rollback(ctx) }()
+
+	var plaintext, sealed string
+	if err := transaction.QueryRow(ctx, `
+SELECT api_key, COALESCE(api_key_sealed, '')
+FROM ai_model_settings
+WHERE singleton = true
+FOR UPDATE`).Scan(&plaintext, &sealed); err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return result, nil
+		}
+		return result, fmt.Errorf("load AI model credential for protection: %w", err)
+	}
+	switch {
+	case plaintext != "" && sealed != "":
+		return result, errors.New(
+			"AI model credential is stored in both the clear and sealed columns",
+		)
+	case plaintext != "":
+		next, err := store.sealer.Seal(
+			aiModelAPIKeyPurpose,
+			aiModelAPIKeyContext,
+			[]byte(plaintext),
+		)
+		if err != nil {
+			return result, fmt.Errorf("seal legacy AI model credential: %w", err)
+		}
+		if _, err := transaction.Exec(ctx, `
+UPDATE ai_model_settings
+SET api_key = '', api_key_sealed = $1
+WHERE singleton = true`, next); err != nil {
+			return result, fmt.Errorf("replace legacy AI model credential: %w", err)
+		}
+		result.SealedLegacy = true
+	case sealed != "":
+		// Authenticate every stored envelope, not only the ones marked for
+		// rotation: a same-version ciphertext that was damaged, malformed or
+		// written by an unknown version would otherwise be reported as
+		// protected without ever being opened. The failure leaves the row
+		// untouched and never echoes the credential or the ciphertext.
+		opened, err := store.sealer.Open(
+			aiModelAPIKeyPurpose,
+			aiModelAPIKeyContext,
+			sealed,
+		)
+		if err != nil {
+			return result, fmt.Errorf("authenticate stored AI model credential: %w", err)
+		}
+		if !store.sealer.NeedsRotation(sealed) {
+			break
+		}
+		next, err := store.sealer.Seal(
+			aiModelAPIKeyPurpose,
+			aiModelAPIKeyContext,
+			opened,
+		)
+		if err != nil {
+			return result, fmt.Errorf("re-seal AI model credential: %w", err)
+		}
+		if _, err := transaction.Exec(ctx, `
+UPDATE ai_model_settings
+SET api_key_sealed = $1
+WHERE singleton = true`, next); err != nil {
+			return result, fmt.Errorf("rotate AI model credential: %w", err)
+		}
+		result.Rotated = true
+	}
+	if err := transaction.Commit(ctx); err != nil {
+		return result, fmt.Errorf("commit AI model credential protection: %w", err)
+	}
+	return result, nil
 }

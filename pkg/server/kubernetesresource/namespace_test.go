@@ -8,9 +8,9 @@ import (
 	"testing"
 	"time"
 
-	agentv1 "github.com/togettoyou/zke/api/agent/v1"
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	agentv1 "yce/api/agent/v1"
 )
 
 func TestServiceListsAndGetsNamespaces(t *testing.T) {
@@ -25,7 +25,7 @@ func TestServiceListsAndGetsNamespaces(t *testing.T) {
 			ResourceVersion:   "42",
 			CreationTimestamp: metav1.NewTime(created),
 			Labels:            map[string]string{"team": "inference"},
-			Annotations:       map[string]string{"owner": "zke"},
+			Annotations:       map[string]string{"owner": "yce"},
 			Finalizers:        []string{"kubernetes"},
 		},
 		Status: corev1.NamespaceStatus{Phase: corev1.NamespaceActive},
@@ -90,7 +90,7 @@ func TestServiceListsAndGetsNamespaces(t *testing.T) {
 	}
 	if detail.UID != "namespace-uid" ||
 		detail.Labels["team"] != "inference" ||
-		detail.Annotations["owner"] != "zke" ||
+		detail.Annotations["owner"] != "yce" ||
 		len(detail.Finalizers) != 1 {
 		t.Fatalf("unexpected Namespace detail: %+v", detail)
 	}

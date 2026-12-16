@@ -16,11 +16,11 @@ import (
 	"time"
 
 	"github.com/quic-go/quic-go"
-	agentv1 "github.com/togettoyou/zke/api/agent/v1"
-	"github.com/togettoyou/zke/pkg/server/agentconn"
-	"github.com/togettoyou/zke/pkg/server/enrollment"
-	"github.com/togettoyou/zke/pkg/server/store"
-	"github.com/togettoyou/zke/pkg/shared/agentprotocol"
+	agentv1 "yce/api/agent/v1"
+	"yce/pkg/server/agentconn"
+	"yce/pkg/server/enrollment"
+	"yce/pkg/server/store"
+	"yce/pkg/shared/agentprotocol"
 )
 
 func TestResourceStreamsMultiplexSlowAndSmallResponses(t *testing.T) {

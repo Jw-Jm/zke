@@ -97,6 +97,9 @@ func newRegistrationClient(cfg Config) (*registrationClient, error) {
 	if err != nil {
 		return nil, errors.New("parse Agent Server address")
 	}
+	if serverURL.Scheme != "https" {
+		return nil, errors.New("Agent Server address must use HTTPS")
+	}
 	serverURL.Path = agentEnrollmentPath
 
 	rootCAs, err := x509.SystemCertPool()

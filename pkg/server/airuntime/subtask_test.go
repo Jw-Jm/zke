@@ -9,9 +9,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/togettoyou/zke/pkg/server/aimodel"
-	"github.com/togettoyou/zke/pkg/server/aisession"
-	"github.com/togettoyou/zke/pkg/server/rbac"
+	"yce/pkg/server/aimodel"
+	"yce/pkg/server/aisession"
+	"yce/pkg/server/rbac"
 )
 
 // delegatingModel answers the main line from a script and every branch from one
@@ -50,7 +50,7 @@ func (model *delegatingModel) Complete(
 	if input.System == titlePrompt {
 		return aimodel.Completion{Text: "命名结果"}, aimodel.Budget{}, nil
 	}
-	if strings.HasPrefix(input.System, "你是 ZKE AIOps 的一个取证子任务") {
+	if strings.HasPrefix(input.System, "你是 YCE AIOps 的一个取证子任务") {
 		brief := input.Messages[0].Text
 		names := make([]string, 0, len(input.Tools))
 		for _, tool := range input.Tools {
@@ -595,7 +595,7 @@ func TestBranchCallIdentifiersDoNotCollide(t *testing.T) {
 	}
 }
 
-// The endpoint gets back the identifier it issued, not ZKE's.
+// The endpoint gets back the identifier it issued, not YCE's.
 //
 // The trail qualifies a branch's calls with the branch, because that is what an
 // approval is answered by and what pairs a result to its call. The endpoint's

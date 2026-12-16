@@ -6,12 +6,12 @@ import (
 	"io"
 	"testing"
 
-	agentv1 "github.com/togettoyou/zke/api/agent/v1"
 	corev1 "k8s.io/api/core/v1"
 	rbacv1 "k8s.io/api/rbac/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/apimachinery/pkg/types"
+	agentv1 "yce/api/agent/v1"
 )
 
 func TestCreateAuthorizationObjects(t *testing.T) {
@@ -50,7 +50,7 @@ func TestAuthorizationValidationRejectsPrivilegeShapeErrors(t *testing.T) {
 		{Resource: AuthorizationRoles, Namespace: "default", Name: "bad", Rules: []AuthorizationPolicyRule{{Verbs: []string{"get"}, NonResourceURLs: []string{"/healthz"}}}},
 		{Resource: AuthorizationClusterRoles, Name: "bad", Rules: []AuthorizationPolicyRule{{Verbs: []string{"impersonate"}, APIGroups: []string{""}, Resources: []string{"users"}}}},
 		{Resource: AuthorizationClusterRoleBindings, Name: "bad", RoleRef: &AuthorizationRoleRef{APIGroup: "rbac.authorization.k8s.io", Kind: "Role", Name: "reader"}, Subjects: []AuthorizationSubject{{Kind: "ServiceAccount", Name: "app", Namespace: "default"}}},
-		{Resource: AuthorizationClusterRoleBindings, Name: "bad", RoleRef: &AuthorizationRoleRef{APIGroup: "rbac.authorization.k8s.io", Kind: "ClusterRole", Name: "zke-agent"}, Subjects: []AuthorizationSubject{{APIGroup: "rbac.authorization.k8s.io", Kind: "Group", Name: "developers"}}},
+		{Resource: AuthorizationClusterRoleBindings, Name: "bad", RoleRef: &AuthorizationRoleRef{APIGroup: "rbac.authorization.k8s.io", Kind: "ClusterRole", Name: "yce-agent"}, Subjects: []AuthorizationSubject{{APIGroup: "rbac.authorization.k8s.io", Kind: "Group", Name: "developers"}}},
 		{Resource: AuthorizationRoleBindings, Namespace: "default", Name: "bad", RoleRef: &AuthorizationRoleRef{APIGroup: "rbac.authorization.k8s.io", Kind: "Role", Name: "reader"}, Subjects: []AuthorizationSubject{{APIGroup: "rbac.authorization.k8s.io", Kind: "ServiceAccount", Name: "app", Namespace: "default"}}},
 	}
 	for index, input := range tests {
@@ -102,7 +102,7 @@ func TestSecretRulesRequireTheCallersOwnSecretPermission(t *testing.T) {
 // Adding a subject to a binding that already points at the Agent's ClusterRole.
 //
 // Creation refuses that RoleRef; updating used not to look at it, and the two
-// are the same handover. A binding created outside ZKE carries none of ZKE's
+// are the same handover. A binding created outside YCE carries none of YCE's
 // labels, so nothing else was in the way.
 func TestUpdatingABindingChecksTheRoleRefItKeeps(t *testing.T) {
 	t.Parallel()
@@ -112,7 +112,7 @@ func TestUpdatingABindingChecksTheRoleRefItKeeps(t *testing.T) {
 			TypeMeta:   metav1.TypeMeta{APIVersion: "rbac.authorization.k8s.io/v1", Kind: "ClusterRoleBinding"},
 			ObjectMeta: metav1.ObjectMeta{Name: "borrowed"},
 			RoleRef: rbacv1.RoleRef{
-				APIGroup: "rbac.authorization.k8s.io", Kind: "ClusterRole", Name: "zke-agent",
+				APIGroup: "rbac.authorization.k8s.io", Kind: "ClusterRole", Name: "yce-agent",
 			},
 			Subjects: []rbacv1.Subject{{
 				APIGroup: "rbac.authorization.k8s.io", Kind: "Group", Name: "developers",
@@ -155,12 +155,12 @@ func TestAuthorizationDetailDoesNotExposeServiceAccountSecretNames(t *testing.T)
 	}
 }
 
-func TestDeleteAuthorizationResourceProtectsClusterScopedZKEManagedObjects(t *testing.T) {
+func TestDeleteAuthorizationResourceProtectsClusterScopedYCEManagedObjects(t *testing.T) {
 	t.Parallel()
 
 	role := &rbacv1.ClusterRole{
 		TypeMeta:   metav1.TypeMeta{APIVersion: "rbac.authorization.k8s.io/v1", Kind: "ClusterRole"},
-		ObjectMeta: metav1.ObjectMeta{Name: "zke-agent", UID: types.UID("role-uid"), ResourceVersion: "8", Labels: map[string]string{"app.kubernetes.io/managed-by": "zke-server"}},
+		ObjectMeta: metav1.ObjectMeta{Name: "yce-agent", UID: types.UID("role-uid"), ResourceVersion: "8", Labels: map[string]string{"app.kubernetes.io/managed-by": "yce-server"}},
 	}
 	requester := &fakeResourceRequester{
 		handle: func(_ context.Context, _ string, request *agentv1.ResourceRequest, responseBody io.Writer) (*agentv1.ResourceResponse, error) {
@@ -175,7 +175,7 @@ func TestDeleteAuthorizationResourceProtectsClusterScopedZKEManagedObjects(t *te
 		},
 	}
 	err := NewService(requester).DeleteAuthorizationResource(context.Background(), DeleteAuthorizationResourceInput{
-		ClusterID: testClusterID, Resource: AuthorizationClusterRoles, Name: "zke-agent", UID: "role-uid", ResourceVersion: "8", Confirm: true, IdempotencyKey: "authorization-delete-0001",
+		ClusterID: testClusterID, Resource: AuthorizationClusterRoles, Name: "yce-agent", UID: "role-uid", ResourceVersion: "8", Confirm: true, IdempotencyKey: "authorization-delete-0001",
 	})
 	if !errors.Is(err, ErrManagedResource) {
 		t.Fatalf("error = %v, want ErrManagedResource", err)
@@ -293,15 +293,15 @@ func TestAuthorizationManifestGuardRefusesWhatTheTypedAPIRefuses(t *testing.T) {
 			want:      ErrInvalidInput,
 		},
 		{
-			name:      "one of ZKE's own objects",
-			current:   clusterRole(readPods, map[string]string{"app.kubernetes.io/managed-by": "zke-server"}),
-			submitted: clusterRole(readPods, map[string]string{"app.kubernetes.io/managed-by": "zke-server"}),
+			name:      "one of YCE's own objects",
+			current:   clusterRole(readPods, map[string]string{"app.kubernetes.io/managed-by": "yce-server"}),
+			submitted: clusterRole(readPods, map[string]string{"app.kubernetes.io/managed-by": "yce-server"}),
 			want:      ErrManagedResource,
 		},
 		{
-			name:      "claiming ZKE's label",
+			name:      "claiming YCE's label",
 			current:   clusterRole(readPods, nil),
-			submitted: clusterRole(readPods, map[string]string{"app.kubernetes.io/managed-by": "zke-server"}),
+			submitted: clusterRole(readPods, map[string]string{"app.kubernetes.io/managed-by": "yce-server"}),
 			want:      ErrPlatformLabelClaimed,
 		},
 		{
@@ -320,8 +320,8 @@ func TestAuthorizationManifestGuardRefusesWhatTheTypedAPIRefuses(t *testing.T) {
 			// in its own ClusterRole, so escalation prevention is satisfied.
 			// This check is the only thing in the way.
 			name:      "a binding pointing at the Agent's own ClusterRole",
-			current:   binding("zke-agent"),
-			submitted: binding("zke-agent"),
+			current:   binding("yce-agent"),
+			submitted: binding("yce-agent"),
 			want:      ErrInvalidInput,
 		},
 	}

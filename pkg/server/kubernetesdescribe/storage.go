@@ -3,7 +3,7 @@ package kubernetesdescribe
 import (
 	"context"
 
-	"github.com/togettoyou/zke/pkg/server/kubernetesresource"
+	"yce/pkg/server/kubernetesresource"
 )
 
 type PersistentVolumeClaimInput struct {

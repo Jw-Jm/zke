@@ -4,7 +4,7 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
-	"github.com/togettoyou/zke/pkg/shared/pagination"
+	"yce/pkg/shared/pagination"
 )
 
 type AuditStore struct {
@@ -72,6 +72,19 @@ type ClusterAuditEvent struct {
 	Detail      map[string]string
 }
 
+// SystemAuditEvent is written by the Server itself, without a user behind it:
+// retention purges, archive failures. The actor shape in the table has no user
+// id for this case, and inventing one would misattribute a scheduled action.
+type SystemAuditEvent struct {
+	Action     string
+	TargetType string
+	TargetID   string
+	TargetName string
+	Result     string
+	RequestID  string
+	Detail     map[string]string
+}
+
 type AgentAuditEvent struct {
 	ActorUserID string
 	AgentID     string
@@ -125,8 +138,12 @@ type ListAuditRecordsParams struct {
 	// Action for its one-value filter; AIOps change correlation uses this set so
 	// one bounded query can cover every mutation action without reading and
 	// discarding the much larger stream of ordinary reads.
-	Actions        []string
-	Since          time.Time
+	Actions []string
+	Since   time.Time
+	// Until is the exclusive upper bound of an export window. It is not on the
+	// paged list query: an operator paging the trail wants the newest events,
+	// while an export describes a closed interval.
+	Until          time.Time
 	DetailContains map[string]string
 	Page           pagination.Request
 }

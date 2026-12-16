@@ -30,7 +30,7 @@ import {
 import { useMetricsScope } from "./metrics-scope";
 
 /** Every chart in the application shares a crosshair. */
-const SYNC_KEY = "zke-monitoring";
+const SYNC_KEY = "yce-monitoring";
 
 export type ChartPanelProps = {
   panel: Panel;
@@ -275,7 +275,7 @@ export function ChartPanel({ panel, top, namespace }: ChartPanelProps) {
             </DialogTitle>
             <DialogDescription>
               以下是当前图表实际参数对应的可移植 MetricsQL。Server
-              执行时仍会强制注入目标集群条件，展示和复制内容不包含 ZKE 集群标识。
+              执行时仍会强制注入目标集群条件，展示和复制内容不包含 YCE 集群标识。
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-3">
@@ -288,7 +288,7 @@ export function ChartPanel({ panel, top, namespace }: ChartPanelProps) {
                   <span className="text-foreground text-xs font-medium">{item.name}</span>
                   <CopyIconButton value={item.expression} label={`复制${item.name}查询语句`} />
                 </div>
-                <pre className="zke-mono text-foreground overflow-x-auto p-3 text-xs leading-relaxed whitespace-pre-wrap">
+                <pre className="yce-mono text-foreground overflow-x-auto p-3 text-xs leading-relaxed whitespace-pre-wrap">
                   {item.expression}
                 </pre>
               </section>

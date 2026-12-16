@@ -9,11 +9,11 @@ import (
 	"sort"
 	"time"
 
-	agentv1 "github.com/togettoyou/zke/api/agent/v1"
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	k8svalidation "k8s.io/apimachinery/pkg/util/validation"
+	agentv1 "yce/api/agent/v1"
 )
 
 // Secrets, on a path of their own.
@@ -32,7 +32,7 @@ const (
 	maxSecretSize        = corev1.MaxSecretSize
 	maxSecretAnnotations = 256 * 1024
 	managedByLabel       = "app.kubernetes.io/managed-by"
-	managedByServer      = "zke-server"
+	managedByServer      = "yce-server"
 )
 
 // ErrSecretImmutable reports a change to a Secret Kubernetes has been told to
@@ -180,8 +180,8 @@ func (access SecretYAMLAccess) UpdateResource(
 // Kubernetes enforces most of what matters about a Secret — its size, the keys
 // its type requires, the refusal to change an immutable one — and this does not
 // restate that. It covers the two things Kubernetes has no opinion about
-// because they are ZKE's: an object may not award itself the label that makes
-// ZKE treat it as the platform's, and the answer to an immutable Secret is the
+// because they are YCE's: an object may not award itself the label that makes
+// YCE treat it as the platform's, and the answer to an immutable Secret is the
 // same one the form gives rather than a rejection from the API Server about a
 // field the editor never showed.
 // The grant is ignored: this guard is about a Secret object, not about a
@@ -350,7 +350,7 @@ func (service *Service) DeleteSecret(ctx context.Context, input DeleteSecretInpu
 	})
 }
 
-// Reads one Secret and refuses ZKE's own.
+// Reads one Secret and refuses YCE's own.
 //
 // Named access is refused rather than filtered: an operator who typed the name
 // of the Agent's enrollment Secret asked a question with only one honest

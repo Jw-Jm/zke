@@ -181,7 +181,7 @@ func (ResultCode) EnumDescriptor() ([]byte, []int) {
 type StreamHeader struct {
 	state           protoimpl.MessageState `protogen:"open.v1"`
 	ProtocolVersion uint32                 `protobuf:"varint,1,opt,name=protocol_version,json=protocolVersion,proto3" json:"protocol_version,omitempty"`
-	Kind            StreamKind             `protobuf:"varint,2,opt,name=kind,proto3,enum=zke.agent.v1.StreamKind" json:"kind,omitempty"`
+	Kind            StreamKind             `protobuf:"varint,2,opt,name=kind,proto3,enum=yce.agent.v1.StreamKind" json:"kind,omitempty"`
 	RequestId       string                 `protobuf:"bytes,3,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
 	TimeoutMillis   uint64                 `protobuf:"varint,4,opt,name=timeout_millis,json=timeoutMillis,proto3" json:"timeout_millis,omitempty"`
 	IdempotencyKey  string                 `protobuf:"bytes,5,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
@@ -258,10 +258,10 @@ var File_api_agent_v1_stream_proto protoreflect.FileDescriptor
 
 const file_api_agent_v1_stream_proto_rawDesc = "" +
 	"\n" +
-	"\x19api/agent/v1/stream.proto\x12\fzke.agent.v1\"\xd6\x01\n" +
+	"\x19api/agent/v1/stream.proto\x12\fyce.agent.v1\"\xd6\x01\n" +
 	"\fStreamHeader\x12)\n" +
 	"\x10protocol_version\x18\x01 \x01(\rR\x0fprotocolVersion\x12,\n" +
-	"\x04kind\x18\x02 \x01(\x0e2\x18.zke.agent.v1.StreamKindR\x04kind\x12\x1d\n" +
+	"\x04kind\x18\x02 \x01(\x0e2\x18.yce.agent.v1.StreamKindR\x04kind\x12\x1d\n" +
 	"\n" +
 	"request_id\x18\x03 \x01(\tR\trequestId\x12%\n" +
 	"\x0etimeout_millis\x18\x04 \x01(\x04R\rtimeoutMillis\x12'\n" +
@@ -294,7 +294,7 @@ const file_api_agent_v1_stream_proto_rawDesc = "" +
 	"\x13RESULT_CODE_TIMEOUT\x10\t\x12\x18\n" +
 	"\x14RESULT_CODE_CANCELED\x10\n" +
 	"\x12\x18\n" +
-	"\x14RESULT_CODE_INTERNAL\x10\vB0Z.github.com/togettoyou/zke/api/agent/v1;agentv1b\x06proto3"
+	"\x14RESULT_CODE_INTERNAL\x10\vB\x1aZ\x18yce/api/agent/v1;agentv1b\x06proto3"
 
 var (
 	file_api_agent_v1_stream_proto_rawDescOnce sync.Once
@@ -311,12 +311,12 @@ func file_api_agent_v1_stream_proto_rawDescGZIP() []byte {
 var file_api_agent_v1_stream_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
 var file_api_agent_v1_stream_proto_msgTypes = make([]protoimpl.MessageInfo, 1)
 var file_api_agent_v1_stream_proto_goTypes = []any{
-	(StreamKind)(0),      // 0: zke.agent.v1.StreamKind
-	(ResultCode)(0),      // 1: zke.agent.v1.ResultCode
-	(*StreamHeader)(nil), // 2: zke.agent.v1.StreamHeader
+	(StreamKind)(0),      // 0: yce.agent.v1.StreamKind
+	(ResultCode)(0),      // 1: yce.agent.v1.ResultCode
+	(*StreamHeader)(nil), // 2: yce.agent.v1.StreamHeader
 }
 var file_api_agent_v1_stream_proto_depIdxs = []int32{
-	0, // 0: zke.agent.v1.StreamHeader.kind:type_name -> zke.agent.v1.StreamKind
+	0, // 0: yce.agent.v1.StreamHeader.kind:type_name -> yce.agent.v1.StreamKind
 	1, // [1:1] is the sub-list for method output_type
 	1, // [1:1] is the sub-list for method input_type
 	1, // [1:1] is the sub-list for extension type_name

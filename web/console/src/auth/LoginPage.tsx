@@ -82,9 +82,9 @@ export function LoginPage({ onAuthenticated }: { onAuthenticated: () => void }) 
   return (
     <div className="from-desktop-from to-desktop-to relative h-full overflow-hidden bg-linear-to-br">
       {/* Light, then the drafting field, then grain over both. */}
-      <div aria-hidden className="zke-auth-surface pointer-events-none absolute inset-0" />
-      <div aria-hidden className="zke-auth-dots pointer-events-none absolute inset-0" />
-      <div aria-hidden className="zke-grain pointer-events-none absolute inset-0" />
+      <div aria-hidden className="yce-auth-surface pointer-events-none absolute inset-0" />
+      <div aria-hidden className="yce-auth-dots pointer-events-none absolute inset-0" />
+      <div aria-hidden className="yce-grain pointer-events-none absolute inset-0" />
 
       {/*
        * Sign-in is one screen, not a document: at any ordinary viewport the
@@ -98,7 +98,7 @@ export function LoginPage({ onAuthenticated }: { onAuthenticated: () => void }) 
           {/* Below `md` the grid collapses to one column and the drawing stacks
               above the form, so the view keeps its left-hand diagram rather than
               swapping in a second, thinner motif. */}
-          <section className="zke-rise flex flex-col px-6 pt-10 pb-2 md:px-8 md:py-12 lg:px-14 lg:py-14 xl:px-20">
+          <section className="yce-rise flex flex-col px-6 pt-10 pb-2 md:px-8 md:py-12 lg:px-14 lg:py-14 xl:px-20">
             {/*
              * The drawing owns the column. There is no wordmark above it any
              * more: the product name is on the form beside it, and a second
@@ -125,7 +125,7 @@ export function LoginPage({ onAuthenticated }: { onAuthenticated: () => void }) 
             />
 
             <div
-              className="zke-rise mx-auto w-full max-w-[336px]"
+              className="yce-rise mx-auto w-full max-w-[336px]"
               style={{ animationDelay: "80ms" }}
             >
               <header>
@@ -191,7 +191,7 @@ export function LoginPage({ onAuthenticated }: { onAuthenticated: () => void }) 
                   <Alert tone="danger" role="presentation">
                     {failure}
                     {errorRequestId(error) ? (
-                      <span className="zke-mono mt-1 block text-xs opacity-80">
+                      <span className="yce-mono mt-1 block text-xs opacity-80">
                         请求 ID：{errorRequestId(error)}
                       </span>
                     ) : null}
@@ -271,13 +271,13 @@ function Topology() {
       viewBox="0 0 360 244"
       fill="none"
       role="img"
-      aria-label="一个 YUNCE Server 位于顶端，三个 Kubernetes 集群各部署一个 Agent，由 Agent 主动向上连接 Server"
+      aria-label="一个 YCE Server 位于顶端，三个 Kubernetes 集群各部署一个 Agent，由 Agent 主动向上连接 Server"
       className="w-full"
     >
       <defs>
         {/* The horizon has no ends: it is a fragment of something wider, so the
             stroke itself fades out rather than stopping at a point. */}
-        <linearGradient id="zke-horizon" x1="0" y1="0" x2="1" y2="0">
+        <linearGradient id="yce-horizon" x1="0" y1="0" x2="1" y2="0">
           <stop offset="0%" stopColor="var(--auth-line)" stopOpacity="0" />
           <stop offset="24%" stopColor="var(--auth-line)" stopOpacity="1" />
           <stop offset="76%" stopColor="var(--auth-line)" stopOpacity="1" />
@@ -285,7 +285,7 @@ function Topology() {
         </linearGradient>
       </defs>
 
-      <path d="M8 208Q180 182 352 208" stroke="url(#zke-horizon)" strokeWidth="1" />
+      <path d="M8 208Q180 182 352 208" stroke="url(#yce-horizon)" strokeWidth="1" />
 
       {NODES.map((node) => (
         <path key={node.link} d={node.link} stroke="var(--auth-line)" strokeWidth="1" />
@@ -301,7 +301,7 @@ function Topology() {
           strokeLinecap="round"
           strokeDasharray="8 92"
           strokeDashoffset={8}
-          className="zke-auth-flow"
+          className="yce-auth-flow"
           style={{ animationDelay: `${index * 1.5}s` }}
         />
       ))}
@@ -327,7 +327,7 @@ function Topology() {
         fontSize="11"
         fill="var(--muted-foreground)"
       >
-        YUNCE Server
+        YCE Server
       </text>
 
       {NODES.map((node) => (

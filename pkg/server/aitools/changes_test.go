@@ -7,15 +7,15 @@ import (
 	"testing"
 	"time"
 
-	"github.com/togettoyou/zke/pkg/server/airuntime"
-	"github.com/togettoyou/zke/pkg/server/aisession"
-	"github.com/togettoyou/zke/pkg/server/audit"
-	"github.com/togettoyou/zke/pkg/server/auditaction"
-	"github.com/togettoyou/zke/pkg/server/kubernetesdescribe"
-	"github.com/togettoyou/zke/pkg/server/kubernetesresource"
-	"github.com/togettoyou/zke/pkg/server/rbac"
-	"github.com/togettoyou/zke/pkg/shared/kubernetescatalog"
-	"github.com/togettoyou/zke/pkg/shared/pagination"
+	"yce/pkg/server/airuntime"
+	"yce/pkg/server/aisession"
+	"yce/pkg/server/audit"
+	"yce/pkg/server/auditaction"
+	"yce/pkg/server/kubernetesdescribe"
+	"yce/pkg/server/kubernetesresource"
+	"yce/pkg/server/rbac"
+	"yce/pkg/shared/kubernetescatalog"
+	"yce/pkg/shared/pagination"
 )
 
 type changeReaderFake struct {

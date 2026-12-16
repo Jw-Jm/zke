@@ -6,8 +6,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/togettoyou/zke/pkg/server/store"
-	"github.com/togettoyou/zke/pkg/shared/pagination"
+	"yce/pkg/server/store"
+	"yce/pkg/shared/pagination"
 )
 
 const (
@@ -19,7 +19,7 @@ const (
 )
 
 // fakeStore records what the service asked for and returns canned results, so
-// the service's own rules can be exercised without PostgreSQL.
+// the service's own rules can be exercised without a database.
 type fakeStore struct {
 	Store
 

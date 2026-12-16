@@ -8,8 +8,8 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
-	"github.com/togettoyou/zke/pkg/server/auth"
-	"github.com/togettoyou/zke/pkg/server/store"
+	"yce/pkg/server/auth"
+	"yce/pkg/server/store"
 )
 
 func TestServiceUpgradesOutdatedPasswordHash(t *testing.T) {

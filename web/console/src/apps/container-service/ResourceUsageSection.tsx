@@ -55,7 +55,7 @@ export function ResourceUsageSection({
         header: "CPU",
         size: 150,
         cell: ({ row }) => (
-          <span className="zke-tnum text-muted-foreground">
+          <span className="yce-tnum text-muted-foreground">
             {formatCPU(row.original.cpu_usage_millis)}
           </span>
         ),
@@ -64,7 +64,7 @@ export function ResourceUsageSection({
         header: "内存",
         size: 150,
         cell: ({ row }) => (
-          <span className="zke-tnum text-muted-foreground">
+          <span className="yce-tnum text-muted-foreground">
             {formatBytes(row.original.memory_usage_bytes)}
           </span>
         ),
@@ -75,7 +75,7 @@ export function ResourceUsageSection({
               header: "容器",
               size: 100,
               cell: ({ row }: { row: { original: UsageMetric } }) => (
-                <span className="zke-tnum text-muted-foreground">
+                <span className="yce-tnum text-muted-foreground">
                   {row.original.container_count}
                 </span>
               ),

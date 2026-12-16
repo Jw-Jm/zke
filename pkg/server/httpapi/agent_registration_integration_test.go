@@ -17,8 +17,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/togettoyou/zke/pkg/server/enrollment"
-	"github.com/togettoyou/zke/pkg/server/store"
+	"yce/pkg/server/enrollment"
+	"yce/pkg/server/store"
 )
 
 func TestAgentRegistrationHTTPFlow(t *testing.T) {
@@ -170,7 +170,7 @@ RETURNING id::text
 	if !bytes.Equal(leafPublicKey, expectedPublicKey) {
 		t.Fatal("registered certificate does not use the CSR public key")
 	}
-	expectedIdentityURI := "zke://agent/tenants/" + tenantID +
+	expectedIdentityURI := "yce://agent/tenants/" + tenantID +
 		"/projects/" + projectID +
 		"/clusters/" + result.ClusterID +
 		"/agents/" + result.AgentID
@@ -464,13 +464,13 @@ func createHTTPTestAgentCA(
 	}
 	template := &x509.Certificate{
 		SerialNumber:          big.NewInt(1),
-		Subject:               pkix.Name{CommonName: "ZKE HTTP Test Agent CA"},
+		Subject:               pkix.Name{CommonName: "YCE HTTP Test Agent CA"},
 		NotBefore:             now.Add(-time.Hour),
 		NotAfter:              now.Add(365 * 24 * time.Hour),
 		KeyUsage:              x509.KeyUsageCertSign | x509.KeyUsageCRLSign,
 		BasicConstraintsValid: true,
 		IsCA:                  true,
-		SubjectKeyId:          []byte("zke-http-test-agent-ca"),
+		SubjectKeyId:          []byte("yce-http-test-agent-ca"),
 	}
 	certificateDER, err := x509.CreateCertificate(
 		rand.Reader,

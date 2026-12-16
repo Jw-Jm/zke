@@ -1,6 +1,6 @@
 package rbac
 
-import "github.com/togettoyou/zke/pkg/shared/permissionname"
+import "yce/pkg/shared/permissionname"
 
 type Permission string
 

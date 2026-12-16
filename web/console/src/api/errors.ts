@@ -3,7 +3,7 @@ import type { components } from "./schema";
 export type ErrorBody = components["schemas"]["Error"];
 
 /**
- * Every ZKE Server error carries a stable code, a safe message and a request
+ * Every YCE Server error carries a stable code, a safe message and a request
  * correlation id. The Console shows a localized message plus the request id so
  * an operator can find the matching audit event and server log.
  */
@@ -74,6 +74,8 @@ const DETAILED_ERROR_PREFIXES: Record<string, string> = {
   permission_escalation: "本次修改新增了当前账号未持有的权限，无法保存：",
   permission_revocation:
     "本次操作会收回当前账号未持有的权限。收回自己没有的权限同样越权，请由持有它们的管理员操作：",
+  role_bound_privilege:
+    "该角色已有有效全局绑定，直接修改会把以下权限交给所有持有者，因此不能通过编辑角色扩权。请新建角色并按审批流程绑定：",
   role_unreachable_at_scope: "该角色的权限在本次绑定的作用域上都不生效，这个绑定不会授予任何权限：",
   // Named for the same reason the escalation refusal is: the operator is looking
   // at a list of checkboxes and needs to know which one to put back.
@@ -93,20 +95,37 @@ export const ERROR_MESSAGES: Record<string, string> = {
 
   // Authorization
   forbidden: "当前账号没有执行该操作的权限",
-  // Boundaries of ZKE itself, not of this account and not of what the Agent's
+  // Boundaries of YCE itself, not of this account and not of what the Agent's
   // ServiceAccount was granted — which is why each names the thing it is about
   // instead of falling back to the general "没有权限".
-  resource_not_enabled: "ZKE 不通过该接口管理这类资源",
+  resource_not_enabled: "YCE 不通过该接口管理这类资源",
   global_admin_required: "只有全局管理员可以操作全局管理员的账号与成员资格",
   target_authority_exceeded: "目标账号的权限高于当前账号，不能执行该操作",
   // Both are about what the caller is handing out rather than what it may do
   // itself, so neither can fall back to the general "没有权限".
   secret_rule_forbidden:
     "规则授予了调用者未持有的 Secret 权限：读取需要 cluster.secret.read，写入需要 cluster.secret.manage",
-  role_ref_forbidden: "该绑定指向 ZKE Agent 自身的 ClusterRole，不能通过 ZKE 创建或追加主体",
+  role_ref_forbidden: "该绑定指向 YCE Agent 自身的 ClusterRole，不能通过 YCE 创建或追加主体",
+  role_duty_conflict:
+    "自定义角色不能同时包含审计读取与访问管理权限，请拆分为审计员与管理员两个角色",
+  approval_required: "该全局授权需要另一名全局管理员批准，请改为提交权限审批",
+  approval_decided: "该审批请求已经处理，不能再次决定",
+  approval_self_decision_forbidden:
+    "不能批准或拒绝自己提交的权限审批请求，也不能决定授予自己的请求",
+  approval_expired: "该审批请求已过期，请重新提交",
+  approval_role_changed:
+    "角色的权限在申请后已被修改，批准会写入未经审核的权限；请拒绝该请求后重新提交",
+  approval_requester_invalid:
+    "申请人已被禁用、删除或不再持有该授权所需权限，不能批准；请拒绝后重新提交",
+  approval_manager_required:
+    "权限审批需要全局 rbac.manage 权限；当前账号的管理权限可能已被收回，请刷新后重试或由其他管理员处理",
+  global_admin_permanent_required:
+    "至少需要保留一名不过期的有效全局管理员，不能只添加有时限的全局管理员授权",
 
   // Request validation
   invalid_request: "请求内容无效，请检查输入",
+  audit_export_too_large:
+    "导出窗口内的事件超过单次上限（最多 10000 条）；请先缩小时间范围或增加筛选条件，文件没有被截断",
   // The fallback for a rejection that arrived without the API Server's account;
   // when it has one, DETAILED_ERROR_PREFIXES shows it instead.
   cluster_api_rejected: "Kubernetes 拒绝了该配置，请检查字段取值",
@@ -138,7 +157,7 @@ export const ERROR_MESSAGES: Record<string, string> = {
   secret_immutable: "该 Secret 不可变，只能删除后重建",
   secret_type_immutable: "Secret 的 type 在创建时固定，不能修改",
   role_ref_immutable: "roleRef 不可修改；要指向其他角色需要删除该绑定后重建",
-  platform_label_forbidden: "对象不能自行添加 ZKE 的 managed-by 标签",
+  platform_label_forbidden: "对象不能自行添加 YCE 的 managed-by 标签",
   resource_uid_changed: "资源已被删除并以同名重新创建，请重新读取 YAML",
   resource_version_changed: "资源已发生变化，请重新读取 YAML 后合并修改",
   // Each spells out its own scope and says where the holder might be hiding: a
@@ -149,7 +168,7 @@ export const ERROR_MESSAGES: Record<string, string> = {
     "同一租户下项目名称已被占用（不区分大小写；已停用的项目仍然占用其名称，删除才会释放）",
   cluster_name_conflict:
     "同一项目下集群名称已被占用（不区分大小写；已停用的集群或未使用的接入凭证都会占用名称）",
-  last_global_admin: "必须保留最后一个有效的全局管理员",
+  last_global_admin: "必须保留至少一名不过期的有效全局管理员",
   builtin_role: "内置角色不可修改或删除",
   role_in_use: "角色仍被绑定，请先删除相关绑定",
   self_disable_forbidden: "不能禁用当前登录的账号",
@@ -165,7 +184,7 @@ export const ERROR_MESSAGES: Record<string, string> = {
   timeout: "请求处理超时，请稍后重试",
   unavailable: "服务暂不可用，请稍后重试",
   internal_error: "服务内部错误，请联系管理员并提供请求 ID",
-  network_error: "无法连接到 ZKE Server，请检查网络或服务状态",
+  network_error: "无法连接到 YCE Server，请检查网络或服务状态",
 
   // Status fallbacks
   "400": "请求内容无效",

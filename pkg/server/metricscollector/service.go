@@ -14,10 +14,10 @@ import (
 	"strconv"
 	"time"
 
-	agentv1 "github.com/togettoyou/zke/api/agent/v1"
-	"github.com/togettoyou/zke/pkg/server/metricsingest"
-	"github.com/togettoyou/zke/pkg/shared/observability"
-	"github.com/togettoyou/zke/pkg/shared/validation"
+	agentv1 "yce/api/agent/v1"
+	"yce/pkg/server/metricsingest"
+	"yce/pkg/shared/observability"
+	"yce/pkg/shared/validation"
 )
 
 var (

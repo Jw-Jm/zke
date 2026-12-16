@@ -7,7 +7,7 @@ import (
 	"testing"
 
 	"github.com/gin-gonic/gin"
-	"github.com/togettoyou/zke/pkg/server/rbac"
+	"yce/pkg/server/rbac"
 )
 
 func TestProtectedNamespacePermission(t *testing.T) {
@@ -23,12 +23,12 @@ func TestProtectedNamespacePermission(t *testing.T) {
 		body       string
 		permission rbac.Permission
 	}{
-		{name: "agent resource", method: http.MethodPut, route: "/api/v1/clusters/:cluster_id/namespaces/:namespace_name/configmaps/:name", path: "/api/v1/clusters/cluster/namespaces/zke-system/configmaps/config", permission: rbac.PermissionClusterAgentNamespaceManage},
+		{name: "agent resource", method: http.MethodPut, route: "/api/v1/clusters/:cluster_id/namespaces/:namespace_name/configmaps/:name", path: "/api/v1/clusters/cluster/namespaces/yce-system/configmaps/config", permission: rbac.PermissionClusterAgentNamespaceManage},
 		{name: "Kubernetes system resource", method: http.MethodDelete, route: "/api/v1/clusters/:cluster_id/namespaces/:namespace_name/pods/:name", path: "/api/v1/clusters/cluster/namespaces/kube-system/pods/pod", permission: rbac.PermissionClusterSystemNamespaceManage},
 		{name: "default workload stays ordinary", method: http.MethodDelete, route: "/api/v1/clusters/:cluster_id/namespaces/:namespace_name/pods/:name", path: "/api/v1/clusters/cluster/namespaces/default/pods/pod"},
 		{name: "default Namespace lifecycle", method: http.MethodDelete, route: "/api/v1/clusters/:cluster_id/namespaces/:namespace_name", path: "/api/v1/clusters/cluster/namespaces/default", permission: rbac.PermissionClusterSystemNamespaceManage},
 		{name: "generic query", method: http.MethodPatch, route: "/api/v1/clusters/:cluster_id/kubernetes/resources/:resource_name", path: "/api/v1/clusters/cluster/kubernetes/resources/object", query: "namespace=kube-public", permission: rbac.PermissionClusterSystemNamespaceManage},
-		{name: "generic Namespace object", method: http.MethodPut, route: "/api/v1/clusters/:cluster_id/kubernetes/resources/:resource_name", path: "/api/v1/clusters/cluster/kubernetes/resources/zke-system", query: "version=v1&resource=namespaces", permission: rbac.PermissionClusterAgentNamespaceManage},
+		{name: "generic Namespace object", method: http.MethodPut, route: "/api/v1/clusters/:cluster_id/kubernetes/resources/:resource_name", path: "/api/v1/clusters/cluster/kubernetes/resources/yce-system", query: "version=v1&resource=namespaces", permission: rbac.PermissionClusterAgentNamespaceManage},
 		{name: "generic Namespace create", method: http.MethodPost, route: "/api/v1/clusters/:cluster_id/kubernetes/resources", path: "/api/v1/clusters/cluster/kubernetes/resources", query: "version=v1&resource=namespaces", body: `{"apiVersion":"v1","kind":"Namespace","metadata":{"name":"kube-node-lease"}}`, permission: rbac.PermissionClusterSystemNamespaceManage},
 		{name: "Namespace create body", method: http.MethodPost, route: "/api/v1/clusters/:cluster_id/namespaces", path: "/api/v1/clusters/cluster/namespaces", body: `{"name":"kube-addon","dry_run":true}`, permission: rbac.PermissionClusterSystemNamespaceManage},
 	}
@@ -39,7 +39,7 @@ func TestProtectedNamespacePermission(t *testing.T) {
 			router := gin.New()
 			var got rbac.Permission
 			router.Handle(testCase.method, testCase.route, func(c *gin.Context) {
-				got = authorization.protectedNamespacePermission(c, "zke-system")
+				got = authorization.protectedNamespacePermission(c, "yce-system")
 			})
 			path := testCase.path
 			if testCase.query != "" {
@@ -58,12 +58,12 @@ func TestEffectiveClusterPermissionReplacesGenericMutationOnly(t *testing.T) {
 	authorization := &Authorization{}
 	c, _ := gin.CreateTestContext(httptest.NewRecorder())
 	c.Request = httptest.NewRequest(http.MethodPut, "/", nil)
-	c.Params = gin.Params{{Key: "namespace_name", Value: "zke-system"}}
+	c.Params = gin.Params{{Key: "namespace_name", Value: "yce-system"}}
 
-	if got := authorization.effectiveClusterPermission(c, rbac.PermissionClusterResourceUpdate, "zke-system"); got != rbac.PermissionClusterAgentNamespaceManage {
+	if got := authorization.effectiveClusterPermission(c, rbac.PermissionClusterResourceUpdate, "yce-system"); got != rbac.PermissionClusterAgentNamespaceManage {
 		t.Fatalf("resource permission = %q", got)
 	}
-	if got := authorization.effectiveClusterPermission(c, rbac.PermissionClusterRBACManage, "zke-system"); got != rbac.PermissionClusterRBACManage {
+	if got := authorization.effectiveClusterPermission(c, rbac.PermissionClusterRBACManage, "yce-system"); got != rbac.PermissionClusterRBACManage {
 		t.Fatalf("RBAC permission = %q", got)
 	}
 }
@@ -77,7 +77,7 @@ func TestEffectiveClusterPermissionUsesNamespaceLifecycleGrantForOrdinaryNamespa
 	router.PUT(
 		"/api/v1/clusters/:cluster_id/kubernetes/resources/:resource_name",
 		func(c *gin.Context) {
-			got = authorization.effectiveClusterPermission(c, rbac.PermissionClusterResourceUpdate, "zke-system")
+			got = authorization.effectiveClusterPermission(c, rbac.PermissionClusterResourceUpdate, "yce-system")
 		},
 	)
 	router.ServeHTTP(recorder, httptest.NewRequest(
@@ -113,7 +113,7 @@ func TestProtectedNamespaceGateCoversHelmReleaseReads(t *testing.T) {
 		{
 			name:  "Helm release detail",
 			route: "/api/v1/clusters/:cluster_id/namespaces/:namespace_name/helm-releases/:release_name",
-			path:  "/api/v1/clusters/cluster/namespaces/zke-system/helm-releases/reporting",
+			path:  "/api/v1/clusters/cluster/namespaces/yce-system/helm-releases/reporting",
 			gated: true,
 		},
 		{

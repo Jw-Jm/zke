@@ -130,7 +130,7 @@ export function CustomApplicationsApp({ openApp }: AppComponentProps) {
                         className={cn(
                           "grid size-12 shrink-0 place-items-center rounded-[15px]",
                           appFaceClass(appManifest),
-                          "zke-tile",
+                          "yce-tile",
                         )}
                       >
                         <AppGlyph manifest={appManifest} className="size-8" />
@@ -200,7 +200,7 @@ export function CustomApplicationsApp({ openApp }: AppComponentProps) {
           }
         }}
         title="删除自定义应用"
-        description="只删除 ZKE 中的项目入口，不会修改目标系统。"
+        description="只删除 YCE 中的项目入口，不会修改目标系统。"
         scopeLines={[
           { label: "Project", name: scope.projectName ?? scope.projectId, id: scope.projectId },
           { label: "应用", name: deleteTarget?.name ?? "" },
@@ -363,7 +363,7 @@ function ApplicationEditor({
               className={cn(
                 "grid size-20 place-items-center rounded-[25px]",
                 appFaceClass(createCustomApplicationManifest(preview)),
-                "zke-tile",
+                "yce-tile",
               )}
             >
               <AppGlyph manifest={createCustomApplicationManifest(preview)} className="size-12" />

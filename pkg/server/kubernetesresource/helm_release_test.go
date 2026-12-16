@@ -13,9 +13,9 @@ import (
 	"testing"
 	"time"
 
-	agentv1 "github.com/togettoyou/zke/api/agent/v1"
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	agentv1 "yce/api/agent/v1"
 )
 
 // helmReleaseSecret builds the object Helm's Secret driver writes: the release
@@ -87,7 +87,7 @@ func testHelmRelease(name string, revision int64) map[string]any {
 				"appVersion":  "1.9.0",
 				"description": "Reporting stack",
 			},
-			// The chart carries far more than ZKE reads. It is present here so
+			// The chart carries far more than YCE reads. It is present here so
 			// the decoder is exercised against a realistic record rather than a
 			// record trimmed to the fields it wants.
 			"templates": []any{map[string]any{"name": "templates/deployment.yaml", "data": "Zm9v"}},
@@ -227,7 +227,7 @@ func TestGetHelmReleaseDecodesTheStoredRecord(t *testing.T) {
 	}
 }
 
-// A Secret that carries the release type but is not a release ZKE can read must
+// A Secret that carries the release type but is not a release YCE can read must
 // come back as an unreadable release, not as a cluster failure and not as an
 // empty release that looks installed.
 func TestGetHelmReleaseReportsAnUndecodablePayload(t *testing.T) {

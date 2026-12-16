@@ -81,7 +81,7 @@ func (ResourceCacheQuery) EnumDescriptor() ([]byte, []int) {
 
 type ResourceCacheRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	Query ResourceCacheQuery     `protobuf:"varint,1,opt,name=query,proto3,enum=zke.agent.v1.ResourceCacheQuery" json:"query,omitempty"`
+	Query ResourceCacheQuery     `protobuf:"varint,1,opt,name=query,proto3,enum=yce.agent.v1.ResourceCacheQuery" json:"query,omitempty"`
 	// Set for a summary list, and refused for an overview snapshot.
 	Resource      *GroupVersionResource `protobuf:"bytes,2,opt,name=resource,proto3" json:"resource,omitempty"`
 	Namespace     string                `protobuf:"bytes,3,opt,name=namespace,proto3" json:"namespace,omitempty"`
@@ -92,7 +92,7 @@ type ResourceCacheRequest struct {
 	// Cluster, the resource, the query and the cache snapshot it was issued
 	// against, and is refused if any of those no longer match.
 	PageToken         string            `protobuf:"bytes,7,opt,name=page_token,json=pageToken,proto3" json:"page_token,omitempty"`
-	AcceptedEncodings []ContentEncoding `protobuf:"varint,8,rep,packed,name=accepted_encodings,json=acceptedEncodings,proto3,enum=zke.agent.v1.ContentEncoding" json:"accepted_encodings,omitempty"`
+	AcceptedEncodings []ContentEncoding `protobuf:"varint,8,rep,packed,name=accepted_encodings,json=acceptedEncodings,proto3,enum=yce.agent.v1.ContentEncoding" json:"accepted_encodings,omitempty"`
 	unknownFields     protoimpl.UnknownFields
 	sizeCache         protoimpl.SizeCache
 }
@@ -185,14 +185,14 @@ func (x *ResourceCacheRequest) GetAcceptedEncodings() []ContentEncoding {
 
 type ResourceCacheResponse struct {
 	state  protoimpl.MessageState `protogen:"open.v1"`
-	Result ResultCode             `protobuf:"varint,1,opt,name=result,proto3,enum=zke.agent.v1.ResultCode" json:"result,omitempty"`
+	Result ResultCode             `protobuf:"varint,1,opt,name=result,proto3,enum=yce.agent.v1.ResultCode" json:"result,omitempty"`
 	// A short, stable reason. Never an API Server message, which can quote the
 	// contents of an object.
 	Reason          string          `protobuf:"bytes,2,opt,name=reason,proto3" json:"reason,omitempty"`
 	Message         string          `protobuf:"bytes,3,opt,name=message,proto3" json:"message,omitempty"`
 	ContentType     string          `protobuf:"bytes,4,opt,name=content_type,json=contentType,proto3" json:"content_type,omitempty"`
 	BodySize        uint64          `protobuf:"varint,5,opt,name=body_size,json=bodySize,proto3" json:"body_size,omitempty"`
-	ContentEncoding ContentEncoding `protobuf:"varint,6,opt,name=content_encoding,json=contentEncoding,proto3,enum=zke.agent.v1.ContentEncoding" json:"content_encoding,omitempty"`
+	ContentEncoding ContentEncoding `protobuf:"varint,6,opt,name=content_encoding,json=contentEncoding,proto3,enum=yce.agent.v1.ContentEncoding" json:"content_encoding,omitempty"`
 	DecodedBodySize uint64          `protobuf:"varint,7,opt,name=decoded_body_size,json=decodedBodySize,proto3" json:"decoded_body_size,omitempty"`
 	unknownFields   protoimpl.UnknownFields
 	sizeCache       protoimpl.SizeCache
@@ -281,29 +281,29 @@ var File_api_agent_v1_resourcecache_proto protoreflect.FileDescriptor
 
 const file_api_agent_v1_resourcecache_proto_rawDesc = "" +
 	"\n" +
-	" api/agent/v1/resourcecache.proto\x12\fzke.agent.v1\x1a\x1bapi/agent/v1/resource.proto\x1a\x19api/agent/v1/stream.proto\"\xfd\x02\n" +
+	" api/agent/v1/resourcecache.proto\x12\fyce.agent.v1\x1a\x1bapi/agent/v1/resource.proto\x1a\x19api/agent/v1/stream.proto\"\xfd\x02\n" +
 	"\x14ResourceCacheRequest\x126\n" +
-	"\x05query\x18\x01 \x01(\x0e2 .zke.agent.v1.ResourceCacheQueryR\x05query\x12>\n" +
-	"\bresource\x18\x02 \x01(\v2\".zke.agent.v1.GroupVersionResourceR\bresource\x12\x1c\n" +
+	"\x05query\x18\x01 \x01(\x0e2 .yce.agent.v1.ResourceCacheQueryR\x05query\x12>\n" +
+	"\bresource\x18\x02 \x01(\v2\".yce.agent.v1.GroupVersionResourceR\bresource\x12\x1c\n" +
 	"\tnamespace\x18\x03 \x01(\tR\tnamespace\x12%\n" +
 	"\x0elabel_selector\x18\x04 \x01(\tR\rlabelSelector\x12%\n" +
 	"\x0efield_selector\x18\x05 \x01(\tR\rfieldSelector\x12\x14\n" +
 	"\x05limit\x18\x06 \x01(\rR\x05limit\x12\x1d\n" +
 	"\n" +
 	"page_token\x18\a \x01(\tR\tpageToken\x12L\n" +
-	"\x12accepted_encodings\x18\b \x03(\x0e2\x1d.zke.agent.v1.ContentEncodingR\x11acceptedEncodings\"\xb1\x02\n" +
+	"\x12accepted_encodings\x18\b \x03(\x0e2\x1d.yce.agent.v1.ContentEncodingR\x11acceptedEncodings\"\xb1\x02\n" +
 	"\x15ResourceCacheResponse\x120\n" +
-	"\x06result\x18\x01 \x01(\x0e2\x18.zke.agent.v1.ResultCodeR\x06result\x12\x16\n" +
+	"\x06result\x18\x01 \x01(\x0e2\x18.yce.agent.v1.ResultCodeR\x06result\x12\x16\n" +
 	"\x06reason\x18\x02 \x01(\tR\x06reason\x12\x18\n" +
 	"\amessage\x18\x03 \x01(\tR\amessage\x12!\n" +
 	"\fcontent_type\x18\x04 \x01(\tR\vcontentType\x12\x1b\n" +
 	"\tbody_size\x18\x05 \x01(\x04R\bbodySize\x12H\n" +
-	"\x10content_encoding\x18\x06 \x01(\x0e2\x1d.zke.agent.v1.ContentEncodingR\x0fcontentEncoding\x12*\n" +
+	"\x10content_encoding\x18\x06 \x01(\x0e2\x1d.yce.agent.v1.ContentEncodingR\x0fcontentEncoding\x12*\n" +
 	"\x11decoded_body_size\x18\a \x01(\x04R\x0fdecodedBodySize*\x8d\x01\n" +
 	"\x12ResourceCacheQuery\x12$\n" +
 	" RESOURCE_CACHE_QUERY_UNSPECIFIED\x10\x00\x12*\n" +
 	"&RESOURCE_CACHE_QUERY_OVERVIEW_SNAPSHOT\x10\x01\x12%\n" +
-	"!RESOURCE_CACHE_QUERY_SUMMARY_LIST\x10\x02B0Z.github.com/togettoyou/zke/api/agent/v1;agentv1b\x06proto3"
+	"!RESOURCE_CACHE_QUERY_SUMMARY_LIST\x10\x02B\x1aZ\x18yce/api/agent/v1;agentv1b\x06proto3"
 
 var (
 	file_api_agent_v1_resourcecache_proto_rawDescOnce sync.Once
@@ -320,19 +320,19 @@ func file_api_agent_v1_resourcecache_proto_rawDescGZIP() []byte {
 var file_api_agent_v1_resourcecache_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
 var file_api_agent_v1_resourcecache_proto_msgTypes = make([]protoimpl.MessageInfo, 2)
 var file_api_agent_v1_resourcecache_proto_goTypes = []any{
-	(ResourceCacheQuery)(0),       // 0: zke.agent.v1.ResourceCacheQuery
-	(*ResourceCacheRequest)(nil),  // 1: zke.agent.v1.ResourceCacheRequest
-	(*ResourceCacheResponse)(nil), // 2: zke.agent.v1.ResourceCacheResponse
-	(*GroupVersionResource)(nil),  // 3: zke.agent.v1.GroupVersionResource
-	(ContentEncoding)(0),          // 4: zke.agent.v1.ContentEncoding
-	(ResultCode)(0),               // 5: zke.agent.v1.ResultCode
+	(ResourceCacheQuery)(0),       // 0: yce.agent.v1.ResourceCacheQuery
+	(*ResourceCacheRequest)(nil),  // 1: yce.agent.v1.ResourceCacheRequest
+	(*ResourceCacheResponse)(nil), // 2: yce.agent.v1.ResourceCacheResponse
+	(*GroupVersionResource)(nil),  // 3: yce.agent.v1.GroupVersionResource
+	(ContentEncoding)(0),          // 4: yce.agent.v1.ContentEncoding
+	(ResultCode)(0),               // 5: yce.agent.v1.ResultCode
 }
 var file_api_agent_v1_resourcecache_proto_depIdxs = []int32{
-	0, // 0: zke.agent.v1.ResourceCacheRequest.query:type_name -> zke.agent.v1.ResourceCacheQuery
-	3, // 1: zke.agent.v1.ResourceCacheRequest.resource:type_name -> zke.agent.v1.GroupVersionResource
-	4, // 2: zke.agent.v1.ResourceCacheRequest.accepted_encodings:type_name -> zke.agent.v1.ContentEncoding
-	5, // 3: zke.agent.v1.ResourceCacheResponse.result:type_name -> zke.agent.v1.ResultCode
-	4, // 4: zke.agent.v1.ResourceCacheResponse.content_encoding:type_name -> zke.agent.v1.ContentEncoding
+	0, // 0: yce.agent.v1.ResourceCacheRequest.query:type_name -> yce.agent.v1.ResourceCacheQuery
+	3, // 1: yce.agent.v1.ResourceCacheRequest.resource:type_name -> yce.agent.v1.GroupVersionResource
+	4, // 2: yce.agent.v1.ResourceCacheRequest.accepted_encodings:type_name -> yce.agent.v1.ContentEncoding
+	5, // 3: yce.agent.v1.ResourceCacheResponse.result:type_name -> yce.agent.v1.ResultCode
+	4, // 4: yce.agent.v1.ResourceCacheResponse.content_encoding:type_name -> yce.agent.v1.ContentEncoding
 	5, // [5:5] is the sub-list for method output_type
 	5, // [5:5] is the sub-list for method input_type
 	5, // [5:5] is the sub-list for extension type_name

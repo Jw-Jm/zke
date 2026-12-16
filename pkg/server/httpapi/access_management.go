@@ -6,11 +6,11 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
-	"github.com/togettoyou/zke/pkg/server/accessmanagement"
-	"github.com/togettoyou/zke/pkg/server/audit"
-	"github.com/togettoyou/zke/pkg/server/auditaction"
-	httpmiddleware "github.com/togettoyou/zke/pkg/server/httpapi/middleware"
-	"github.com/togettoyou/zke/pkg/server/rbac"
+	"yce/pkg/server/accessmanagement"
+	"yce/pkg/server/audit"
+	"yce/pkg/server/auditaction"
+	httpmiddleware "yce/pkg/server/httpapi/middleware"
+	"yce/pkg/server/rbac"
 )
 
 const maxAccessManagementRequestBytes = 8 * 1024
@@ -36,6 +36,7 @@ var accessManagementErrors = []errorMapping{
 	// request is malformed rather than refused.
 	{accessmanagement.ErrRoleUnreachableAtScope, http.StatusBadRequest, "role_unreachable_at_scope", "role only carries permissions the binding scope cannot exercise"},
 	{accessmanagement.ErrLastAdmin, http.StatusConflict, "last_global_admin", "the last active global administrator must be preserved"},
+	{accessmanagement.ErrPermanentAdminRequired, http.StatusConflict, "global_admin_permanent_required", "at least one active global administrator without an expiry is required"},
 	// 403 rather than 409: nothing about the platform's state is in the way, the
 	// caller simply is not a global administrator.
 	{accessmanagement.ErrGlobalAdminRequired, http.StatusForbidden, "global_admin_required", "only a global administrator can act on a global administrator's account or membership"},
@@ -46,6 +47,18 @@ var accessManagementErrors = []errorMapping{
 	{accessmanagement.ErrPermissionRevocation, http.StatusForbidden, "permission_revocation", "the change revokes permissions the caller does not hold"},
 	{accessmanagement.ErrTargetAuthorityExceeded, http.StatusForbidden, "target_authority_exceeded", "the target user holds permissions the caller does not hold"},
 	{accessmanagement.ErrConflict, http.StatusConflict, "resource_conflict", "access management state conflicts with the request"},
+	// 400 rather than 403: the role is well-formed and the caller may hold every
+	// permission in it. The combination is what the platform refuses to create.
+	{accessmanagement.ErrRoleDutyConflict, http.StatusBadRequest, "role_duty_conflict", "a custom role cannot combine audit read with access management"},
+	{accessmanagement.ErrApprovalRequired, http.StatusConflict, "approval_required", "this grant requires a second administrator's approval"},
+	{accessmanagement.ErrApprovalNotFound, http.StatusNotFound, "not_found", "role binding approval not found"},
+	{accessmanagement.ErrApprovalConflict, http.StatusConflict, "approval_decided", "this approval request has already been decided"},
+	{accessmanagement.ErrApprovalSelfDecision, http.StatusForbidden, "approval_self_decision_forbidden", "an approval request must be decided by another administrator"},
+	{accessmanagement.ErrApprovalExpired, http.StatusConflict, "approval_expired", "this approval request has expired"},
+	{accessmanagement.ErrApprovalRoleChanged, http.StatusConflict, "approval_role_changed", "the role's permissions changed after this request was made"},
+	{accessmanagement.ErrApprovalRequesterInvalid, http.StatusConflict, "approval_requester_invalid", "the requester is no longer active or authorized for this request"},
+	{accessmanagement.ErrApprovalManagerRequired, http.StatusForbidden, "approval_manager_required", "approval actions require the global rbac.manage permission"},
+	{accessmanagement.ErrManagerRequired, http.StatusForbidden, "rbac_manager_required", "this action requires an active global rbac.manage permission"},
 }
 
 type createUserRequest struct {
@@ -86,12 +99,24 @@ type managedUserResponse struct {
 }
 
 type createRoleBindingRequest struct {
-	SubjectID string `json:"subject_id"`
-	Role      string `json:"role"`
-	ScopeType string `json:"scope_type"`
-	TenantID  string `json:"tenant_id,omitempty"`
-	ProjectID string `json:"project_id,omitempty"`
-	Confirm   bool   `json:"confirm"`
+	SubjectID string     `json:"subject_id"`
+	Role      string     `json:"role"`
+	ScopeType string     `json:"scope_type"`
+	TenantID  string     `json:"tenant_id,omitempty"`
+	ProjectID string     `json:"project_id,omitempty"`
+	ExpiresAt *time.Time `json:"expires_at,omitempty"`
+	Confirm   bool       `json:"confirm"`
+}
+
+type requestRoleBindingApprovalRequest struct {
+	SubjectID string     `json:"subject_id"`
+	Role      string     `json:"role"`
+	ScopeType string     `json:"scope_type"`
+	TenantID  string     `json:"tenant_id,omitempty"`
+	ProjectID string     `json:"project_id,omitempty"`
+	ExpiresAt *time.Time `json:"expires_at,omitempty"`
+	Reason    string     `json:"reason,omitempty"`
+	Confirm   bool       `json:"confirm"`
 }
 
 // roleBindingSubject names the account a binding is about. Nested rather than
@@ -114,7 +139,28 @@ type roleBindingResponse struct {
 	TenantID  string              `json:"tenant_id,omitempty"`
 	ProjectID string              `json:"project_id,omitempty"`
 	CreatedAt time.Time           `json:"created_at"`
+	ExpiresAt *time.Time          `json:"expires_at,omitempty"`
 	Replayed  bool                `json:"replayed,omitempty"`
+}
+
+type roleBindingApprovalResponse struct {
+	ID               string     `json:"id"`
+	SubjectID        string     `json:"subject_id"`
+	Role             string     `json:"role"`
+	ScopeType        string     `json:"scope_type"`
+	TenantID         string     `json:"tenant_id,omitempty"`
+	ProjectID        string     `json:"project_id,omitempty"`
+	GrantExpiresAt   *time.Time `json:"grant_expires_at,omitempty"`
+	RequestExpiresAt time.Time  `json:"request_expires_at"`
+	Status           string     `json:"status"`
+	RequestedBy      string     `json:"requested_by"`
+	RequestedByName  string     `json:"requested_by_name,omitempty"`
+	Reason           string     `json:"reason,omitempty"`
+	DecidedBy        string     `json:"decided_by,omitempty"`
+	DecidedByName    string     `json:"decided_by_name,omitempty"`
+	DecidedAt        *time.Time `json:"decided_at,omitempty"`
+	RoleBindingID    string     `json:"role_binding_id,omitempty"`
+	CreatedAt        time.Time  `json:"created_at"`
 }
 
 func newAccessManagementHandler(
@@ -421,6 +467,7 @@ func (handler *accessManagementHandler) createRoleBinding(c *gin.Context) {
 			ScopeType:   request.ScopeType,
 			TenantID:    request.TenantID,
 			ProjectID:   request.ProjectID,
+			ExpiresAt:   request.ExpiresAt,
 			ActorUserID: identity.User.ID,
 			RequestID:   httpmiddleware.RequestID(c),
 			Now:         time.Now().UTC(),
@@ -470,6 +517,171 @@ func (handler *accessManagementHandler) deleteRoleBinding(c *gin.Context) {
 		return
 	}
 	writeSuccess(c, http.StatusOK, nil)
+}
+
+func (handler *accessManagementHandler) listRoleBindingApprovals(c *gin.Context) {
+	c.Header("Cache-Control", "no-store")
+	query, err := parseListQuery(c, listFilters{status: true})
+	if err != nil {
+		writeError(c, http.StatusBadRequest, "invalid_request", "invalid approval query")
+		return
+	}
+	ctx, cancel := handler.operationContext(c)
+	result, err := handler.service.ListRoleBindingApprovals(
+		ctx,
+		accessmanagement.ListRoleBindingApprovalsInput{
+			Status: query.Status,
+			Now:    time.Now().UTC(),
+			Page:   query.Page,
+		},
+	)
+	cancel()
+	if handler.respondErrorAccess(c, "list role binding approvals", err) {
+		return
+	}
+	response := make([]roleBindingApprovalResponse, 0, len(result.Approvals))
+	for _, item := range result.Approvals {
+		response = append(response, responseRoleBindingApproval(item))
+	}
+	writeSuccess(c, http.StatusOK, gin.H{
+		"approvals":  response,
+		"pagination": responsePagination(result.Page),
+	})
+}
+
+func (handler *accessManagementHandler) getRoleBindingApproval(c *gin.Context) {
+	c.Header("Cache-Control", "no-store")
+	ctx, cancel := handler.operationContext(c)
+	result, err := handler.service.GetRoleBindingApproval(
+		ctx, c.Param("approval_id"), time.Now().UTC(),
+	)
+	cancel()
+	if handler.respondErrorAccess(c, "get role binding approval", err) {
+		return
+	}
+	writeSuccess(c, http.StatusOK, responseRoleBindingApproval(result))
+}
+
+func (handler *accessManagementHandler) requestRoleBindingApproval(c *gin.Context) {
+	c.Header("Cache-Control", "no-store")
+	identity, _ := httpmiddleware.Identity(c)
+	var request requestRoleBindingApprovalRequest
+	if err := decodeJSONRequest(
+		c, &request, maxAccessManagementRequestBytes,
+	); err != nil || !request.Confirm {
+		handler.recordAccessFailure(
+			c, identity.User.ID, auditaction.RoleBindingApprovalRequest,
+			auditaction.TargetRoleBindingApproval,
+		)
+		writeError(c, http.StatusBadRequest, "confirmation_required", "explicit confirmation is required")
+		return
+	}
+	ctx, cancel := handler.operationContext(c)
+	result, err := handler.service.RequestRoleBindingApproval(
+		ctx,
+		accessmanagement.RequestRoleBindingApprovalInput{
+			SubjectID:   request.SubjectID,
+			Role:        request.Role,
+			ScopeType:   request.ScopeType,
+			TenantID:    request.TenantID,
+			ProjectID:   request.ProjectID,
+			ExpiresAt:   request.ExpiresAt,
+			Reason:      request.Reason,
+			ActorUserID: identity.User.ID,
+			RequestID:   httpmiddleware.RequestID(c),
+			Now:         time.Now().UTC(),
+		},
+	)
+	cancel()
+	if err != nil {
+		handler.recordAccessFailure(
+			c, identity.User.ID, auditaction.RoleBindingApprovalRequest,
+			auditaction.TargetRoleBindingApproval,
+		)
+	}
+	if handler.respondErrorAccess(c, "request role binding approval", err) {
+		return
+	}
+	writeSuccess(c, http.StatusCreated, responseRoleBindingApproval(result))
+}
+
+func (handler *accessManagementHandler) approveRoleBindingApproval(c *gin.Context) {
+	c.Header("Cache-Control", "no-store")
+	identity, _ := httpmiddleware.Identity(c)
+	var request confirmRequest
+	if err := decodeJSONRequest(
+		c, &request, maxAccessManagementRequestBytes,
+	); err != nil || !request.Confirm {
+		handler.recordAccessFailure(
+			c, identity.User.ID, auditaction.RoleBindingApprovalApprove,
+			auditaction.TargetRoleBindingApproval,
+		)
+		writeError(c, http.StatusBadRequest, "confirmation_required", "explicit confirmation is required")
+		return
+	}
+	ctx, cancel := handler.operationContext(c)
+	result, err := handler.service.ApproveRoleBindingApproval(
+		ctx,
+		accessmanagement.DecideRoleBindingApprovalInput{
+			ApprovalID:  c.Param("approval_id"),
+			Confirm:     request.Confirm,
+			ActorUserID: identity.User.ID,
+			RequestID:   httpmiddleware.RequestID(c),
+			Now:         time.Now().UTC(),
+		},
+	)
+	cancel()
+	if err != nil {
+		handler.recordAccessFailure(
+			c, identity.User.ID, auditaction.RoleBindingApprovalApprove,
+			auditaction.TargetRoleBindingApproval,
+		)
+	}
+	if handler.respondErrorAccess(c, "approve role binding approval", err) {
+		return
+	}
+	writeSuccess(c, http.StatusOK, gin.H{
+		"role_binding": responseRoleBinding(result.RoleBinding, false),
+		"approval":     responseRoleBindingApproval(result.Approval),
+	})
+}
+
+func (handler *accessManagementHandler) rejectRoleBindingApproval(c *gin.Context) {
+	c.Header("Cache-Control", "no-store")
+	identity, _ := httpmiddleware.Identity(c)
+	var request confirmRequest
+	if err := decodeJSONRequest(
+		c, &request, maxAccessManagementRequestBytes,
+	); err != nil || !request.Confirm {
+		handler.recordAccessFailure(
+			c, identity.User.ID, auditaction.RoleBindingApprovalReject,
+			auditaction.TargetRoleBindingApproval,
+		)
+		writeError(c, http.StatusBadRequest, "confirmation_required", "explicit confirmation is required")
+		return
+	}
+	ctx, cancel := handler.operationContext(c)
+	result, err := handler.service.RejectRoleBindingApproval(
+		ctx,
+		accessmanagement.DecideRoleBindingApprovalInput{
+			ApprovalID:  c.Param("approval_id"),
+			Confirm:     request.Confirm,
+			ActorUserID: identity.User.ID,
+			RequestID:   httpmiddleware.RequestID(c),
+			Now:         time.Now().UTC(),
+		},
+	)
+	cancel()
+	if err != nil {
+		handler.recordAccessFailure(
+			c, identity.User.ID, auditaction.RoleBindingApprovalReject,
+			auditaction.TargetRoleBindingApproval,
+		)
+	}
+	if handler.respondErrorAccess(c, "reject role binding approval", err) {
+		return
+	}
+	writeSuccess(c, http.StatusOK, responseRoleBindingApproval(result))
 }
 
 func (handler *accessManagementHandler) respondErrorAccess(
@@ -531,6 +743,31 @@ func responseRoleBinding(
 		TenantID:  item.TenantID,
 		ProjectID: item.ProjectID,
 		CreatedAt: responseTime(item.CreatedAt),
+		ExpiresAt: responseTimePointer(item.ExpiresAt),
 		Replayed:  replayed,
+	}
+}
+
+func responseRoleBindingApproval(
+	item accessmanagement.RoleBindingApproval,
+) roleBindingApprovalResponse {
+	return roleBindingApprovalResponse{
+		ID:               item.ID,
+		SubjectID:        item.SubjectID,
+		Role:             item.Role,
+		ScopeType:        item.ScopeType,
+		TenantID:         item.TenantID,
+		ProjectID:        item.ProjectID,
+		GrantExpiresAt:   responseTimePointer(item.GrantExpiresAt),
+		RequestExpiresAt: responseTime(item.RequestExpiresAt),
+		Status:           item.Status,
+		RequestedBy:      item.RequestedBy,
+		RequestedByName:  item.RequestedByName,
+		Reason:           item.Reason,
+		DecidedBy:        item.DecidedBy,
+		DecidedByName:    item.DecidedByName,
+		DecidedAt:        responseTimePointer(item.DecidedAt),
+		RoleBindingID:    item.RoleBindingID,
+		CreatedAt:        responseTime(item.CreatedAt),
 	}
 }

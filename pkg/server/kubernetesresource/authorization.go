@@ -8,14 +8,14 @@ import (
 	"strings"
 	"time"
 
-	agentv1 "github.com/togettoyou/zke/api/agent/v1"
-	"github.com/togettoyou/zke/pkg/server/agentinstall"
 	corev1 "k8s.io/api/core/v1"
 	rbacv1 "k8s.io/api/rbac/v1"
 	k8scontent "k8s.io/apimachinery/pkg/api/validate/content"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	k8svalidation "k8s.io/apimachinery/pkg/util/validation"
+	agentv1 "yce/api/agent/v1"
+	"yce/pkg/server/agentinstall"
 )
 
 type AuthorizationResource string
@@ -32,11 +32,11 @@ const (
 	maxAuthorizationAnnotations                            = 256 * 1024
 )
 
-// ErrPlatformLabelClaimed reports a manifest awarding itself the label ZKE puts
+// ErrPlatformLabelClaimed reports a manifest awarding itself the label YCE puts
 // on its own objects. It is refused rather than accepted-and-ignored: the label
 // is what the platform reads to decide an object is not the operator's, and a
 // write that sets it is a write that removes the object from this API.
-var ErrPlatformLabelClaimed = errors.New("Kubernetes object claims the ZKE managed-by label")
+var ErrPlatformLabelClaimed = errors.New("Kubernetes object claims the YCE managed-by label")
 
 // ErrRoleRefImmutable reports an edit repointing a binding at another role.
 // Kubernetes refuses it too; this is the same refusal, before the write.
@@ -45,7 +45,7 @@ var ErrRoleRefImmutable = errors.New("Kubernetes RoleRef cannot be changed")
 // ErrRoleRefForbidden reports a binding pointing at a role this API will not
 // hand out — today, the Agent's own ClusterRole. Reported separately from a
 // malformed request because the object may be perfectly valid Kubernetes and
-// still not something ZKE will add a subject to.
+// still not something YCE will add a subject to.
 var ErrRoleRefForbidden = errors.New("Kubernetes RoleRef is not allowed")
 
 // ErrSecretRuleForbidden reports a PolicyRule handing out access to Secrets that
@@ -136,7 +136,7 @@ type AuthorizationResourceSummary struct {
 	RoleRef                      *AuthorizationRoleRef `json:"role_ref,omitempty"`
 	AutomountServiceAccountToken *bool                 `json:"automount_service_account_token,omitempty"`
 	Aggregated                   bool                  `json:"aggregated"`
-	ManagedByZKE                 bool                  `json:"managed_by_zke"`
+	ManagedByYCE                 bool                  `json:"managed_by_yce"`
 }
 
 type AuthorizationResourceDetail struct {
@@ -357,9 +357,9 @@ func AuthorizationManifestGuard(
 		return ErrManagedResource
 	}
 	wanted := &unstructured.Unstructured{Object: submitted}
-	// Awarding an object ZKE's own label would make the typed API treat it as
+	// Awarding an object YCE's own label would make the typed API treat it as
 	// the platform's and refuse to touch it again — a lock anyone could fit to
-	// someone else's Role, and one no ZKE page offers a way to remove.
+	// someone else's Role, and one no YCE page offers a way to remove.
 	if managedAuthorizationLabels(wanted.GetLabels()) && !managedAuthorizationLabels(live.GetLabels()) {
 		return ErrPlatformLabelClaimed
 	}
@@ -550,8 +550,8 @@ func updateAuthorizationResourceObject(existing map[string]any, input UpdateAuth
 	// would point at.
 	//
 	// Creation checks that; an update used not to, and the difference was
-	// reachable: a ClusterRoleBinding created outside ZKE pointing at the Agent's
-	// own ClusterRole carries none of ZKE's labels, so nothing stopped an
+	// reachable: a ClusterRoleBinding created outside YCE pointing at the Agent's
+	// own ClusterRole carries none of YCE's labels, so nothing stopped an
 	// operator from adding subjects to it here. Adding a subject to that binding
 	// hands over exactly what refusing to create one prevents.
 	case AuthorizationRoleBindings:
@@ -647,7 +647,7 @@ func authorizationResourceDetail(object map[string]any, resource AuthorizationRe
 		CreationTimestamp: metadata.CreationTimestamp.Time, Labels: normalizedStringMap(metadata.Labels),
 		RuleCount: len(detail.Rules), SubjectCount: len(detail.Subjects), SecretReferenceCount: detail.SecretReferenceCount,
 		RoleRef: detail.RoleRef, AutomountServiceAccountToken: detail.AutomountServiceAccountToken,
-		Aggregated: detail.Aggregated, ManagedByZKE: managedAuthorizationLabels(metadata.Labels),
+		Aggregated: detail.Aggregated, ManagedByYCE: managedAuthorizationLabels(metadata.Labels),
 	}
 	detail.Annotations = normalizedStringMap(metadata.Annotations)
 	return detail, nil
@@ -821,7 +821,7 @@ func validAuthorizationRoleRef(resource AuthorizationResource, roleRef *Authoriz
 // The rules no manifest may carry, and the one that depends on who is asking.
 //
 // `escalate`, `bind` and `impersonate` are refused outright, as is
-// `serviceaccounts/token`. Not really because of ZKE: the Agent's ClusterRole
+// `serviceaccounts/token`. Not really because of YCE: the Agent's ClusterRole
 // holds none of them, so Kubernetes' own escalation prevention refuses the write
 // anyway. Refusing here turns a 502 about the Agent's Kubernetes permissions —
 // which reads as "grant the Agent more and it will work", and it will not — into
@@ -874,7 +874,7 @@ func secretRuleWithinGrant(verbs []string, grant SecretRuleGrant) bool {
 }
 
 func managedAuthorizationLabels(labels map[string]string) bool {
-	return labels["app.kubernetes.io/managed-by"] == "zke-server"
+	return labels["app.kubernetes.io/managed-by"] == "yce-server"
 }
 
 func cloneBoolPointer(value *bool) *bool {

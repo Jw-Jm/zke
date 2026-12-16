@@ -7,10 +7,10 @@ import (
 	"fmt"
 	"io"
 
-	agentv1 "github.com/togettoyou/zke/api/agent/v1"
-	"github.com/togettoyou/zke/pkg/server/agentconn"
-	"github.com/togettoyou/zke/pkg/shared/resourcesummary"
-	"github.com/togettoyou/zke/pkg/shared/validation"
+	agentv1 "yce/api/agent/v1"
+	"yce/pkg/server/agentconn"
+	"yce/pkg/shared/resourcesummary"
+	"yce/pkg/shared/validation"
 )
 
 // OverviewSnapshotRequester is the Agent connection that can ask for the

@@ -6,10 +6,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/togettoyou/zke/pkg/server/auditaction"
-	"github.com/togettoyou/zke/pkg/server/rbac"
-	"github.com/togettoyou/zke/pkg/server/store"
-	"github.com/togettoyou/zke/pkg/shared/pagination"
+	"yce/pkg/server/auditaction"
+	"yce/pkg/server/rbac"
+	"yce/pkg/server/store"
+	"yce/pkg/shared/pagination"
 )
 
 const (
@@ -20,10 +20,11 @@ const (
 type fakeAuditStore struct {
 	Store
 
-	params  store.ListAuditRecordsParams
-	records []store.AuditRecord
-	total   int
-	err     error
+	params      store.ListAuditRecordsParams
+	records     []store.AuditRecord
+	total       int
+	err         error
+	exportLimit int
 }
 
 func (fake *fakeAuditStore) ListRecords(
@@ -32,6 +33,16 @@ func (fake *fakeAuditStore) ListRecords(
 ) ([]store.AuditRecord, int, error) {
 	fake.params = params
 	return fake.records, fake.total, fake.err
+}
+
+func (fake *fakeAuditStore) ListAuditRecordsForExport(
+	_ context.Context,
+	params store.ListAuditRecordsParams,
+	limit int,
+) ([]store.AuditRecord, error) {
+	fake.params = params
+	fake.exportLimit = limit
+	return fake.records, fake.err
 }
 
 type fakeRBACStore struct {
@@ -265,5 +276,107 @@ func TestQueryMapsRecordsToEvents(t *testing.T) {
 	}
 	if result.Page.HasMore {
 		t.Fatal("a complete result set must not report more pages")
+	}
+}
+
+func TestExportPushesVisibilityAndWindowIntoTheStore(t *testing.T) {
+	t.Parallel()
+
+	fake := &fakeAuditStore{records: []store.AuditRecord{{
+		ID: "00000000-0000-4000-8000-0000000000aa", ActorType: "user",
+		ScopeType: "tenant", TenantID: queryTenantID, Action: "auth.login",
+		TargetType: "session", Result: "succeeded", RequestID: "export-1",
+	}}}
+	service := newQueryService(fake, []store.RoleBinding{
+		{Role: "auditor", ScopeType: "tenant", TenantID: queryTenantID},
+	})
+	now := time.Date(2026, 2, 3, 4, 5, 6, 0, time.UTC)
+	result, err := service.Export(context.Background(), ExportInput{
+		UserID: queryUserID,
+		Limit:  250,
+		Now:    now,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if fake.exportLimit != 251 {
+		t.Fatalf("export limit = %d, want the limit plus one sentinel", fake.exportLimit)
+	}
+	if fake.params.GlobalVisible {
+		t.Fatal("a tenant-scoped export was run as globally visible")
+	}
+	if len(fake.params.TenantIDs) != 1 || fake.params.TenantIDs[0] != queryTenantID {
+		t.Fatalf("tenant ids = %v", fake.params.TenantIDs)
+	}
+	if !result.To.Equal(now) || result.To.Sub(result.From) != defaultExportWindow {
+		t.Fatalf("default export window = %s to %s", result.From, result.To)
+	}
+	if len(result.Events) != 1 || result.Events[0].ID == "" {
+		t.Fatalf("exported events = %+v", result.Events)
+	}
+}
+
+func TestExportDeniesCallersWithoutAuditVisibilityAndRejectsBadWindows(t *testing.T) {
+	t.Parallel()
+
+	fake := &fakeAuditStore{}
+	service := newQueryService(fake, []store.RoleBinding{
+		{Role: "viewer", ScopeType: "global"},
+	})
+	if _, err := service.Export(context.Background(), ExportInput{
+		UserID: queryUserID, Limit: 10, Now: time.Now().UTC(),
+	}); !errors.Is(err, rbac.ErrDenied) {
+		t.Fatalf("denied export error = %v", err)
+	}
+	if fake.exportLimit != 0 {
+		t.Fatal("a denied export reached the store")
+	}
+
+	allowed := newQueryService(fake, []store.RoleBinding{
+		{Role: "auditor", ScopeType: "tenant", TenantID: queryTenantID},
+	})
+	now := time.Date(2026, 2, 3, 4, 5, 6, 0, time.UTC)
+	for name, input := range map[string]ExportInput{
+		"limit too large": {UserID: queryUserID, Limit: MaxExportEvents + 1, Now: now},
+		"limit zero":      {UserID: queryUserID, Limit: 0, Now: now},
+		"window reversed": {
+			UserID: queryUserID, Limit: 10, Now: now, From: now, To: now.Add(-time.Hour),
+		},
+		"window too wide": {
+			UserID: queryUserID, Limit: 10, Now: now,
+			From: now.Add(-40 * 24 * time.Hour), To: now,
+		},
+	} {
+		if _, err := allowed.Export(context.Background(), input); !errors.Is(err, ErrInvalidQuery) {
+			t.Errorf("%s: Export() error = %v, want ErrInvalidQuery", name, err)
+		}
+	}
+}
+
+func TestExportRefusesToTruncateAtTheLimit(t *testing.T) {
+	t.Parallel()
+
+	records := make([]store.AuditRecord, 3)
+	for index := range records {
+		records[index] = store.AuditRecord{
+			ID:        "00000000-0000-4000-8000-00000000000" + string(rune('a'+index)),
+			ActorType: "user", ScopeType: "tenant", TenantID: queryTenantID,
+			Action: "auth.login", TargetType: "session", Result: "succeeded",
+			RequestID: "export-limit",
+		}
+	}
+	fake := &fakeAuditStore{records: records}
+	service := newQueryService(fake, []store.RoleBinding{
+		{Role: "auditor", ScopeType: "tenant", TenantID: queryTenantID},
+	})
+	now := time.Date(2026, 2, 3, 4, 5, 6, 0, time.UTC)
+	_, err := service.Export(context.Background(), ExportInput{
+		UserID: queryUserID, Limit: 2, Now: now,
+	})
+	if !errors.Is(err, ErrExportTooLarge) {
+		t.Fatalf("Export() error = %v, want ErrExportTooLarge", err)
+	}
+	if fake.exportLimit != 3 {
+		t.Fatalf("export limit = %d, want 3", fake.exportLimit)
 	}
 }

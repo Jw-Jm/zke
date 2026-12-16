@@ -8,11 +8,11 @@ import (
 	"strings"
 	"time"
 
-	"github.com/togettoyou/zke/pkg/server/airuntime"
-	"github.com/togettoyou/zke/pkg/server/aisession"
-	"github.com/togettoyou/zke/pkg/server/kubernetesresource"
-	"github.com/togettoyou/zke/pkg/server/rbac"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
+	"yce/pkg/server/airuntime"
+	"yce/pkg/server/aisession"
+	"yce/pkg/server/kubernetesresource"
+	"yce/pkg/server/rbac"
 )
 
 type workloadRevisionArguments struct {

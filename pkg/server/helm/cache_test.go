@@ -564,10 +564,11 @@ func TestRenamingARepositoryKeepsItsCache(t *testing.T) {
 
 	disabled := false
 	if _, err := service.UpdateRepository(context.Background(), testRepositoryID, RepositoryInput{
-		Name:        "the same repository, renamed",
-		Description: "and described",
-		URL:         server.URL,
-		Enabled:     &disabled,
+		Name:             "the same repository, renamed",
+		Description:      "and described",
+		URL:              server.URL,
+		CACertificatePEM: repository.CACertificatePEM,
+		Enabled:          &disabled,
 	}, "00000000-0000-4000-8000-000000000001"); err != nil {
 		t.Fatalf("UpdateRepository() = %v", err)
 	}

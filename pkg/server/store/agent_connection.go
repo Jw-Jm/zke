@@ -12,7 +12,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/togettoyou/zke/pkg/server/auditaction"
+	"yce/pkg/server/auditaction"
 )
 
 var (
@@ -550,12 +550,12 @@ func (store *AgentConnectionStore) WatchRevocations(
 	}
 	connection, err := store.pool.Acquire(ctx)
 	if err != nil {
-		return errors.New("acquire PostgreSQL connection for Agent revocations")
+		return errors.New("acquire database connection for Agent revocations")
 	}
 	defer connection.Release()
 	if _, err := connection.Exec(
 		ctx,
-		"LISTEN zke_agent_connection_revocations",
+		"LISTEN yce_agent_connection_revocations",
 	); err != nil {
 		return errors.New("listen for Agent connection revocations")
 	}
@@ -570,7 +570,7 @@ func (store *AgentConnectionStore) WatchRevocations(
 		defer cancelCleanup()
 		_, _ = connection.Exec(
 			cleanupContext,
-			"UNLISTEN zke_agent_connection_revocations",
+			"UNLISTEN yce_agent_connection_revocations",
 		)
 	}()
 

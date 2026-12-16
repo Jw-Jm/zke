@@ -9,10 +9,10 @@ import (
 	"strings"
 	"testing"
 
-	agentv1 "github.com/togettoyou/zke/api/agent/v1"
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/types"
+	agentv1 "yce/api/agent/v1"
 )
 
 func writeSecretList(
@@ -35,9 +35,9 @@ func platformSecret() *corev1.Secret {
 	return &corev1.Secret{
 		TypeMeta: metav1.TypeMeta{APIVersion: "v1", Kind: "Secret"},
 		ObjectMeta: metav1.ObjectMeta{
-			Name: "zke-agent-enrollment", Namespace: "zke-system",
+			Name: "yce-agent-enrollment", Namespace: "yce-system",
 			UID: types.UID("platform-uid"), ResourceVersion: "3",
-			Labels: map[string]string{"app.kubernetes.io/managed-by": "zke-server"},
+			Labels: map[string]string{"app.kubernetes.io/managed-by": "yce-server"},
 		},
 		Type: corev1.SecretTypeOpaque,
 		Data: map[string][]byte{"token": []byte("enrollment-token")},
@@ -132,7 +132,7 @@ func TestPlatformSecretsUseTheSameSecretServiceAfterAuthorization(t *testing.T) 
 		handle: func(_ context.Context, _ string, request *agentv1.ResourceRequest, responseBody io.Writer) (*agentv1.ResourceResponse, error) {
 			if request.GetVerb() == agentv1.ResourceVerb_RESOURCE_VERB_LIST {
 				neighbour := workloadSecret()
-				neighbour.Namespace = "zke-system"
+				neighbour.Namespace = "yce-system"
 				return writeSecretList(t, responseBody, platformSecret(), neighbour), nil
 			}
 			return writeKubernetesObject(t, responseBody, platformSecret()), nil
@@ -148,29 +148,29 @@ func TestPlatformSecretsUseTheSameSecretServiceAfterAuthorization(t *testing.T) 
 	ctx := context.Background()
 
 	page, err := service.ListSecrets(ctx, ListSecretsInput{
-		ClusterID: testClusterID, Namespace: "zke-system", Limit: 25,
+		ClusterID: testClusterID, Namespace: "yce-system", Limit: 25,
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(page.Secrets) != 2 || page.Secrets[0].Name != "zke-agent-enrollment" {
+	if len(page.Secrets) != 2 || page.Secrets[0].Name != "yce-agent-enrollment" {
 		t.Fatalf("platform Secret was not returned: %+v", page.Secrets)
 	}
 
 	if _, err := service.GetSecret(
-		ctx, testClusterID, "zke-system", "zke-agent-enrollment",
+		ctx, testClusterID, "yce-system", "yce-agent-enrollment",
 	); err != nil {
 		t.Fatalf("get error = %v", err)
 	}
 	if _, err := service.UpdateSecret(ctx, UpdateSecretInput{
-		ClusterID: testClusterID, Namespace: "zke-system", Name: "zke-agent-enrollment",
+		ClusterID: testClusterID, Namespace: "yce-system", Name: "yce-agent-enrollment",
 		UID: "platform-uid", ResourceVersion: "3", Data: map[string]string{},
 		Confirm: true, IdempotencyKey: "secret-update-0002",
 	}); err != nil {
 		t.Fatalf("update error = %v", err)
 	}
 	if err := service.DeleteSecret(ctx, DeleteSecretInput{
-		ClusterID: testClusterID, Namespace: "zke-system", Name: "zke-agent-enrollment",
+		ClusterID: testClusterID, Namespace: "yce-system", Name: "yce-agent-enrollment",
 		UID: "platform-uid", ResourceVersion: "3",
 		Confirm: true, IdempotencyKey: "secret-delete-0002",
 	}); err != nil {
@@ -223,7 +223,7 @@ func TestCreateSecretRejectsPlatformLabelAndTokenType(t *testing.T) {
 		Data: map[string]string{"password": "aHVudGVyMg=="}, Confirm: true,
 	}
 	labelled := base
-	labelled.Labels = map[string]string{"app.kubernetes.io/managed-by": "zke-server"}
+	labelled.Labels = map[string]string{"app.kubernetes.io/managed-by": "yce-server"}
 	if _, err := createSecretObject(labelled); !errors.Is(err, ErrInvalidInput) {
 		t.Fatalf("error = %v, want invalid input for a platform label", err)
 	}
@@ -254,7 +254,7 @@ func TestSecretYAMLAccessStaysOnSecrets(t *testing.T) {
 			if !request.GetSecretAccess() {
 				t.Fatalf("YAML read did not ask for Secret access: %+v", request)
 			}
-			if request.GetName() == "zke-agent-enrollment" {
+			if request.GetName() == "yce-agent-enrollment" {
 				return writeKubernetesObject(t, responseBody, platformSecret()), nil
 			}
 			return writeKubernetesObject(t, responseBody, workloadSecret()), nil
@@ -273,7 +273,7 @@ func TestSecretYAMLAccessStaysOnSecrets(t *testing.T) {
 
 	if _, err := access.GetResource(ctx, GetResourceInput{
 		ClusterID: testClusterID, Resource: SecretResourceIdentity(),
-		Namespace: "zke-system", Name: "zke-agent-enrollment",
+		Namespace: "yce-system", Name: "yce-agent-enrollment",
 	}); err != nil {
 		t.Fatalf("platform Secret error = %v", err)
 	}
@@ -314,7 +314,7 @@ func TestSecretManifestGuard(t *testing.T) {
 	retyped := workloadSecret()
 	retyped.Type = corev1.SecretTypeDockerConfigJson
 	claimed := workloadSecret()
-	claimed.Labels = map[string]string{"app.kubernetes.io/managed-by": "zke-server"}
+	claimed.Labels = map[string]string{"app.kubernetes.io/managed-by": "yce-server"}
 	edited := workloadSecret()
 	edited.Data = map[string][]byte{"password": []byte("hunter3")}
 
@@ -327,7 +327,7 @@ func TestSecretManifestGuard(t *testing.T) {
 		{name: "a changed value", current: workloadSecret(), submitted: edited},
 		{name: "an immutable Secret", current: immutable, submitted: edited, want: ErrSecretImmutable},
 		{name: "a changed type", current: workloadSecret(), submitted: retyped, want: ErrSecretTypeImmutable},
-		{name: "claiming ZKE's label", current: workloadSecret(), submitted: claimed, want: ErrPlatformLabelClaimed},
+		{name: "claiming YCE's label", current: workloadSecret(), submitted: claimed, want: ErrPlatformLabelClaimed},
 	}
 	for _, testCase := range testCases {
 		testCase := testCase

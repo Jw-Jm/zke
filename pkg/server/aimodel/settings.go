@@ -1,4 +1,4 @@
-// Package aimodel owns how ZKE reaches a model: what an operator configured,
+// Package aimodel owns how YCE reaches a model: what an operator configured,
 // and the single outbound call that checks whether that configuration works.
 //
 // It is deliberately the only place in the Server that holds an API Key in a
@@ -15,8 +15,8 @@ import (
 	"time"
 	"unicode"
 
-	"github.com/togettoyou/zke/pkg/server/store"
-	"github.com/togettoyou/zke/pkg/shared/validation"
+	"yce/pkg/server/store"
+	"yce/pkg/shared/validation"
 )
 
 var (
@@ -83,6 +83,7 @@ type Settings struct {
 	Model               string
 	APIProtocol         APIProtocol
 	APIKeyConfigured    bool
+	APIKeyKeyVersion    string
 	ContextWindowTokens int
 	MaxOutputTokens     int
 	RequestTimeout      time.Duration
@@ -152,6 +153,7 @@ type Service struct {
 	store     Store
 	prober    Prober
 	generator Generator
+	onChange  func(context.Context)
 }
 
 func NewService(settingsStore Store, prober Prober) *Service {
@@ -160,6 +162,13 @@ func NewService(settingsStore Store, prober Prober) *Service {
 		service.generator = generator
 	}
 	return service
+}
+
+// SetOnChange installs a synchronous best-effort hook invoked after a settings
+// save succeeds. It lets the deployment publisher write the new target before
+// the save response returns so an immediate connectivity test sees it.
+func (service *Service) SetOnChange(onChange func(context.Context)) {
+	service.onChange = onChange
 }
 
 // Complete calls the enabled endpoint without exposing its credential. The
@@ -228,6 +237,9 @@ func (service *Service) Update(ctx context.Context, input SettingsInput) (Settin
 	if err != nil {
 		return Settings{}, err
 	}
+	if service.onChange != nil {
+		service.onChange(ctx)
+	}
 	return settingsFromStore(updated), nil
 }
 
@@ -287,6 +299,7 @@ func settingsFromStore(stored store.AIModelSettings) Settings {
 		Model:               stored.Model,
 		APIProtocol:         APIProtocol(stored.APIProtocol),
 		APIKeyConfigured:    stored.APIKey != "",
+		APIKeyKeyVersion:    stored.APIKeyKeyVersion,
 		ContextWindowTokens: int(stored.ContextWindowTokens),
 		MaxOutputTokens:     int(stored.MaxOutputTokens),
 		RequestTimeout:      stored.RequestTimeout,
@@ -347,7 +360,7 @@ func normalizeSettingsInput(input SettingsInput) (SettingsInput, error) {
 }
 
 // normalizeBaseURL accepts an empty value — that is the unconfigured state —
-// and otherwise requires an absolute http(s) URL naming a host.
+// and otherwise requires an absolute https URL naming a host.
 //
 // Query and fragment are refused rather than dropped: the Server appends an
 // operation path to this value, and a stored query string would end up in the
@@ -365,8 +378,8 @@ func normalizeBaseURL(value string) (string, error) {
 	if err != nil {
 		return "", invalidInput("接入地址不是合法的 URL")
 	}
-	if parsed.Scheme != "http" && parsed.Scheme != "https" {
-		return "", invalidInput("接入地址必须以 http:// 或 https:// 开头")
+	if parsed.Scheme != "https" {
+		return "", invalidInput("接入地址必须以 https:// 开头；不提供明文 HTTP 接入")
 	}
 	if parsed.Host == "" {
 		return "", invalidInput("接入地址必须包含主机名")

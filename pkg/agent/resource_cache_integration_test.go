@@ -7,8 +7,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/togettoyou/zke/pkg/agent/resourcecache"
-	"github.com/togettoyou/zke/pkg/server/kubernetesresource"
 	corev1 "k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/api/resource"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
@@ -17,6 +15,8 @@ import (
 	"k8s.io/apimachinery/pkg/runtime/schema"
 	"k8s.io/apimachinery/pkg/types"
 	dynamicfake "k8s.io/client-go/dynamic/fake"
+	"yce/pkg/agent/resourcecache"
+	"yce/pkg/server/kubernetesresource"
 )
 
 func cachePod(t *testing.T, name string, cpu string, memory string) *unstructured.Unstructured {
@@ -77,7 +77,7 @@ func TestOverviewSnapshotOverRealQUIC(t *testing.T) {
 		t,
 		connectionServices{
 			resourceHandler: newKubernetesResourceHandler(
-				client, nil, limits.maxBodyBytes, 0, "zke-system",
+				client, nil, limits.maxBodyBytes, 0, "yce-system",
 			),
 			resourceCacheHandler: newKubernetesResourceCacheHandler(
 				cache, limits.maxBodyBytes, 0,
@@ -175,7 +175,7 @@ func TestOverviewSnapshotFallsBackForAnAgentWithoutACache(t *testing.T) {
 				nil,
 				limits.maxBodyBytes,
 				0,
-				"zke-system",
+				"yce-system",
 			),
 		},
 		limits,

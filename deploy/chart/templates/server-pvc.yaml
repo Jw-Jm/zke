@@ -2,10 +2,10 @@
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
-  name: {{ include "zke.server.fullname" . }}-data
+  name: {{ include "yce.server.fullname" . }}-data
   labels:
-    {{- include "zke.labels" . | nindent 4 }}
-    {{- include "zke.server.selectorLabels" . | nindent 4 }}
+    {{- include "yce.labels" . | nindent 4 }}
+    {{- include "yce.server.selectorLabels" . | nindent 4 }}
 spec:
   accessModes:
     {{- toYaml .Values.server.persistence.accessModes | nindent 4 }}

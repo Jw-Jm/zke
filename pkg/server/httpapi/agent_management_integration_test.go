@@ -11,14 +11,14 @@ import (
 	"testing"
 	"time"
 
-	"github.com/togettoyou/zke/pkg/server/agentconn"
-	"github.com/togettoyou/zke/pkg/server/agentmanagement"
-	"github.com/togettoyou/zke/pkg/server/agentstatus"
-	"github.com/togettoyou/zke/pkg/server/audit"
-	"github.com/togettoyou/zke/pkg/server/auth"
-	"github.com/togettoyou/zke/pkg/server/enrollment"
-	"github.com/togettoyou/zke/pkg/server/rbac"
-	"github.com/togettoyou/zke/pkg/server/store"
+	"yce/pkg/server/agentconn"
+	"yce/pkg/server/agentmanagement"
+	"yce/pkg/server/agentstatus"
+	"yce/pkg/server/audit"
+	"yce/pkg/server/auth"
+	"yce/pkg/server/enrollment"
+	"yce/pkg/server/rbac"
+	"yce/pkg/server/store"
 )
 
 type fakeAgentConnections struct {

@@ -6,7 +6,7 @@ import (
 	"net/http"
 	"testing"
 
-	agentv1 "github.com/togettoyou/zke/api/agent/v1"
+	agentv1 "yce/api/agent/v1"
 )
 
 func TestServiceListsNodeAndPodMetrics(t *testing.T) {

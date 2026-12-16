@@ -5,10 +5,10 @@ import "testing"
 func TestManifestProtectedNamespacesRequireIndependentGrants(t *testing.T) {
 	t.Parallel()
 	configMap := ResourceIdentity{Version: "v1", Resource: "configmaps"}
-	target := ManifestTarget{Namespace: "zke-system", Name: "agent-config"}
+	target := ManifestTarget{Namespace: "yce-system", Name: "agent-config"}
 
 	ordinary := NewManifestAccess(NewService(nil), ManifestGrant{
-		AgentNamespace: "zke-system",
+		AgentNamespace: "yce-system",
 		ResourceUpdate: true,
 	})
 	requirement, allowed, err := ordinary.RequirementForApply(configMap, false, target)
@@ -17,7 +17,7 @@ func TestManifestProtectedNamespacesRequireIndependentGrants(t *testing.T) {
 	}
 
 	protected := NewManifestAccess(NewService(nil), ManifestGrant{
-		AgentNamespace:       "zke-system",
+		AgentNamespace:       "yce-system",
 		AgentNamespaceManage: true,
 	})
 	requirement, allowed, err = protected.RequirementForApply(configMap, false, target)

@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"testing"
 
-	agentv1 "github.com/togettoyou/zke/api/agent/v1"
+	agentv1 "yce/api/agent/v1"
 )
 
 // kubernetesListBody is a body shaped like what the Agent actually returns: a
@@ -54,7 +54,7 @@ func kubernetesListBody(items int) []byte {
 			},
 			Labels: map[string]string{
 				"app":                          fmt.Sprintf("service-%03d", index%200),
-				"app.kubernetes.io/managed-by": "zke",
+				"app.kubernetes.io/managed-by": "yce",
 			},
 		})
 	}

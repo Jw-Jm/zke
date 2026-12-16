@@ -77,7 +77,7 @@ linters:
     staticcheck:
       checks:
         - all
-        # ST1005: ZKE capitalizes its domain nouns (Agent, Cluster, Server,
+        # ST1005: YCE capitalizes its domain nouns (Agent, Cluster, Server,
         # Tenant, Project) in error strings on purpose, so that a message reads
         # the same way in an error, a log line and the documentation.
         - -ST1005

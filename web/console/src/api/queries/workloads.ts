@@ -193,7 +193,7 @@ export type WorkloadCreateSpec = Omit<KubernetesCreateWorkloadRequest, "dry_run"
  * it, so an unused field has to be absent, not empty. The Pod selector is not in
  * the body at all: the Server derives it for long-running controllers and lets
  * Kubernetes derive it from the controller UID for Jobs. The reserved
- * `zke.io/workload-id` label cannot be supplied by the client.
+ * `yce.io/workload-id` label cannot be supplied by the client.
  */
 export function useCreateWorkload() {
   const invalidate = useWorkloadInvalidation();

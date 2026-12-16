@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
-	httpmiddleware "github.com/togettoyou/zke/pkg/server/httpapi/middleware"
+	httpmiddleware "yce/pkg/server/httpapi/middleware"
 )
 
 const readinessTimeout = 2 * time.Second

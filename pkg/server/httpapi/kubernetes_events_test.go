@@ -13,14 +13,14 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
-	agentv1 "github.com/togettoyou/zke/api/agent/v1"
-	"github.com/togettoyou/zke/pkg/server/auth"
-	httpmiddleware "github.com/togettoyou/zke/pkg/server/httpapi/middleware"
-	"github.com/togettoyou/zke/pkg/server/podexec"
-	"github.com/togettoyou/zke/pkg/server/resourcewatch"
-	"github.com/togettoyou/zke/pkg/shared/agentprotocol"
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	agentv1 "yce/api/agent/v1"
+	"yce/pkg/server/auth"
+	httpmiddleware "yce/pkg/server/httpapi/middleware"
+	"yce/pkg/server/podexec"
+	"yce/pkg/server/resourcewatch"
+	"yce/pkg/shared/agentprotocol"
 )
 
 type fakeEventWatchService struct {

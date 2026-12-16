@@ -7,9 +7,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/togettoyou/zke/pkg/server/airuntime"
-	"github.com/togettoyou/zke/pkg/server/kubernetesresource"
-	"github.com/togettoyou/zke/pkg/server/rbac"
+	"yce/pkg/server/airuntime"
+	"yce/pkg/server/kubernetesresource"
+	"yce/pkg/server/rbac"
 )
 
 type recordingWorkloadWriter struct {
@@ -65,7 +65,7 @@ func ordinaryScope() staticScopeResolver {
 	return staticScopeResolver{scope: rbac.ResolvedScope{
 		TenantID:       "6f1f4a2c-f69c-43a3-b2d1-26d352e74ce8",
 		ProjectID:      "2e9fdca3-acde-43a5-aed9-977f58f780e3",
-		AgentNamespace: "zke-system",
+		AgentNamespace: "yce-system",
 	}}
 }
 
@@ -202,7 +202,7 @@ func TestWorkloadScaleUsesProtectedNamespacePermissions(t *testing.T) {
 		permission rbac.Permission
 	}{
 		{namespace: "kube-system", permission: rbac.PermissionClusterSystemNamespaceManage},
-		{namespace: "zke-system", permission: rbac.PermissionClusterAgentNamespaceManage},
+		{namespace: "yce-system", permission: rbac.PermissionClusterAgentNamespaceManage},
 	} {
 		t.Run(test.namespace, func(t *testing.T) {
 			result := workloadScaleResult()
@@ -256,7 +256,7 @@ func TestPreviewWorkloadRollbackReportsCurrentRevision(t *testing.T) {
 	}, Config{})
 	result, err := catalogue.Invoke(context.Background(), airuntime.ToolInvocation{
 		Name: toolPreviewWorkloadRollback, ClusterID: testClusterID, UserID: testUserID,
-		Arguments: json.RawMessage(`{"kind":"Deployment","namespace":"zke-system","name":"metrics","revision":1,"uid":"uid","resource_version":"8"}`),
+		Arguments: json.RawMessage(`{"kind":"Deployment","namespace":"yce-system","name":"metrics","revision":1,"uid":"uid","resource_version":"8"}`),
 	})
 	if err != nil || !result.Failed || result.Denied || !strings.Contains(result.Text, "current=false") {
 		t.Fatalf("current revision result=%+v error=%v", result, err)

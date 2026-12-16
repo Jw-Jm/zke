@@ -7,15 +7,26 @@ import (
 	"strings"
 	"time"
 
-	"github.com/togettoyou/zke/pkg/server/auth"
-	"github.com/togettoyou/zke/pkg/server/rbac"
-	"github.com/togettoyou/zke/pkg/server/store"
-	"github.com/togettoyou/zke/pkg/shared/identifier"
-	"github.com/togettoyou/zke/pkg/shared/pagination"
-	"github.com/togettoyou/zke/pkg/shared/validation"
+	"yce/pkg/server/auth"
+	"yce/pkg/server/rbac"
+	"yce/pkg/server/store"
+	"yce/pkg/shared/identifier"
+	"yce/pkg/shared/pagination"
+	"yce/pkg/shared/validation"
 )
 
-const maxDisplayNameBytes = 253
+const (
+	maxDisplayNameBytes   = 253
+	maxApprovalReasonSize = 1024
+	// A grant may be long-lived but not effectively permanent: an expiry is a
+	// control, and one five years out is the same as none. Five years leaves
+	// room for long secondments without creating a binding nobody will revisit.
+	maxGrantLifetime = 5 * 365 * 24 * time.Hour
+	// A pending request is a proposed grant. It should be decided in the same
+	// working session or not at all, so it lapses rather than waiting for the
+	// approver to notice weeks later.
+	approvalRequestLifetime = 24 * time.Hour
+)
 
 var (
 	ErrInvalidInput = errors.New("invalid access management input")
@@ -56,6 +67,33 @@ var (
 	ErrTargetAuthorityExceeded = errors.New(
 		"target user holds permissions the actor does not hold",
 	)
+	ErrApprovalRequired     = errors.New("second administrator approval is required")
+	ErrApprovalNotFound     = errors.New("role binding approval not found")
+	ErrApprovalConflict     = errors.New("role binding approval already decided")
+	ErrApprovalSelfDecision = errors.New("cannot decide your own approval request")
+	ErrApprovalExpired      = errors.New("role binding approval has expired")
+	// The approval will not be granted because what it describes no longer
+	// holds: the role's permissions changed, or the requester is no longer
+	// active/authorized. Both need a fresh request rather than an override.
+	ErrApprovalRoleChanged      = errors.New("role permissions changed after the request")
+	ErrApprovalRequesterInvalid = errors.New("approval requester is no longer authorized")
+	// A role bound at global scope is a live grant; widening it would hand
+	// authority to its holders without the approved-binding workflow. The
+	// operator's next move is a new role and a normal approval request.
+	ErrRoleBoundPrivilege = errors.New(
+		"a globally bound role cannot gain management authority through an edit",
+	)
+	ErrApprovalManagerRequired = errors.New(
+		"approval actions require the global rbac.manage permission",
+	)
+	// A role or binding write is itself a `rbac.manage` action. Losing the
+	// permission while the request waits on the authorization lock is refused
+	// even when the actor still holds the ordinary permissions being written.
+	ErrManagerRequired = errors.New(
+		"access management requires an active global rbac.manage permission",
+	)
+	// The last durable administrator cannot be replaced by a temporary one.
+	ErrPermanentAdminRequired = errors.New("an active permanent global administrator is required")
 )
 
 type Config struct {
@@ -65,7 +103,7 @@ type Config struct {
 type Service struct {
 	store          Store
 	passwordHashes chan struct{}
-	// Used for an early, user-facing ceiling refusal. The PostgreSQL store
+	// Used for an early, user-facing ceiling refusal. the database store
 	// repeats the decision in the write transaction; this preflight is not the
 	// security boundary because permissions may change before the write starts.
 	permissions PermissionAuthority
@@ -172,6 +210,10 @@ type RoleBinding struct {
 	TenantID  string
 	ProjectID string
 	CreatedAt time.Time
+	// Nil means the grant does not expire. Authorization compares the stored
+	// value against the database clock on every request, so this is a live
+	// control rather than a label on the row.
+	ExpiresAt *time.Time
 	// The subject's own names, resolved alongside the binding. Empty when the
 	// subject row is gone; the binding is still reported so it can be removed.
 	SubjectUsername    string
@@ -184,6 +226,7 @@ type CreateRoleBindingInput struct {
 	ScopeType   string
 	TenantID    string
 	ProjectID   string
+	ExpiresAt   *time.Time
 	ActorUserID string
 	RequestID   string
 	Now         time.Time
@@ -200,6 +243,66 @@ type DeleteRoleBindingInput struct {
 	ActorUserID string
 	RequestID   string
 	Now         time.Time
+}
+
+// RoleBindingApproval is a proposed privileged grant awaiting a second
+// administrator. It carries the exact grant that will be written if approved:
+// subject, role, scope and expiry, not a description of one.
+type RoleBindingApproval struct {
+	ID               string
+	SubjectID        string
+	Role             string
+	ScopeType        string
+	TenantID         string
+	ProjectID        string
+	GrantExpiresAt   *time.Time
+	RequestExpiresAt time.Time
+	Status           string
+	RequestedBy      string
+	RequestedByName  string
+	Reason           string
+	DecidedBy        string
+	DecidedByName    string
+	DecidedAt        *time.Time
+	RoleBindingID    string
+	CreatedAt        time.Time
+}
+
+type ListRoleBindingApprovalsInput struct {
+	Status string
+	Now    time.Time
+	Page   pagination.Request
+}
+
+type RoleBindingApprovalPage struct {
+	Approvals []RoleBindingApproval
+	Page      pagination.Result
+}
+
+type RequestRoleBindingApprovalInput struct {
+	SubjectID   string
+	Role        string
+	ScopeType   string
+	TenantID    string
+	ProjectID   string
+	ExpiresAt   *time.Time
+	Reason      string
+	ActorUserID string
+	RequestID   string
+	Now         time.Time
+}
+
+type DecideRoleBindingApprovalInput struct {
+	ApprovalID  string
+	Confirm     bool
+	ActorUserID string
+	RequestID   string
+	Now         time.Time
+}
+
+type ApproveRoleBindingApprovalResult struct {
+	RoleBinding RoleBinding
+	Approval    RoleBindingApproval
 }
 
 func NewService(
@@ -468,6 +571,7 @@ func (service *Service) CreateRoleBinding(
 	if !validRoleScope(
 		input.Role, input.ScopeType, input.TenantID, input.ProjectID,
 	) || !validation.IsUUID(input.SubjectID) ||
+		!validGrantExpiry(input.ExpiresAt, input.Now) ||
 		!validActorRequest(input.ActorUserID, input.RequestID, input.Now) {
 		return CreateRoleBindingResult{}, ErrInvalidInput
 	}
@@ -506,6 +610,7 @@ func (service *Service) CreateRoleBinding(
 			ScopeType:   input.ScopeType,
 			TenantID:    input.TenantID,
 			ProjectID:   input.ProjectID,
+			ExpiresAt:   input.ExpiresAt,
 			ActorUserID: input.ActorUserID,
 			RequestID:   input.RequestID,
 			Now:         input.Now,
@@ -518,6 +623,12 @@ func (service *Service) CreateRoleBinding(
 		return CreateRoleBindingResult{}, ErrNotFound
 	case errors.Is(err, store.ErrGlobalAdminRequired):
 		return CreateRoleBindingResult{}, ErrGlobalAdminRequired
+	case errors.Is(err, store.ErrGlobalAdminPermanentRequired):
+		return CreateRoleBindingResult{}, ErrPermanentAdminRequired
+	case errors.Is(err, store.ErrApprovalRequired):
+		return CreateRoleBindingResult{}, ErrApprovalRequired
+	case errors.Is(err, store.ErrManagerRequired):
+		return CreateRoleBindingResult{}, ErrManagerRequired
 	case errors.Is(err, store.ErrRoleGrantForbidden):
 		return CreateRoleBindingResult{}, detailedOrSentinel(err, ErrPermissionEscalation)
 	case errors.Is(err, store.ErrRoleBindingConflict),
@@ -562,11 +673,288 @@ func (service *Service) DeleteRoleBinding(
 		return RoleBinding{}, ErrGlobalAdminRequired
 	case errors.Is(err, store.ErrRoleRevokeForbidden):
 		return RoleBinding{}, detailedOrSentinel(err, ErrPermissionRevocation)
+	case errors.Is(err, store.ErrManagerRequired):
+		return RoleBinding{}, ErrManagerRequired
 	case err != nil:
 		return RoleBinding{}, err
 	default:
 		return roleBindingFromStore(item), nil
 	}
+}
+
+// ListRoleBindingApprovals returns one page of proposed grants. A pending
+// request past its decision deadline is reported as expired without rewriting
+// the row: reads never mutate, and approval refuses it just the same.
+func (service *Service) ListRoleBindingApprovals(
+	ctx context.Context,
+	input ListRoleBindingApprovalsInput,
+) (RoleBindingApprovalPage, error) {
+	if input.Page.Validate() != nil ||
+		input.Now.IsZero() ||
+		!allowedValue(input.Status, "pending", "approved", "rejected", "expired") {
+		return RoleBindingApprovalPage{}, ErrInvalidInput
+	}
+	stored, total, err := service.store.ListRoleBindingApprovals(
+		ctx,
+		store.ListRoleBindingApprovalsParams{
+			Status: input.Status,
+			Now:    input.Now,
+			Page:   input.Page,
+		},
+	)
+	if err != nil {
+		return RoleBindingApprovalPage{}, err
+	}
+	result := make([]RoleBindingApproval, 0, len(stored))
+	for _, item := range stored {
+		result = append(result, roleBindingApprovalFromStore(item, input.Now))
+	}
+	return RoleBindingApprovalPage{
+		Approvals: result,
+		Page:      pagination.NewResult(input.Page, total, len(result)),
+	}, nil
+}
+
+func (service *Service) GetRoleBindingApproval(
+	ctx context.Context,
+	approvalID string,
+	now time.Time,
+) (RoleBindingApproval, error) {
+	if !validation.IsUUID(approvalID) || now.IsZero() {
+		return RoleBindingApproval{}, ErrInvalidInput
+	}
+	item, err := service.store.GetRoleBindingApproval(ctx, approvalID)
+	if errors.Is(err, store.ErrRoleBindingApprovalNotFound) {
+		return RoleBindingApproval{}, ErrApprovalNotFound
+	}
+	if err != nil {
+		return RoleBindingApproval{}, err
+	}
+	return roleBindingApprovalFromStore(item, now), nil
+}
+
+func (service *Service) RequestRoleBindingApproval(
+	ctx context.Context,
+	input RequestRoleBindingApprovalInput,
+) (RoleBindingApproval, error) {
+	if !validRoleScope(
+		input.Role, input.ScopeType, input.TenantID, input.ProjectID,
+	) || !validation.IsUUID(input.SubjectID) ||
+		strings.TrimSpace(input.Reason) != input.Reason ||
+		len(input.Reason) > maxApprovalReasonSize ||
+		!validGrantExpiry(input.ExpiresAt, input.Now) ||
+		!validActorRequest(input.ActorUserID, input.RequestID, input.Now) {
+		return RoleBindingApproval{}, ErrInvalidInput
+	}
+	role, err := service.store.FindRoleByName(ctx, input.Role)
+	if errors.Is(err, store.ErrRoleNotFound) {
+		return RoleBindingApproval{}, ErrNotFound
+	}
+	if err != nil {
+		return RoleBindingApproval{}, err
+	}
+	if err := service.ensureWithinActorCeiling(
+		ctx, input.ActorUserID, role.Permissions,
+	); err != nil {
+		return RoleBindingApproval{}, err
+	}
+	if err := ensureScopeCanCarry(input.ScopeType, role.Permissions); err != nil {
+		return RoleBindingApproval{}, err
+	}
+	id, err := identifier.NewUUID()
+	if err != nil {
+		return RoleBindingApproval{}, err
+	}
+	// A request cannot need deciding longer than the grant it proposes would
+	// last: the grant expiry is the earlier deadline when it falls inside the
+	// standard request window.
+	requestExpiresAt := input.Now.Add(approvalRequestLifetime)
+	if input.ExpiresAt != nil && input.ExpiresAt.Before(requestExpiresAt) {
+		requestExpiresAt = *input.ExpiresAt
+	}
+	item, _, err := service.store.RequestRoleBindingApproval(
+		ctx,
+		store.RequestRoleBindingApprovalParams{
+			ID:               id,
+			SubjectID:        input.SubjectID,
+			Role:             input.Role,
+			ScopeType:        input.ScopeType,
+			TenantID:         input.TenantID,
+			ProjectID:        input.ProjectID,
+			GrantExpiresAt:   input.ExpiresAt,
+			RequestExpiresAt: requestExpiresAt,
+			RequestedBy:      input.ActorUserID,
+			Reason:           input.Reason,
+			RequestID:        input.RequestID,
+			Now:              input.Now,
+		},
+	)
+	switch {
+	case errors.Is(err, store.ErrAccessStateConflict):
+		return RoleBindingApproval{}, ErrNotFound
+	case errors.Is(err, store.ErrAccessUserNotFound):
+		return RoleBindingApproval{}, ErrNotFound
+	case errors.Is(err, store.ErrRoleNotFound):
+		return RoleBindingApproval{}, ErrNotFound
+	case errors.Is(err, store.ErrGlobalAdminRequired):
+		return RoleBindingApproval{}, ErrGlobalAdminRequired
+	case errors.Is(err, store.ErrGlobalAdminPermanentRequired):
+		return RoleBindingApproval{}, ErrPermanentAdminRequired
+	case errors.Is(err, store.ErrRoleGrantForbidden):
+		return RoleBindingApproval{}, detailedOrSentinel(err, ErrPermissionEscalation)
+	case errors.Is(err, store.ErrApprovalManagerRequired):
+		return RoleBindingApproval{}, ErrApprovalManagerRequired
+	case errors.Is(err, store.ErrRoleBindingApprovalConflict):
+		return RoleBindingApproval{}, ErrApprovalConflict
+	case err != nil:
+		return RoleBindingApproval{}, err
+	default:
+		return roleBindingApprovalFromStore(item, input.Now), nil
+	}
+}
+
+func (service *Service) ApproveRoleBindingApproval(
+	ctx context.Context,
+	input DecideRoleBindingApprovalInput,
+) (ApproveRoleBindingApprovalResult, error) {
+	if !input.Confirm ||
+		!validation.IsUUID(input.ApprovalID) ||
+		!validActorRequest(input.ActorUserID, input.RequestID, input.Now) {
+		return ApproveRoleBindingApprovalResult{}, ErrInvalidInput
+	}
+	id, err := identifier.NewUUID()
+	if err != nil {
+		return ApproveRoleBindingApprovalResult{}, err
+	}
+	binding, approval, err := service.store.ApproveRoleBindingApproval(
+		ctx,
+		store.ApproveRoleBindingApprovalParams{
+			ApprovalID: input.ApprovalID,
+			BindingID:  id,
+			ApprovedBy: input.ActorUserID,
+			RequestID:  input.RequestID,
+			Now:        input.Now,
+		},
+	)
+	switch {
+	case errors.Is(err, store.ErrRoleBindingApprovalNotFound):
+		return ApproveRoleBindingApprovalResult{}, ErrApprovalNotFound
+	case errors.Is(err, store.ErrRoleBindingApprovalConflict):
+		return ApproveRoleBindingApprovalResult{}, ErrApprovalConflict
+	case errors.Is(err, store.ErrRoleBindingApprovalSelfDecision):
+		return ApproveRoleBindingApprovalResult{}, ErrApprovalSelfDecision
+	case errors.Is(err, store.ErrRoleBindingApprovalExpired):
+		return ApproveRoleBindingApprovalResult{}, ErrApprovalExpired
+	case errors.Is(err, store.ErrRoleBindingApprovalRoleChanged):
+		return ApproveRoleBindingApprovalResult{}, ErrApprovalRoleChanged
+	case errors.Is(err, store.ErrRoleBindingApprovalRequesterInvalid):
+		return ApproveRoleBindingApprovalResult{}, ErrApprovalRequesterInvalid
+	case errors.Is(err, store.ErrGlobalAdminRequired):
+		return ApproveRoleBindingApprovalResult{}, ErrGlobalAdminRequired
+	case errors.Is(err, store.ErrGlobalAdminPermanentRequired):
+		return ApproveRoleBindingApprovalResult{}, ErrPermanentAdminRequired
+	case errors.Is(err, store.ErrRoleGrantForbidden):
+		return ApproveRoleBindingApprovalResult{}, detailedOrSentinel(err, ErrPermissionEscalation)
+	case errors.Is(err, store.ErrApprovalManagerRequired):
+		return ApproveRoleBindingApprovalResult{}, ErrApprovalManagerRequired
+	case errors.Is(err, store.ErrAccessUserNotFound),
+		errors.Is(err, store.ErrRoleNotFound):
+		return ApproveRoleBindingApprovalResult{}, ErrNotFound
+	case errors.Is(err, store.ErrRoleBindingConflict),
+		errors.Is(err, store.ErrAccessStateConflict):
+		return ApproveRoleBindingApprovalResult{}, ErrConflict
+	case err != nil:
+		return ApproveRoleBindingApprovalResult{}, err
+	default:
+		return ApproveRoleBindingApprovalResult{
+			RoleBinding: roleBindingFromStore(binding),
+			Approval:    roleBindingApprovalFromStore(approval, input.Now),
+		}, nil
+	}
+}
+
+func (service *Service) RejectRoleBindingApproval(
+	ctx context.Context,
+	input DecideRoleBindingApprovalInput,
+) (RoleBindingApproval, error) {
+	if !input.Confirm ||
+		!validation.IsUUID(input.ApprovalID) ||
+		!validActorRequest(input.ActorUserID, input.RequestID, input.Now) {
+		return RoleBindingApproval{}, ErrInvalidInput
+	}
+	approval, err := service.store.RejectRoleBindingApproval(
+		ctx,
+		store.RejectRoleBindingApprovalParams{
+			ApprovalID: input.ApprovalID,
+			RejectedBy: input.ActorUserID,
+			RequestID:  input.RequestID,
+			Now:        input.Now,
+		},
+	)
+	switch {
+	case errors.Is(err, store.ErrRoleBindingApprovalNotFound):
+		return RoleBindingApproval{}, ErrApprovalNotFound
+	case errors.Is(err, store.ErrRoleBindingApprovalConflict):
+		return RoleBindingApproval{}, ErrApprovalConflict
+	case errors.Is(err, store.ErrRoleBindingApprovalSelfDecision):
+		return RoleBindingApproval{}, ErrApprovalSelfDecision
+	case errors.Is(err, store.ErrRoleBindingApprovalExpired):
+		return RoleBindingApproval{}, ErrApprovalExpired
+	case errors.Is(err, store.ErrApprovalManagerRequired):
+		return RoleBindingApproval{}, ErrApprovalManagerRequired
+	case errors.Is(err, store.ErrAccessStateConflict):
+		return RoleBindingApproval{}, ErrConflict
+	case err != nil:
+		return RoleBindingApproval{}, err
+	default:
+		return roleBindingApprovalFromStore(approval, input.Now), nil
+	}
+}
+
+func roleBindingApprovalFromStore(
+	item store.RoleBindingApproval,
+	now time.Time,
+) RoleBindingApproval {
+	status := item.Status
+	if status == "pending" &&
+		(!now.Before(item.RequestExpiresAt) ||
+			(item.GrantExpiresAt != nil && !now.Before(*item.GrantExpiresAt))) {
+		status = "expired"
+	}
+	return RoleBindingApproval{
+		ID:               item.ID,
+		SubjectID:        item.SubjectID,
+		Role:             item.Role,
+		ScopeType:        item.ScopeType,
+		TenantID:         item.TenantID,
+		ProjectID:        item.ProjectID,
+		GrantExpiresAt:   item.GrantExpiresAt,
+		RequestExpiresAt: item.RequestExpiresAt,
+		Status:           status,
+		RequestedBy:      item.RequestedBy,
+		RequestedByName:  item.RequestedByName,
+		Reason:           item.Reason,
+		DecidedBy:        item.DecidedBy,
+		DecidedByName:    item.DecidedByName,
+		DecidedAt:        item.DecidedAt,
+		RoleBindingID:    item.RoleBindingID,
+		CreatedAt:        item.CreatedAt,
+	}
+}
+
+// A grant expiry is a control only while it is still in the future and not so
+// far away that nobody will revisit it. Nil stays valid: existing bindings and
+// deliberate permanent grants are not turned into expiring ones by a request
+// that simply omitted the field.
+func validGrantExpiry(expiresAt *time.Time, now time.Time) bool {
+	if expiresAt == nil {
+		return true
+	}
+	if now.IsZero() {
+		return false
+	}
+	return expiresAt.After(now.Add(time.Minute)) &&
+		!expiresAt.After(now.Add(maxGrantLifetime))
 }
 
 func (service *Service) hashPassword(
@@ -754,6 +1142,7 @@ func roleBindingFromStore(item store.ManagedRoleBinding) RoleBinding {
 		TenantID:           item.TenantID,
 		ProjectID:          item.ProjectID,
 		CreatedAt:          item.CreatedAt,
+		ExpiresAt:          item.ExpiresAt,
 		SubjectUsername:    item.SubjectUsername,
 		SubjectDisplayName: item.SubjectDisplayName,
 	}

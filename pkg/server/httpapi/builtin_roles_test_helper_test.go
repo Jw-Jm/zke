@@ -6,9 +6,9 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
-	"github.com/togettoyou/zke/pkg/server/rbac"
-	"github.com/togettoyou/zke/pkg/server/store"
-	"github.com/togettoyou/zke/pkg/server/store/migrations"
+	"yce/pkg/server/rbac"
+	"yce/pkg/server/store"
+	"yce/pkg/server/store/migrations"
 )
 
 // applyMigrations prepares a test database the way the Server prepares a real

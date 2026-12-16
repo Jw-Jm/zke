@@ -26,7 +26,7 @@ import {
 } from "./explore-series";
 
 /** Every chart in the monitoring application shares a crosshair. */
-const SYNC_KEY = "zke-monitoring";
+const SYNC_KEY = "yce-monitoring";
 
 /** Beyond this a table scrolls inside itself rather than pushing the page down. */
 const TABLE_MAX_HEIGHT = "26rem";
@@ -250,7 +250,7 @@ function ResultSummary({
       >
         执行中…
       </span>
-      <span className="zke-tnum">
+      <span className="yce-tnum">
         {instant ? "瞬时" : "区间"} · {series} 条序列 · {expressions} 条表达式
       </span>
     </p>
@@ -319,7 +319,7 @@ function OutcomeTable({
             rate windows is longer than any window is wide, and a heading that
             wraps to four lines pushes the table it labels off the screen. */}
         <span
-          className="zke-mono text-muted-foreground min-w-0 truncate text-[11px]"
+          className="yce-mono text-muted-foreground min-w-0 truncate text-[11px]"
           title={outcome.expression}
         >
           {outcome.expression}
@@ -346,7 +346,7 @@ function OutcomeTable({
                   <th
                     key={name}
                     scope="col"
-                    className="border-border text-subtle-foreground zke-mono border-b px-3 py-2 text-left font-normal"
+                    className="border-border text-subtle-foreground yce-mono border-b px-3 py-2 text-left font-normal"
                   >
                     {name}
                   </th>
@@ -371,7 +371,7 @@ function OutcomeTable({
                   {columns.map((name) => (
                     <td
                       key={name}
-                      className="text-muted-foreground zke-mono max-w-[22rem] truncate px-3 py-1.5"
+                      className="text-muted-foreground yce-mono max-w-[22rem] truncate px-3 py-1.5"
                       title={row.labels[name]}
                     >
                       {row.labels[name] ?? "—"}
@@ -411,7 +411,7 @@ function NumberCell({ value, emphasis }: { value: number | null; emphasis?: bool
   return (
     <td
       className={cn(
-        "zke-tnum px-3 py-1.5 text-right whitespace-nowrap",
+        "yce-tnum px-3 py-1.5 text-right whitespace-nowrap",
         emphasis ? "text-foreground font-medium" : "text-muted-foreground",
       )}
     >
@@ -443,7 +443,7 @@ function RawDocument({ value }: { value: unknown }) {
       <div className="absolute top-2 right-2 z-10">
         <CopyIconButton value={text} label="复制 JSON" />
       </div>
-      <pre className="zke-mono border-border bg-surface-muted rounded-panel max-h-[32rem] overflow-auto border p-3 pr-12 text-[11px] leading-relaxed">
+      <pre className="yce-mono border-border bg-surface-muted rounded-panel max-h-[32rem] overflow-auto border p-3 pr-12 text-[11px] leading-relaxed">
         {tokens.map((token, index) => (
           <span key={index} className={TOKEN_CLASS[token.kind]}>
             {token.text}

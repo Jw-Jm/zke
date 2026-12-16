@@ -8,10 +8,10 @@ import (
 	"time"
 
 	"github.com/quic-go/quic-go"
-	agentv1 "github.com/togettoyou/zke/api/agent/v1"
-	"github.com/togettoyou/zke/pkg/shared/agentprotocol"
-	"github.com/togettoyou/zke/pkg/shared/identifier"
 	"k8s.io/client-go/kubernetes"
+	agentv1 "yce/api/agent/v1"
+	"yce/pkg/shared/agentprotocol"
+	"yce/pkg/shared/identifier"
 )
 
 // BenchmarkLiveAgentHeartbeatRoundTrip measures the currently implemented
@@ -19,9 +19,9 @@ import (
 // It is opt-in because it requires a live Server, Kubernetes Secrets, and an
 // enrolled identity.
 func BenchmarkLiveAgentHeartbeatRoundTrip(b *testing.B) {
-	configPath := os.Getenv("ZKE_LIVE_AGENT_CONFIG")
+	configPath := os.Getenv("YCE_LIVE_AGENT_CONFIG")
 	if configPath == "" {
-		b.Skip("ZKE_LIVE_AGENT_CONFIG is not configured")
+		b.Skip("YCE_LIVE_AGENT_CONFIG is not configured")
 	}
 	cfg, err := LoadConfig([]string{"--config", configPath})
 	if err != nil {

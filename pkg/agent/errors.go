@@ -5,7 +5,7 @@ import (
 	"errors"
 
 	"github.com/quic-go/quic-go"
-	"github.com/togettoyou/zke/pkg/shared/agentprotocol"
+	"yce/pkg/shared/agentprotocol"
 )
 
 // Protocol failures that must stop the reconnect loop instead of being retried.

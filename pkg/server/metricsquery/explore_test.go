@@ -12,8 +12,8 @@ import (
 	"time"
 
 	"github.com/VictoriaMetrics/metricsql"
-	"github.com/togettoyou/zke/pkg/server/metricsingest"
-	"github.com/togettoyou/zke/pkg/server/store"
+	"yce/pkg/server/metricsingest"
+	"yce/pkg/server/store"
 )
 
 // capturedExplore records every request the backend received, since one Explore
@@ -115,10 +115,10 @@ func TestExploreScopesEverySelectorToTheTargetCluster(t *testing.T) {
 
 	authored := []string{
 		`node_memory_working_set_bytes`,
-		`sum by (zke_cluster_id) (node_memory_working_set_bytes)`,
-		`up{zke_cluster_id="` + clusterTwo + `"}`,
-		`rate(a[5m]) / on(node) b{zke_cluster_id=~".*"}`,
-		`{__name__="up" or zke_cluster_id="` + clusterTwo + `"}`,
+		`sum by (yce_cluster_id) (node_memory_working_set_bytes)`,
+		`up{yce_cluster_id="` + clusterTwo + `"}`,
+		`rate(a[5m]) / on(node) b{yce_cluster_id=~".*"}`,
+		`{__name__="up" or yce_cluster_id="` + clusterTwo + `"}`,
 	}
 	captured := &capturedExplore{}
 	service := exploreService(t, captured, emptyMatrix)

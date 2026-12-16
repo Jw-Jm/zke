@@ -17,7 +17,7 @@ import (
 	"net/url"
 	"time"
 
-	"github.com/togettoyou/zke/pkg/shared/validation"
+	"yce/pkg/shared/validation"
 )
 
 const (
@@ -120,7 +120,7 @@ func (signer *CertificateSigner) Sign(
 		return SignedCertificate{}, errors.New("Agent client CA expires before client certificate")
 	}
 	identityURI := &url.URL{
-		Scheme: "zke",
+		Scheme: "yce",
 		Host:   "agent",
 		Path: fmt.Sprintf(
 			"/tenants/%s/projects/%s/clusters/%s/agents/%s",
@@ -138,7 +138,7 @@ func (signer *CertificateSigner) Sign(
 	template := &x509.Certificate{
 		SerialNumber: serialNumber,
 		Subject: pkix.Name{
-			Organization: []string{"ZKE"},
+			Organization: []string{"YCE"},
 			CommonName:   identity.AgentID,
 		},
 		NotBefore:             notBefore,

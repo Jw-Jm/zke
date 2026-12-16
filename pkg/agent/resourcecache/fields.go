@@ -1,9 +1,9 @@
 package resourcecache
 
 import (
-	"github.com/togettoyou/zke/pkg/shared/resourcesummary"
 	"k8s.io/apimachinery/pkg/fields"
 	"k8s.io/apimachinery/pkg/runtime/schema"
+	"yce/pkg/shared/resourcesummary"
 )
 
 // fieldMatcher decides whether one cached object satisfies a field selector.

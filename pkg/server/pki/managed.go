@@ -22,7 +22,8 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
-	"github.com/togettoyou/zke/pkg/server/store"
+	"yce/pkg/server/secretbox"
+	"yce/pkg/server/store"
 )
 
 const (
@@ -51,6 +52,10 @@ type Config struct {
 	AgentListenerRenewBefore time.Duration
 	ListenerDNSNames         []string
 	ListenerIPAddresses      []string
+	// Sealer protects the CA private keys at rest. Nil keeps them plaintext,
+	// which only the unit tests of this package do; the Server always passes
+	// the configured master keyring.
+	Sealer *secretbox.Keyring
 }
 
 type Files struct {
@@ -128,8 +133,11 @@ func Ensure(
 		}
 	}
 
-	loaded, err := loadAndValidate(paths, now)
+	loaded, err := loadAndValidate(paths, now, config.Sealer)
 	if err != nil {
+		return Files{}, err
+	}
+	if err := protectCAKeys(paths, config.Sealer); err != nil {
 		return Files{}, err
 	}
 	currentState := stateFromMaterial(loaded)
@@ -151,7 +159,7 @@ func Ensure(
 		if err := renewListener(paths, config, loaded, now); err != nil {
 			return Files{}, err
 		}
-		loaded, err = loadAndValidate(paths, now)
+		loaded, err = loadAndValidate(paths, now, config.Sealer)
 		if err != nil {
 			return Files{}, err
 		}
@@ -202,7 +210,7 @@ func existingFileCount(paths Files) (int, error) {
 
 func generateAll(paths Files, config Config, now time.Time) error {
 	clientCACert, clientCAKey, clientCertPEM, clientKeyPEM, err := newCA(
-		"ZKE Agent Client CA",
+		"YCE Agent Client CA",
 		config.AgentClientCAValidity,
 		now,
 	)
@@ -212,9 +220,21 @@ func generateAll(paths Files, config Config, now time.Time) error {
 	_ = clientCACert
 	_ = clientCAKey
 	listenerCACert, listenerCAKey, listenerCACertPEM, listenerCAKeyPEM, err := newCA(
-		"ZKE Agent Listener CA",
+		"YCE Agent Listener CA",
 		config.AgentListenerCAValidity,
 		now,
+	)
+	if err != nil {
+		return err
+	}
+	sealedClientKeyPEM, err := sealKeyPEM(
+		config.Sealer, clientCAKeyPurpose, clientCAKeyContext, clientKeyPEM,
+	)
+	if err != nil {
+		return err
+	}
+	sealedListenerCAKeyPEM, err := sealKeyPEM(
+		config.Sealer, listenerCAKeyPurpose, listenerCAKeyContext, listenerCAKeyPEM,
 	)
 	if err != nil {
 		return err
@@ -235,9 +255,9 @@ func generateAll(paths Files, config Config, now time.Time) error {
 		mode os.FileMode
 	}{
 		{paths.AgentClientCACertificate, clientCertPEM, 0o644},
-		{paths.AgentClientCAPrivateKey, clientKeyPEM, 0o600},
+		{paths.AgentClientCAPrivateKey, sealedClientKeyPEM, 0o600},
 		{paths.AgentListenerCACertificate, listenerCACertPEM, 0o644},
-		{paths.AgentListenerCAPrivateKey, listenerCAKeyPEM, 0o600},
+		{paths.AgentListenerCAPrivateKey, sealedListenerCAKeyPEM, 0o600},
 		{paths.AgentListenerCertificate, listenerCertPEM, 0o644},
 		{paths.AgentListenerPrivateKey, listenerKeyPEM, 0o600},
 	} {
@@ -285,7 +305,7 @@ func newCA(
 	}
 	template := &x509.Certificate{
 		SerialNumber:          serial,
-		Subject:               pkix.Name{CommonName: commonName, Organization: []string{"ZKE"}},
+		Subject:               pkix.Name{CommonName: commonName, Organization: []string{"YCE"}},
 		NotBefore:             now.Add(-5 * time.Minute),
 		NotAfter:              now.Add(validity),
 		IsCA:                  true,
@@ -335,8 +355,8 @@ func newListenerCertificate(
 	template := &x509.Certificate{
 		SerialNumber: serial,
 		Subject: pkix.Name{
-			CommonName:   "ZKE Agent Listener",
-			Organization: []string{"ZKE"},
+			CommonName:   "YCE Agent Listener",
+			Organization: []string{"YCE"},
 		},
 		NotBefore:   now.Add(-5 * time.Minute),
 		NotAfter:    notAfter,
@@ -372,12 +392,19 @@ func newListenerCertificate(
 		nil
 }
 
-func loadAndValidate(paths Files, now time.Time) (material, error) {
+func loadAndValidate(
+	paths Files,
+	now time.Time,
+	sealer *secretbox.Keyring,
+) (material, error) {
 	clientCA, clientKey, err := loadCA(
 		paths.AgentClientCACertificate,
 		paths.AgentClientCAPrivateKey,
 		"Agent Client CA",
 		now,
+		sealer,
+		clientCAKeyPurpose,
+		clientCAKeyContext,
 	)
 	if err != nil {
 		return material{}, err
@@ -387,6 +414,9 @@ func loadAndValidate(paths Files, now time.Time) (material, error) {
 		paths.AgentListenerCAPrivateKey,
 		"Agent Listener CA",
 		now,
+		sealer,
+		listenerCAKeyPurpose,
+		listenerCAKeyContext,
 	)
 	if err != nil {
 		return material{}, err
@@ -394,6 +424,7 @@ func loadAndValidate(paths Files, now time.Time) (material, error) {
 	listenerCertificate, listenerKey, err := loadCertificateAndKey(
 		paths.AgentListenerCertificate,
 		paths.AgentListenerPrivateKey,
+		nil, "", "",
 	)
 	if err != nil {
 		return material{}, fmt.Errorf("load Agent Listener identity: %w", err)
@@ -441,8 +472,13 @@ func loadCA(
 	privateKeyPath string,
 	name string,
 	now time.Time,
+	sealer *secretbox.Keyring,
+	purpose string,
+	context string,
 ) (*x509.Certificate, crypto.Signer, error) {
-	certificate, privateKey, err := loadCertificateAndKey(certificatePath, privateKeyPath)
+	certificate, privateKey, err := loadCertificateAndKey(
+		certificatePath, privateKeyPath, sealer, purpose, context,
+	)
 	if err != nil {
 		return nil, nil, fmt.Errorf("load %s: %w", name, err)
 	}
@@ -457,6 +493,9 @@ func loadCA(
 func loadCertificateAndKey(
 	certificatePath string,
 	privateKeyPath string,
+	sealer *secretbox.Keyring,
+	purpose string,
+	context string,
 ) (*x509.Certificate, crypto.Signer, error) {
 	certificatePEM, err := os.ReadFile(certificatePath)
 	if err != nil {
@@ -471,6 +510,10 @@ func loadCertificateAndKey(
 		return nil, nil, err
 	}
 	privateKeyPEM, err := os.ReadFile(privateKeyPath)
+	if err != nil {
+		return nil, nil, err
+	}
+	privateKeyPEM, _, err = unsealKeyPEM(sealer, purpose, context, privateKeyPEM)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -505,6 +548,28 @@ func loadCertificateAndKey(
 		return nil, nil, errors.New("certificate and private key do not match")
 	}
 	return certificate, privateKey, nil
+}
+
+// protectCAKeys upgrades plaintext CA keys and re-seals ones protected by a
+// previous master key. It runs after the material has been loaded and validated,
+// so a problem here fails startup with the readable file still in place.
+func protectCAKeys(paths Files, sealer *secretbox.Keyring) error {
+	for _, item := range []struct {
+		path    string
+		purpose string
+		context string
+	}{
+		{paths.AgentClientCAPrivateKey, clientCAKeyPurpose, clientCAKeyContext},
+		{paths.AgentListenerCAPrivateKey, listenerCAKeyPurpose, listenerCAKeyContext},
+	} {
+		if _, err := sealPlaintextKeyFile(sealer, item.path, item.purpose, item.context); err != nil {
+			return fmt.Errorf("seal %s private key: %w", item.context, err)
+		}
+		if _, err := rotateKeyFile(sealer, item.path, item.purpose, item.context); err != nil {
+			return fmt.Errorf("rotate %s private key: %w", item.context, err)
+		}
+	}
+	return nil
 }
 
 func stateFromMaterial(loaded material) store.ServerPKIState {

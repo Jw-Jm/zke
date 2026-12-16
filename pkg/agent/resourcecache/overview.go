@@ -4,7 +4,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/togettoyou/zke/pkg/shared/resourcesummary"
+	"yce/pkg/shared/resourcesummary"
 )
 
 // MaxItemsPerSection is the product ceiling the overview has always applied.

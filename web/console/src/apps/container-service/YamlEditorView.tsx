@@ -57,7 +57,7 @@ export function YamlEditorView({
   writePermission?: Permission;
   /**
    * Why this document cannot be saved, when that is not about permissions —
-   * an immutable Secret, one of ZKE's own objects. Stated rather than left to
+   * an immutable Secret, one of YCE's own objects. Stated rather than left to
    * a disabled button, and stated here rather than discovered on submit.
    */
   readOnlyReason?: string;
@@ -274,8 +274,8 @@ export function YamlEditorView({
           />
 
           <div className="text-subtle-foreground mt-3 flex flex-wrap items-center gap-3 text-xs">
-            <span className="zke-mono">resourceVersion {source.data?.resourceVersion || "—"}</span>
-            <span className="zke-mono break-all">UID {source.data?.uid || "—"}</span>
+            <span className="yce-mono">resourceVersion {source.data?.resourceVersion || "—"}</span>
+            <span className="yce-mono break-all">UID {source.data?.uid || "—"}</span>
             {dirty ? <span className="text-warning">有未保存的修改</span> : null}
             {dirty && validating ? <span>正在检查 YAML 结构…</span> : null}
             {dirty && !validating && validation.valid ? (

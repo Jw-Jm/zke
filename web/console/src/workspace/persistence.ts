@@ -7,8 +7,8 @@ export type PersistedWorkspaceState = {
   activeAppId: string | null;
 };
 
-const STORAGE_PREFIX = "zke.workspace.layout.";
-const LEGACY_STORAGE_PREFIX = "zke.desktop.layout.";
+const STORAGE_PREFIX = "yce.workspace.layout.";
+const LEGACY_STORAGE_PREFIX = "yce.desktop.layout.";
 
 export function workspaceStorageKey(userId: string): string {
   return `${STORAGE_PREFIX}${userId}`;

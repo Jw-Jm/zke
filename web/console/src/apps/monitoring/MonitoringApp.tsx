@@ -197,7 +197,7 @@ export function MonitoringApp(_props: AppComponentProps) {
         return (
           <EmptyState
             title="本部署未启用指标存储"
-            description="ZKE Server 需要配置指标存储后端后才能采集与查询指标。启用前，集群侧不会部署任何采集组件。"
+            description="YCE Server 需要配置指标存储后端后才能采集与查询指标。启用前，集群侧不会部署任何采集组件。"
           />
         );
       }

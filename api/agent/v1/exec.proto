@@ -1,10 +1,10 @@
 syntax = "proto3";
 
-package zke.agent.v1;
+package yce.agent.v1;
 
 import "api/agent/v1/stream.proto";
 
-option go_package = "github.com/togettoyou/zke/api/agent/v1;agentv1";
+option go_package = "yce/api/agent/v1;agentv1";
 
 message PodExecRequest {
   string namespace = 1;
@@ -17,7 +17,7 @@ message PodExecRequest {
   uint64 max_output_bytes = 8;
   uint64 max_input_bytes = 9;
   // Empty keeps the interactive shell behavior used by Web Terminal. A
-  // non-empty argv is only accepted for a ZKE-managed credential-proxy
+  // non-empty argv is only accepted for a YCE-managed credential-proxy
   // Cluster Terminal Pod and runs without a TTY; this is the bounded command
   // path used by AIOps.
   repeated string command = 10;

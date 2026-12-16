@@ -7,7 +7,7 @@
 // Cluster no matter what they wrote. That is this package.
 //
 // The rule it enforces is a rewrite, not a validation: every series selector in
-// the expression comes out carrying `zke_cluster_id="<target>"`, and any filter
+// the expression comes out carrying `yce_cluster_id="<target>"`, and any filter
 // the author wrote on that label is removed first. Removing rather than
 // intersecting is deliberate — an operator who pasted somebody else's
 // expression, filter and all, gets their own Cluster's answer instead of an

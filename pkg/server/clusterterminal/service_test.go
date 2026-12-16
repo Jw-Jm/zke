@@ -9,12 +9,12 @@ import (
 	"testing"
 	"time"
 
-	agentv1 "github.com/togettoyou/zke/api/agent/v1"
-	"github.com/togettoyou/zke/pkg/server/agentconn"
-	"github.com/togettoyou/zke/pkg/server/podexec"
-	"github.com/togettoyou/zke/pkg/server/store"
-	"github.com/togettoyou/zke/pkg/shared/agentprotocol"
-	"github.com/togettoyou/zke/pkg/shared/permissionname"
+	agentv1 "yce/api/agent/v1"
+	"yce/pkg/server/agentconn"
+	"yce/pkg/server/podexec"
+	"yce/pkg/server/store"
+	"yce/pkg/shared/agentprotocol"
+	"yce/pkg/shared/permissionname"
 )
 
 type terminalRequesterFake struct {
@@ -41,7 +41,7 @@ func (fake *terminalRequesterFake) RequestTerminalSession(
 	return &agentv1.TerminalSessionResponse{
 		Result:    agentv1.ResultCode_RESULT_CODE_OK,
 		Namespace: request.GetNamespace(),
-		PodName:   "zke-terminal-test",
+		PodName:   "yce-terminal-test",
 		PodUid:    "pod-uid",
 		Container: "terminal",
 	}, nil
@@ -124,7 +124,7 @@ func TestCreateProjectsOnlyTheSuppliedPermissionSnapshot(t *testing.T) {
 		slices.Contains(request.GetPermissions(), permissionname.ClusterSecretManage) {
 		t.Fatalf("Secret permission was added to snapshot: %v", request.GetPermissions())
 	}
-	if !podExec.input.Confirm || podExec.input.PodName != "zke-terminal-test" || podExec.input.PodUID != "pod-uid" {
+	if !podExec.input.Confirm || podExec.input.PodName != "yce-terminal-test" || podExec.input.PodUID != "pod-uid" {
 		t.Fatalf("unexpected Pod Exec input: %+v", podExec.input)
 	}
 	if got := service.Permissions(session.ID); !slices.Equal(got, wantPermissions) {
@@ -145,7 +145,7 @@ func TestCreateProjectsOnlyTheSuppliedPermissionSnapshot(t *testing.T) {
 func TestCommandSessionReusesOneCredentialProxyPodUntilExplicitFinish(t *testing.T) {
 	requester := &terminalRequesterFake{}
 	service := NewService(requester, &podExecCreatorFake{}, Config{
-		ResolveRuntime: fixedTerminalRuntime("terminal:test", "Never", "zke-system"),
+		ResolveRuntime: fixedTerminalRuntime("terminal:test", "Never", "yce-system"),
 	})
 	permissions := []string{permissionname.ClusterTerminalExec, permissionname.ClusterRead, permissionname.ClusterPodExec}
 	session, err := service.CreateCommandSession(context.Background(), CommandSessionInput{
@@ -189,7 +189,7 @@ func TestCommandSessionReusesOneCredentialProxyPodUntilExplicitFinish(t *testing
 func TestCreateCommandSessionRequiresTerminalPermissionInProjectedSnapshot(t *testing.T) {
 	requester := &terminalRequesterFake{}
 	service := NewService(requester, &podExecCreatorFake{}, Config{
-		ResolveRuntime: fixedTerminalRuntime("terminal:test", "Never", "zke-system"),
+		ResolveRuntime: fixedTerminalRuntime("terminal:test", "Never", "yce-system"),
 	})
 	_, err := service.CreateCommandSession(context.Background(), CommandSessionInput{
 		UserID: "user", ClusterID: "cluster", IdempotencyKey: "aiops-call",
@@ -209,7 +209,7 @@ func TestCreateCommandSessionCancellationCleansAgentResources(t *testing.T) {
 		}
 	}
 	service := NewService(requester, &podExecCreatorFake{}, Config{
-		ResolveRuntime: fixedTerminalRuntime("terminal:test", "Never", "zke-system"),
+		ResolveRuntime: fixedTerminalRuntime("terminal:test", "Never", "yce-system"),
 	})
 	_, err := service.CreateCommandSession(ctx, CommandSessionInput{
 		UserID: "user", ClusterID: "cluster", IdempotencyKey: "aiops-turn",
@@ -227,7 +227,7 @@ func TestCreateCommandSessionCancellationCleansAgentResources(t *testing.T) {
 func TestCreateCommandSessionLostResponseCompensatesByDeterministicDelete(t *testing.T) {
 	requester := &terminalRequesterFake{createErr: agentconn.ErrAgentNotConnected}
 	service := NewService(requester, &podExecCreatorFake{}, Config{
-		ResolveRuntime: fixedTerminalRuntime("terminal:test", "Never", "zke-system"),
+		ResolveRuntime: fixedTerminalRuntime("terminal:test", "Never", "yce-system"),
 	})
 	_, err := service.CreateCommandSession(context.Background(), CommandSessionInput{
 		UserID: "user", ClusterID: "cluster", IdempotencyKey: "aiops-turn",
@@ -255,7 +255,7 @@ func TestCreateResolvesLatestRuntimeConfiguration(t *testing.T) {
 					Image: image, ImagePullPolicy: imagePullPolicy,
 					CPURequest: cpuRequest, MemoryLimit: "512Mi",
 				},
-				Namespace: "zke-system", TTL: ttl,
+				Namespace: "yce-system", TTL: ttl,
 			}, nil
 		},
 	})
@@ -303,7 +303,7 @@ func TestCreateRejectsRuntimeWithoutSessionTTL(t *testing.T) {
 		ResolveRuntime: func(context.Context, string) (RuntimeConfig, error) {
 			return RuntimeConfig{
 				Workload:  store.WorkloadSettings{Image: "terminal:test", ImagePullPolicy: "Never"},
-				Namespace: "zke-system",
+				Namespace: "yce-system",
 			}, nil
 		},
 	})

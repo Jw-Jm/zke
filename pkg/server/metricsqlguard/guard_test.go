@@ -9,7 +9,7 @@ import (
 )
 
 const (
-	testLabel  = "zke_cluster_id"
+	testLabel  = "yce_cluster_id"
 	testTarget = "64b4fa9d-21b6-4268-98a2-c6e1acd9ac67"
 )
 
@@ -27,7 +27,7 @@ func enforce(t *testing.T, expression string) string {
 
 func TestWithoutLabelRemovesClusterIdentityEverywhere(t *testing.T) {
 	t.Parallel()
-	expression := `sum by (zke_cluster_id, namespace) (rate(a{zke_cluster_id="cluster",job="api"}[5m])) / on (zke_cluster_id, namespace) group_left(zke_cluster_id, pod) b{zke_cluster_id=~".*"}`
+	expression := `sum by (yce_cluster_id, namespace) (rate(a{yce_cluster_id="cluster",job="api"}[5m])) / on (yce_cluster_id, namespace) group_left(yce_cluster_id, pod) b{yce_cluster_id=~".*"}`
 	got, err := WithoutLabel(expression, testLabel)
 	if err != nil {
 		t.Fatalf("WithoutLabel returned error: %v", err)
@@ -55,8 +55,8 @@ func TestEnforceInjectsTheClusterFilter(t *testing.T) {
 		},
 		{
 			name:       "aggregation over a bare metric name",
-			expression: `sum by (zke_cluster_id) (node_memory_working_set_bytes)`,
-			want:       `sum(node_memory_working_set_bytes{` + scopedFilter + `}) by(zke_cluster_id)`,
+			expression: `sum by (yce_cluster_id) (node_memory_working_set_bytes)`,
+			want:       `sum(node_memory_working_set_bytes{` + scopedFilter + `}) by(yce_cluster_id)`,
 		},
 		{
 			name:       "existing filters are kept",
@@ -208,49 +208,49 @@ func TestEnforceReplacesAnAuthorSuppliedClusterFilter(t *testing.T) {
 	}{
 		{
 			name:       "only filter",
-			expression: `up{zke_cluster_id="11111111-1111-1111-1111-111111111111"}`,
+			expression: `up{yce_cluster_id="11111111-1111-1111-1111-111111111111"}`,
 			want:       `up{` + scopedFilter + `}`,
 		},
 		{
 			name:       "among others",
-			expression: `up{job="a", zke_cluster_id="somebody-else", instance="b"}`,
+			expression: `up{job="a", yce_cluster_id="somebody-else", instance="b"}`,
 			want:       `up{job="a",instance="b",` + scopedFilter + `}`,
 		},
 		{
 			name:       "regular expression filter",
-			expression: `up{zke_cluster_id=~".*"}`,
+			expression: `up{yce_cluster_id=~".*"}`,
 			want:       `up{` + scopedFilter + `}`,
 		},
 		{
 			name:       "negative filter",
-			expression: `up{zke_cluster_id!="` + testTarget + `"}`,
+			expression: `up{yce_cluster_id!="` + testTarget + `"}`,
 			want:       `up{` + scopedFilter + `}`,
 		},
 		{
 			name:       "quoted label name",
-			expression: `up{"zke_cluster_id"="somebody-else"}`,
+			expression: `up{"yce_cluster_id"="somebody-else"}`,
 			want:       `up{` + scopedFilter + `}`,
 		},
 		{
 			name:       "repeated in several selectors",
-			expression: `up{zke_cluster_id="a"} + down{zke_cluster_id="b"}`,
+			expression: `up{yce_cluster_id="a"} + down{yce_cluster_id="b"}`,
 			want:       `up{` + scopedFilter + `} + down{` + scopedFilter + `}`,
 		},
 		{
 			// Every alternative of an or-filter is its own way for a series to
 			// be selected, so every one of them has to carry the filter.
 			name:       "inside every alternative of an or filter",
-			expression: `{job="a" or zke_cluster_id="elsewhere", job="b"}`,
+			expression: `{job="a" or yce_cluster_id="elsewhere", job="b"}`,
 			want:       `{job="a",` + scopedFilter + ` or job="b",` + scopedFilter + `}`,
 		},
 		{
 			name:       "hidden inside a WITH template",
-			expression: `WITH (f = {zke_cluster_id="elsewhere"}) up{f}`,
+			expression: `WITH (f = {yce_cluster_id="elsewhere"}) up{f}`,
 			want:       `up{` + scopedFilter + `}`,
 		},
 		{
 			name:       "hidden inside a subquery",
-			expression: `max_over_time(rate(x{zke_cluster_id="elsewhere"}[5m])[1h:1m])`,
+			expression: `max_over_time(rate(x{yce_cluster_id="elsewhere"}[5m])[1h:1m])`,
 			want:       `max_over_time(rate(x{` + scopedFilter + `}[5m])[1h:1m])`,
 		},
 	}
@@ -456,7 +456,7 @@ func FuzzEnforce(f *testing.F) {
 	for _, seed := range []string{
 		`up`,
 		`up{job="a"}`,
-		`{__name__="up",zke_cluster_id="x"}`,
+		`{__name__="up",yce_cluster_id="x"}`,
 		`sum by (a) (rate(x[5m]))`,
 		`a # }{`,
 		"a{b=`c`}",

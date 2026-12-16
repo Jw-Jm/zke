@@ -10,12 +10,12 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
-	"github.com/togettoyou/zke/pkg/server/audit"
-	"github.com/togettoyou/zke/pkg/server/auditaction"
-	httpmiddleware "github.com/togettoyou/zke/pkg/server/httpapi/middleware"
-	"github.com/togettoyou/zke/pkg/server/kubernetesmanifest"
-	"github.com/togettoyou/zke/pkg/server/kubernetesresource"
-	"github.com/togettoyou/zke/pkg/server/rbac"
+	"yce/pkg/server/audit"
+	"yce/pkg/server/auditaction"
+	httpmiddleware "yce/pkg/server/httpapi/middleware"
+	"yce/pkg/server/kubernetesmanifest"
+	"yce/pkg/server/kubernetesresource"
+	"yce/pkg/server/rbac"
 )
 
 // KubernetesManifestHTTPConfig bounds a manifest request.
@@ -35,10 +35,10 @@ type KubernetesManifestHTTPConfig struct {
 //
 // One fixed value for the whole platform, and not a client-supplied one: Apply
 // converges on repeated runs only while the manager stays the same, and it is
-// also what tells an operator reading `managedFields` that ZKE's manifest
+// also what tells an operator reading `managedFields` that YCE's manifest
 // endpoint owns a field rather than the object's controller or a person's
 // kubectl.
-const manifestFieldManager = "zke-manifest"
+const manifestFieldManager = "yce-manifest"
 
 type kubernetesManifestService interface {
 	Execute(
@@ -305,7 +305,7 @@ func manifestDocumentError(err error) (string, string) {
 			{kubernetesmanifest.ErrVerbUnsupported, http.StatusBadRequest, "verb_unsupported", "the Cluster does not support this operation on this resource"},
 			{kubernetesmanifest.ErrDuplicateDocument, http.StatusBadRequest, "duplicate_document", "another document in this manifest names the same object"},
 			{kubernetesmanifest.ErrDocumentInvalid, http.StatusBadRequest, "invalid_document", "the document does not name a complete Kubernetes object"},
-			{kubernetesresource.ErrPlatformLabelClaimed, http.StatusBadRequest, "platform_label_forbidden", "objects cannot claim the ZKE managed-by label"},
+			{kubernetesresource.ErrPlatformLabelClaimed, http.StatusBadRequest, "platform_label_forbidden", "objects cannot claim the YCE managed-by label"},
 			{kubernetesresource.ErrRoleRefImmutable, http.StatusConflict, "role_ref_immutable", "roleRef cannot be changed; delete the binding and create it again"},
 			{kubernetesresource.ErrSecretImmutable, http.StatusConflict, "secret_immutable", "immutable Secret data cannot be changed"},
 			{kubernetesresource.ErrSecretTypeImmutable, http.StatusConflict, "secret_type_immutable", "Secret type is fixed at creation"},

@@ -11,17 +11,17 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
-	"github.com/togettoyou/zke/pkg/server/auth"
-	"github.com/togettoyou/zke/pkg/server/store"
+	"yce/pkg/server/auth"
+	"yce/pkg/server/store"
 )
 
 func TestInitialAdminAndSessionStore(t *testing.T) {
-	databaseURL := os.Getenv("ZKE_TEST_DATABASE_URL")
+	databaseURL := os.Getenv("YCE_TEST_DATABASE_URL")
 	if databaseURL == "" {
 		if os.Getenv("CI") != "" {
-			t.Fatal("ZKE_TEST_DATABASE_URL is required in CI")
+			t.Fatal("YCE_TEST_DATABASE_URL is required in CI")
 		}
-		t.Skip("ZKE_TEST_DATABASE_URL is not configured")
+		t.Skip("YCE_TEST_DATABASE_URL is not configured")
 	}
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
@@ -34,7 +34,7 @@ func TestInitialAdminAndSessionStore(t *testing.T) {
 	password := []byte("a sufficiently long admin passphrase")
 	user, err := auth.CreateFirstGlobalAdministrator(ctx, authStore, auth.FirstGlobalAdministratorInput{
 		Username:    "  Ａdmin  ",
-		DisplayName: "ZKE Administrator",
+		DisplayName: "YCE Administrator",
 		Password:    password,
 	})
 	if err != nil {
@@ -352,12 +352,12 @@ WHERE target_id = $1
 
 func requireAuthTestDatabaseURL(t *testing.T) string {
 	t.Helper()
-	databaseURL := os.Getenv("ZKE_TEST_DATABASE_URL")
+	databaseURL := os.Getenv("YCE_TEST_DATABASE_URL")
 	if databaseURL == "" {
 		if os.Getenv("CI") != "" {
-			t.Fatal("ZKE_TEST_DATABASE_URL is required in CI")
+			t.Fatal("YCE_TEST_DATABASE_URL is required in CI")
 		}
-		t.Skip("ZKE_TEST_DATABASE_URL is not configured")
+		t.Skip("YCE_TEST_DATABASE_URL is not configured")
 	}
 	return databaseURL
 }
@@ -379,7 +379,7 @@ func openIsolatedDatabase(
 		adminPool.Close()
 		t.Fatal(err)
 	}
-	schemaName := "zke_auth_test_" + hex.EncodeToString(randomValue[:])
+	schemaName := "yce_auth_test_" + hex.EncodeToString(randomValue[:])
 	quotedSchemaName := pgx.Identifier{schemaName}.Sanitize()
 	if _, err := adminPool.Exec(ctx, "CREATE SCHEMA "+quotedSchemaName); err != nil {
 		adminPool.Close()

@@ -9,7 +9,7 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
-	"github.com/togettoyou/zke/pkg/server/auth"
+	"yce/pkg/server/auth"
 )
 
 type recordingSetupService struct {

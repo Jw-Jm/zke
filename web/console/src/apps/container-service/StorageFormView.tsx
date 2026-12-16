@@ -293,7 +293,7 @@ function createImpacts(resource: KubernetesStorageResource): string[] {
   if (resource === "persistentvolumes") {
     return [
       "将在集群中登记一个 PersistentVolume，指向你填写的后端存储。",
-      "ZKE 不会创建底层存储：填写的 CSI 卷、NFS 导出或本地路径必须已经存在。",
+      "YCE 不会创建底层存储：填写的 CSI 卷、NFS 导出或本地路径必须已经存在。",
       "类型化接口创建后只开放回收策略更新；其他高级字段需要通过 YAML 管理。",
     ];
   }
@@ -599,7 +599,7 @@ function usePersistentVolumeDraft(existing: KubernetesStorageResourceDetail | nu
 
       <FormSection
         title="来源"
-        hint="ZKE 不会创建底层存储，它必须已经存在"
+        hint="YCE 不会创建底层存储，它必须已经存在"
         problem={shown?.section === "来源" ? shown.message : undefined}
       >
         <div className="grid gap-3">

@@ -133,14 +133,14 @@ const MANIFEST_PATH = "/agent-install/v1/manifest";
 
 /**
  * Re-enrollment has to register again, but the install manifest deliberately
- * never touches `zke-agent-identity`: an ordinary Pod restart must keep its
+ * never touches `yce-agent-identity`: an ordinary Pod restart must keep its
  * identity. So the command removes the rejected identity first. Without it the
  * Agent reuses its revoked certificate and the new credential is never
  * consumed.
  */
 function reenrollmentCommand(manifestPath: string, token: string, agentNamespace: string): string {
   return [
-    `kubectl -n ${shellQuote(agentNamespace)} delete secret zke-agent-identity --ignore-not-found`,
+    `kubectl -n ${shellQuote(agentNamespace)} delete secret yce-agent-identity --ignore-not-found`,
     installationCommand(manifestPath, token),
   ].join("\n");
 }
@@ -174,7 +174,7 @@ function AgentVersionValue({ version, className }: { version: string; className?
           identifies the build. */}
       <span
         title={version || undefined}
-        className={cn("zke-mono text-xs", className, mismatched && "text-warning")}
+        className={cn("yce-mono text-xs", className, mismatched && "text-warning")}
       >
         {version || "—"}
       </span>
@@ -477,7 +477,7 @@ function ClusterSection({
       <div className="flex h-full min-h-0 flex-col">
         <SectionTitle
           title={`集群 · ${scope.projectName ?? scope.projectId}`}
-          description="集群与其中的 ZKE Agent 是同一个管理共同体，操作以 cluster_id 为目标"
+          description="集群与其中的 YCE Agent 是同一个管理共同体，操作以 cluster_id 为目标"
         />
 
         <DataTable
@@ -490,7 +490,7 @@ function ClusterSection({
           rowKey={(row) => row.id}
           onRowClick={onSelect}
           emptyTitle="该项目还没有集群"
-          emptyDescription="可在「接入凭证」中创建一次性凭证，并选择复制安装命令或凭证，让集群中的 ZKE Agent 主动接入。"
+          emptyDescription="可在「接入凭证」中创建一次性凭证，并选择复制安装命令或凭证，让集群中的 YCE Agent 主动接入。"
           toolbar={
             <Input
               className="max-w-56"
@@ -649,7 +649,7 @@ function ClusterSection({
           "集群记录及其 Agent 身份、凭证被永久删除",
           "已连接的 Agent 立即断开，且无法再次接入",
           "集群名称随之释放，可被重新使用",
-          "再次接入前需在目标集群删除 zke-agent-identity Secret，再应用新的安装清单",
+          "再次接入前需在目标集群删除 yce-agent-identity Secret，再应用新的安装清单",
           "审计记录保留，并保存删除时的名称",
           "若只是临时冻结，请改用「停用」——停用不删除任何内容",
         ]}
@@ -724,7 +724,7 @@ function ClusterSection({
             <SecretReveal
               label="在目标集群执行"
               value={reenrollResult.command}
-              hint={`有效期至 ${reenrollResult.expiresAt}。命令会先删除已失效的 zke-agent-identity，再用新凭证重新安装。`}
+              hint={`有效期至 ${reenrollResult.expiresAt}。命令会先删除已失效的 yce-agent-identity，再用新凭证重新安装。`}
             />
           ) : null}
           <DialogFooter>
@@ -747,7 +747,7 @@ function EnrollmentSection({ scope }: { scope: ScopeSelection }) {
   // which the dialog presents as the credential's own name, because that is
   // what it stays after the Cluster it creates is renamed.
   const [clusterName, setClusterName] = useState("");
-  const [agentNamespace, setAgentNamespace] = useState("zke-system");
+  const [agentNamespace, setAgentNamespace] = useState("yce-system");
   const [endpointProfileId, setEndpointProfileId] = useState("");
   const [resultMode, setResultMode] = useState<"command" | "token">("command");
   const [credentialResult, setCredentialResult] = useState<{
@@ -858,7 +858,7 @@ function EnrollmentSection({ scope }: { scope: ScopeSelection }) {
       <div className="flex h-full min-h-0 flex-col">
         <SectionTitle
           title="接入凭证"
-          description="一次性凭证由集群内的 ZKE Agent 使用，Agent 主动连接 Server 完成注册；名称在签发时固定，集群之后可以单独重命名"
+          description="一次性凭证由集群内的 YCE Agent 使用，Agent 主动连接 Server 完成注册；名称在签发时固定，集群之后可以单独重命名"
           actions={
             canCreate ? (
               <Button
@@ -867,7 +867,7 @@ function EnrollmentSection({ scope }: { scope: ScopeSelection }) {
                 onClick={() => {
                   clearActionErrors();
                   setClusterName("");
-                  setAgentNamespace("zke-system");
+                  setAgentNamespace("yce-system");
                   setEndpointProfileId("");
                   setCreateOpen(true);
                 }}
@@ -888,7 +888,7 @@ function EnrollmentSection({ scope }: { scope: ScopeSelection }) {
           onRetry={() => void query.refetch()}
           rowKey={(row) => row.id}
           emptyTitle="没有接入凭证"
-          emptyDescription="创建一次性凭证后，在目标集群部署 ZKE Agent 即可完成接入。"
+          emptyDescription="创建一次性凭证后，在目标集群部署 YCE Agent 即可完成接入。"
           pagination={{ value: query.data?.pagination, onOffsetChange: setOffset }}
         />
       </div>
@@ -1030,13 +1030,13 @@ function EnrollmentSection({ scope }: { scope: ScopeSelection }) {
                 <>
                   <p className="text-subtle-foreground text-xs">
                     Manifest 地址：
-                    <span className="zke-mono break-all"> {credentialResult.manifestUrl}</span>
+                    <span className="yce-mono break-all"> {credentialResult.manifestUrl}</span>
                   </p>
                   <p className="text-subtle-foreground text-xs">
                     如果该 Namespace 之前接入过 Agent，请先删除旧身份：
-                    <span className="zke-mono break-all">
+                    <span className="yce-mono break-all">
                       {" "}
-                      kubectl -n {credentialResult.agentNamespace} delete secret zke-agent-identity
+                      kubectl -n {credentialResult.agentNamespace} delete secret yce-agent-identity
                       --ignore-not-found
                     </span>
                   </p>
@@ -1165,11 +1165,11 @@ function ClusterDetailSection({
               a warning mark. */}
           <DetailRow
             label="Server 版本"
-            value={<span className="zke-mono text-xs break-all">{serverVersion || "—"}</span>}
+            value={<span className="yce-mono text-xs break-all">{serverVersion || "—"}</span>}
           />
           <DetailRow
             label="协议版本"
-            value={<span className="zke-mono text-xs">{connection.protocol_version || "—"}</span>}
+            value={<span className="yce-mono text-xs">{connection.protocol_version || "—"}</span>}
           />
         </DetailCard>
 
@@ -1189,7 +1189,7 @@ function ClusterDetailSection({
           <DetailRow
             label="证书序列号"
             value={
-              <span className="zke-mono text-xs break-all">
+              <span className="yce-mono text-xs break-all">
                 {connection.certificate_serial || "—"}
               </span>
             }

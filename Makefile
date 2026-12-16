@@ -1,4 +1,4 @@
-# ZKE development commands.
+# YCE development commands.
 #
 # These wrap the tools the repository already relies on so that a contributor
 # and an automated check run exactly the same thing.
@@ -6,7 +6,7 @@
 GO ?= go
 GOLANGCI_LINT ?= golangci-lint
 
-# Version stamped into zke-server and zke-agent.
+# Version stamped into yce-server and yce-agent.
 #
 # `git describe` covers both cases with one command: on a tagged commit it
 # prints the tag, otherwise the abbreviated commit (plus how far past the last
@@ -14,12 +14,12 @@ GOLANGCI_LINT ?= golangci-lint
 # available — the container builds do exactly that, since the image context
 # excludes `.git`.
 VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo development)
-GO_LDFLAGS := -X github.com/togettoyou/zke/pkg/shared/buildinfo.version=$(VERSION)
+GO_LDFLAGS := -X yce/pkg/shared/buildinfo.version=$(VERSION)
 
-# Integration tests are skipped unless a throwaway PostgreSQL is pointed at.
+# Integration tests are skipped unless a throwaway IvorySQL is pointed at.
 # Set it explicitly rather than defaulting to a URL that might be a real
 # database.
-ZKE_TEST_DATABASE_URL ?=
+YCE_TEST_DATABASE_URL ?=
 
 .PHONY: all
 all: fmt vet lint test
@@ -55,16 +55,34 @@ test:
 test-race:
 	$(GO) test -race ./...
 
-# Runs the PostgreSQL-backed integration tests too. Point
-# ZKE_TEST_DATABASE_URL at a disposable database: the tests apply migrations
-# and write to it.
+# Runs the database-backed integration tests too. Point
+# YCE_TEST_DATABASE_URL at a disposable IvorySQL database: the tests apply
+# migrations and write to it.
 .PHONY: test-integration
 test-integration:
-	@if [ -z "$(ZKE_TEST_DATABASE_URL)" ]; then \
-		echo "set ZKE_TEST_DATABASE_URL to a disposable PostgreSQL database"; \
+	@if [ -z "$(YCE_TEST_DATABASE_URL)" ]; then \
+		echo "set YCE_TEST_DATABASE_URL to a disposable IvorySQL database"; \
 		exit 1; \
 	fi
-	ZKE_TEST_DATABASE_URL="$(ZKE_TEST_DATABASE_URL)" $(GO) test ./... -count=1
+	YCE_TEST_DATABASE_URL="$(YCE_TEST_DATABASE_URL)" $(GO) test ./... -count=1
+
+# The metrics catalogue acceptance gate (design §11). Unlike `make test`, this
+# is not a fast unit-test target: it starts a disposable VictoriaMetrics, runs
+# the real-storage catalogue, GPU collection and declaration-contract tests with
+# -count=1, and checks every directory/Namespace subtest from a catalogue
+# manifest rather than trusting `go test`'s exit status. CI runs exactly this
+# target before release.
+.PHONY: test-metrics-catalogue
+test-metrics-catalogue:
+	./hack/run-metrics-catalogue-gate.sh
+
+# Proves the gate itself blocks incomplete declarations, skipped or missing
+# subtests, unreachable storage and a storage container that cannot start, using
+# isolated temporary copies and an actual gate startup failure. Slow; run when
+# changing the gate.
+.PHONY: test-metrics-catalogue-selftest
+test-metrics-catalogue-selftest:
+	./hack/run-metrics-catalogue-gate.sh --self-test
 
 .PHONY: build
 build:
@@ -73,11 +91,11 @@ build:
 # Release-shaped binaries, stamped the same way the images are.
 .PHONY: build-server
 build-server:
-	$(GO) build -trimpath -ldflags="-s -w $(GO_LDFLAGS)" -o bin/zke-server ./cmd/zke-server
+	$(GO) build -trimpath -ldflags="-s -w $(GO_LDFLAGS)" -o bin/yce-server ./cmd/yce-server
 
 .PHONY: build-agent
 build-agent:
-	$(GO) build -trimpath -ldflags="-s -w $(GO_LDFLAGS)" -o bin/zke-agent ./cmd/zke-agent
+	$(GO) build -trimpath -ldflags="-s -w $(GO_LDFLAGS)" -o bin/yce-agent ./cmd/yce-agent
 
 .PHONY: version
 version:

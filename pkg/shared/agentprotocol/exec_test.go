@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	agentv1 "github.com/togettoyou/zke/api/agent/v1"
+	agentv1 "yce/api/agent/v1"
 )
 
 func TestPodExecFrameWriterStopsExactlyAtOutputLimit(t *testing.T) {
@@ -46,7 +46,7 @@ func TestPodExecRequestSeparatesInteractiveShellFromBoundedCommand(t *testing.T)
 		TimeoutMillis:   1000,
 	}
 	request := &agentv1.PodExecRequest{
-		Namespace: "zke-system", PodName: "zke-terminal-test", PodUid: "pod-uid", Container: "terminal",
+		Namespace: "yce-system", PodName: "yce-terminal-test", PodUid: "pod-uid", Container: "terminal",
 		Tty: false, Columns: 80, Rows: 24, MaxInputBytes: 1, MaxOutputBytes: 1024,
 		Command: []string{"/bin/sh", "-c", "kubectl get pods"},
 	}

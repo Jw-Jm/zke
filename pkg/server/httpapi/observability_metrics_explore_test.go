@@ -9,7 +9,7 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
-	"github.com/togettoyou/zke/pkg/server/metricsquery"
+	"yce/pkg/server/metricsquery"
 )
 
 type fakeMetricsQueryService struct {
@@ -78,7 +78,7 @@ func TestExploreHandlerReturnsEachExpressionsOwnOutcome(t *testing.T) {
 				{
 					RefID:               "A",
 					Expression:          "up",
-					EffectiveExpression: `up{zke_cluster_id="x"}`,
+					EffectiveExpression: `up{yce_cluster_id="x"}`,
 					ResultType:          "matrix",
 					Duration:            7 * time.Millisecond,
 					Warning:             metricsquery.ExploreWarningLikelyInvalid,
@@ -127,7 +127,7 @@ func TestExploreHandlerReturnsEachExpressionsOwnOutcome(t *testing.T) {
 		t.Fatalf("queries = %+v", result.Queries)
 	}
 	first := result.Queries[0]
-	if first.RefID != "A" || first.EffectiveExpression != `up{zke_cluster_id="x"}` {
+	if first.RefID != "A" || first.EffectiveExpression != `up{yce_cluster_id="x"}` {
 		t.Fatalf("first outcome = %+v", first)
 	}
 	if first.DurationMs != 7 || first.Warning != metricsquery.ExploreWarningLikelyInvalid {

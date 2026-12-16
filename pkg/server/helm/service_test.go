@@ -5,18 +5,21 @@ import (
 	"bytes"
 	"compress/gzip"
 	"context"
+	"encoding/pem"
 	"errors"
 	"fmt"
 	"io"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
-	agentv1 "github.com/togettoyou/zke/api/agent/v1"
-	"github.com/togettoyou/zke/pkg/server/store"
+	agentv1 "yce/api/agent/v1"
+	"yce/pkg/server/store"
 )
 
 const (
@@ -108,7 +111,7 @@ type repositoryServer struct {
 func newRepositoryServer(t *testing.T, archive []byte) *repositoryServer {
 	t.Helper()
 	server := &repositoryServer{}
-	server.Server = httptest.NewServer(http.HandlerFunc(func(
+	server.Server = httptest.NewTLSServer(http.HandlerFunc(func(
 		writer http.ResponseWriter,
 		request *http.Request,
 	) {
@@ -162,6 +165,7 @@ entries:
 		}
 	}))
 	t.Cleanup(server.Close)
+	registerTestRepositoryCA(server.Server)
 	return server
 }
 
@@ -326,7 +330,7 @@ func newTestServiceWithStore(
 		repositories,
 		agent,
 		Options{
-			UserAgent:      "zke-server/test",
+			UserAgent:      "yce-server/test",
 			CacheDirectory: directory,
 			MaxCacheBytes:  64 << 20,
 			IndexTTL:       5 * time.Minute,
@@ -339,13 +343,32 @@ func newTestServiceWithStore(
 	return service, agent
 }
 
-func testRepository(url string) store.HelmRepository {
-	return store.HelmRepository{
+var testRepositoryCAs sync.Map
+
+func registerTestRepositoryCA(server *httptest.Server) {
+	if server == nil || server.Certificate() == nil {
+		return
+	}
+	pemBytes := pem.EncodeToMemory(&pem.Block{
+		Type:  "CERTIFICATE",
+		Bytes: server.Certificate().Raw,
+	})
+	testRepositoryCAs.Store(server.Listener.Addr().String(), string(pemBytes))
+}
+
+func testRepository(rawURL string) store.HelmRepository {
+	repository := store.HelmRepository{
 		ID:      testRepositoryID,
 		Name:    "demo",
-		URL:     url,
+		URL:     rawURL,
 		Enabled: true,
 	}
+	if parsed, err := url.Parse(rawURL); err == nil {
+		if certificate, ok := testRepositoryCAs.Load(parsed.Host); ok {
+			repository.CACertificatePEM = strings.TrimSpace(certificate.(string))
+		}
+	}
+	return repository
 }
 
 func TestListChartsReadsTheIndex(t *testing.T) {
@@ -780,18 +803,19 @@ func TestRepositoryInputValidation(t *testing.T) {
 }
 
 // An upstream failure says what the repository answered: "could not be read" on
-// its own would send an administrator looking at ZKE rather than at the
+// its own would send an administrator looking at YCE rather than at the
 // repository they just configured.
 func TestUnreachableRepositoryExplainsItself(t *testing.T) {
 	t.Parallel()
 
-	server := httptest.NewServer(http.HandlerFunc(func(
+	server := httptest.NewTLSServer(http.HandlerFunc(func(
 		writer http.ResponseWriter,
 		_ *http.Request,
 	) {
 		writer.WriteHeader(http.StatusUnauthorized)
 	}))
 	t.Cleanup(server.Close)
+	registerTestRepositoryCA(server)
 	service, _ := newTestService(t, testRepository(server.URL))
 
 	_, err := service.ListCharts(context.Background(), testRepositoryID, "", 0)
@@ -809,13 +833,14 @@ func TestUnreachableRepositoryExplainsItself(t *testing.T) {
 func TestHelm2IndexIsRefused(t *testing.T) {
 	t.Parallel()
 
-	server := httptest.NewServer(http.HandlerFunc(func(
+	server := httptest.NewTLSServer(http.HandlerFunc(func(
 		writer http.ResponseWriter,
 		_ *http.Request,
 	) {
 		fmt.Fprint(writer, "entries:\n  demo: []\n")
 	}))
 	t.Cleanup(server.Close)
+	registerTestRepositoryCA(server)
 	service, _ := newTestService(t, testRepository(server.URL))
 
 	if _, err := service.ListCharts(

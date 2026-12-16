@@ -9,11 +9,11 @@ import (
 	"strings"
 	"time"
 
-	"github.com/togettoyou/zke/pkg/server/rbac"
-	"github.com/togettoyou/zke/pkg/server/store"
-	"github.com/togettoyou/zke/pkg/shared/identifier"
-	"github.com/togettoyou/zke/pkg/shared/pagination"
-	"github.com/togettoyou/zke/pkg/shared/validation"
+	"yce/pkg/server/rbac"
+	"yce/pkg/server/store"
+	"yce/pkg/shared/identifier"
+	"yce/pkg/shared/pagination"
+	"yce/pkg/shared/validation"
 )
 
 const (
@@ -32,6 +32,11 @@ var (
 	ErrRoleInUse = errors.New("role is still bound to a subject")
 	// ErrPermissionEscalation reports a role carrying more than its author does.
 	ErrPermissionEscalation = errors.New("role grants permissions the actor does not hold")
+	// ErrRoleDutyConflict reports a custom role that would let its holder both
+	// administer access and read the audit trail that records those changes.
+	// The builtin `admin` role necessarily holds both; this rule is about roles
+	// an operator writes, which is where the separation can actually be kept.
+	ErrRoleDutyConflict = errors.New("a custom role cannot combine audit read with access management")
 	// ErrPermissionRevocation reports the same overreach pointed the other way:
 	// taking authority away that the actor never held. Two paths reach it —
 	// editing a permission out of a role, and deleting a binding that grants one
@@ -175,6 +180,9 @@ func (service *Service) CreateRole(
 		!validActorRequest(input.ActorUserID, input.RequestID, input.Now) {
 		return Role{}, ErrInvalidInput
 	}
+	if err := ensureDutiesSeparated(permissions); err != nil {
+		return Role{}, err
+	}
 	if err := service.ensureWithinActorCeiling(
 		ctx, input.ActorUserID, permissions,
 	); err != nil {
@@ -214,6 +222,9 @@ func (service *Service) UpdateRole(
 		!input.Confirm ||
 		!validActorRequest(input.ActorUserID, input.RequestID, input.Now) {
 		return Role{}, ErrInvalidInput
+	}
+	if err := ensureDutiesSeparated(permissions); err != nil {
+		return Role{}, err
 	}
 	// No ceiling check here. An update is judged on what it *changes*, and the
 	// stored set it is changing has to be read under the same lock as the write
@@ -256,6 +267,50 @@ func (service *Service) DeleteRole(
 	return roleFromStore(item), nil
 }
 
+// Keeps the auditor and the access administrator apart in the roles an
+// operator writes.
+//
+// The point is not that an administrator must never see an audit record. It is
+// that the account which can grant and revoke permissions should not also be
+// the one that can quietly decide which of its own changes are visible to an
+// auditor. The builtin `admin` role holds everything by definition, so this
+// applies to custom roles only; `auditor` is read-only and cannot be edited.
+func ensureDutiesSeparated(permissions []string) error {
+	hasAudit := slices.Contains(permissions, string(rbac.PermissionAuditRead))
+	if !hasAudit {
+		return nil
+	}
+	conflicts := make([]string, 0, 2)
+	for _, permission := range []rbac.Permission{
+		rbac.PermissionRBACManage,
+		rbac.PermissionUserManage,
+	} {
+		if slices.Contains(permissions, string(permission)) {
+			conflicts = append(conflicts, string(permission))
+		}
+	}
+	if len(conflicts) == 0 {
+		return nil
+	}
+	return &dutyConflictError{permissions: conflicts}
+}
+
+type dutyConflictError struct {
+	permissions []string
+}
+
+func (err *dutyConflictError) Error() string {
+	return ErrRoleDutyConflict.Error() + ": " + strings.Join(err.permissions, ", ")
+}
+
+func (err *dutyConflictError) Is(target error) bool {
+	return target == ErrRoleDutyConflict
+}
+
+func (err *dutyConflictError) Detail() string {
+	return strings.Join(err.permissions, ", ")
+}
+
 // The ceiling a role may not exceed.
 //
 // Without this, `rbac.manage` would be the only permission anyone needs: hold
@@ -268,7 +323,7 @@ func (service *Service) DeleteRole(
 // later — so a permission the actor only holds inside one Project would
 // otherwise become one they can exercise everywhere by routing it through a
 // role. Kubernetes solves the same problem the same way, and calls the way
-// around it `escalate`; ZKE has no equivalent, which is deliberate.
+// around it `escalate`; YCE has no equivalent, which is deliberate.
 //
 // A missing authority is a refusal, not a bypass: this is the only thing
 // standing between `rbac.manage` and every other permission.
@@ -413,6 +468,10 @@ func roleWriteError(err error) error {
 		return detailedOrSentinel(err, ErrPermissionEscalation)
 	case errors.Is(err, store.ErrRoleRevokeForbidden):
 		return detailedOrSentinel(err, ErrPermissionRevocation)
+	case errors.Is(err, store.ErrRoleBoundPrivilege):
+		return detailedOrSentinel(err, ErrRoleBoundPrivilege)
+	case errors.Is(err, store.ErrManagerRequired):
+		return ErrManagerRequired
 	case errors.Is(err, store.ErrAccessStateConflict):
 		return ErrConflict
 	default:

@@ -5,8 +5,8 @@ import { queryKeyPrefixes } from "../query-keys";
 import { queryKeys } from "../query-keys";
 import type { KubernetesPodTerminalRecording } from "../types";
 
-/** The wire protocol the `zke.pod-exec.v1` subprotocol carries, as JSON frames. */
-export const POD_EXEC_SUBPROTOCOL = "zke.pod-exec.v1";
+/** The wire protocol the `yce.pod-exec.v1` subprotocol carries, as JSON frames. */
+export const POD_EXEC_SUBPROTOCOL = "yce.pod-exec.v1";
 
 // The Agent protocol accepts at most 32 KiB in one input frame. A terminal's
 // onData callback usually emits a few bytes, but a paste can be arbitrarily

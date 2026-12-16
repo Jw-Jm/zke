@@ -8,11 +8,11 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
-	"github.com/togettoyou/zke/pkg/server/audit"
-	"github.com/togettoyou/zke/pkg/server/auditaction"
-	"github.com/togettoyou/zke/pkg/server/httpapi/middleware"
-	apiresponse "github.com/togettoyou/zke/pkg/server/httpapi/response"
-	"github.com/togettoyou/zke/pkg/server/podaccess"
+	"yce/pkg/server/audit"
+	"yce/pkg/server/auditaction"
+	"yce/pkg/server/httpapi/middleware"
+	apiresponse "yce/pkg/server/httpapi/response"
+	"yce/pkg/server/podaccess"
 )
 
 const maxPodAccessCreateBytes = 2048

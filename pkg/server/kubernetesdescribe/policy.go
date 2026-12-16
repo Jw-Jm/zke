@@ -4,8 +4,8 @@ import (
 	"context"
 	"sort"
 
-	"github.com/togettoyou/zke/pkg/server/kubernetesresource"
 	"k8s.io/apimachinery/pkg/api/resource"
+	"yce/pkg/server/kubernetesresource"
 )
 
 type PolicyInput struct {

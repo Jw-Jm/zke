@@ -12,7 +12,7 @@
 -- from. The Cluster comes from the target chosen in the Console at the moment
 -- the query runs, and the Server rewrites every selector to name it — so a
 -- saved query written by one person and run by another describes whichever
--- Cluster the reader was already allowed to read, and a `zke_cluster_id` filter
+-- Cluster the reader was already allowed to read, and a `yce_cluster_id` filter
 -- saved into the text is replaced rather than obeyed. That is what makes
 -- sharing these safe.
 --

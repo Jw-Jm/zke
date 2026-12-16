@@ -7,8 +7,6 @@ import (
 	"testing"
 	"time"
 
-	agentv1 "github.com/togettoyou/zke/api/agent/v1"
-	"github.com/togettoyou/zke/pkg/server/kubernetesresource"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	k8sruntime "k8s.io/apimachinery/pkg/runtime"
@@ -16,6 +14,8 @@ import (
 	discoveryfake "k8s.io/client-go/discovery/fake"
 	dynamicfake "k8s.io/client-go/dynamic/fake"
 	k8stesting "k8s.io/client-go/testing"
+	agentv1 "yce/api/agent/v1"
+	"yce/pkg/server/kubernetesresource"
 )
 
 func TestNodeResourceDynamicClientOverRealQUIC(t *testing.T) {
@@ -57,7 +57,7 @@ func TestNodeResourceDynamicClientOverRealQUIC(t *testing.T) {
 	limits := defaultResourceTestLimits()
 	environment := startResourceStreamEnvironment(
 		t,
-		newKubernetesResourceHandler(client, nil, limits.maxBodyBytes, 0, "zke-system"),
+		newKubernetesResourceHandler(client, nil, limits.maxBodyBytes, 0, "yce-system"),
 		limits,
 	)
 	service := kubernetesresource.NewService(environment.manager)
@@ -160,7 +160,7 @@ func TestCustomResourceDiscoveryListAndGetOverRealQUIC(t *testing.T) {
 			fakeDiscovery,
 			limits.maxBodyBytes,
 			0,
-			"zke-system",
+			"yce-system",
 		),
 		limits,
 	)
@@ -236,7 +236,7 @@ func TestCustomResourceCRUDOverRealQUIC(t *testing.T) {
 	limits := defaultResourceTestLimits()
 	environment := startResourceStreamEnvironment(
 		t,
-		newKubernetesResourceHandler(client, nil, limits.maxBodyBytes, 0, "zke-system"),
+		newKubernetesResourceHandler(client, nil, limits.maxBodyBytes, 0, "yce-system"),
 		limits,
 	)
 	service := kubernetesresource.NewService(environment.manager)

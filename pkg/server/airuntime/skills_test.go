@@ -8,8 +8,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/togettoyou/zke/pkg/server/aimodel"
-	"github.com/togettoyou/zke/pkg/server/aisession"
+	"yce/pkg/server/aimodel"
+	"yce/pkg/server/aisession"
 )
 
 type stubSkills struct{ skills []Skill }
@@ -65,7 +65,7 @@ func TestLoadedSkillIsRecordedAsTrusted(t *testing.T) {
 	if !strings.Contains(result.Content.Text, "再读上一实例日志") {
 		t.Fatalf("playbook body missing:\n%s", result.Content.Text)
 	}
-	if !strings.Contains(toolResultText(*result), "ZKE 平台内容") {
+	if !strings.Contains(toolResultText(*result), "YCE 平台内容") {
 		t.Fatalf("model was not told the body is trusted:\n%s", toolResultText(*result))
 	}
 }

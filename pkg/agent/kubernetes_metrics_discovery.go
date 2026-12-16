@@ -9,16 +9,16 @@ import (
 	"strconv"
 	"strings"
 
-	agentv1 "github.com/togettoyou/zke/api/agent/v1"
-	"github.com/togettoyou/zke/pkg/shared/observability"
 	corev1 "k8s.io/api/core/v1"
 	discoveryv1 "k8s.io/api/discovery/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/client-go/kubernetes"
+	agentv1 "yce/api/agent/v1"
+	"yce/pkg/shared/observability"
 )
 
 const (
-	annotatedEndpointJobName = "zke-annotated-endpoints"
+	annotatedEndpointJobName = "yce-annotated-endpoints"
 	maxReportedScrapeJobs    = 500
 	maxReportedJobTargets    = 200
 
@@ -44,7 +44,7 @@ var (
 // renderAnnotatedEndpointScrapeJobs opts Services and legacy Endpoints into
 // collection without admitting arbitrary scrape configuration. Kubernetes SD
 // keeps the target set current after installation; relabeling only accepts the
-// small annotation vocabulary ZKE owns.
+// small annotation vocabulary YCE owns.
 //
 // Authentication and TLS verification are scrape-config properties rather
 // than target labels, so four fixed jobs partition targets by those two modes.
@@ -72,8 +72,8 @@ func renderAnnotatedEndpointScrapeJobs() string {
 }
 
 func renderAnnotatedEndpointScrapeJob(jobName string, auth string, insecure bool) string {
-	serviceMeta := "__meta_kubernetes_service_annotation_zke_metrics_collector_io_"
-	sliceMeta := "__meta_kubernetes_endpointslice_annotation_zke_metrics_collector_io_"
+	serviceMeta := "__meta_kubernetes_service_annotation_yce_metrics_collector_io_"
+	sliceMeta := "__meta_kubernetes_endpointslice_annotation_yce_metrics_collector_io_"
 	// How a slice says which Service it backs. It is present on every slice a
 	// controller writes and required on a hand-written one, which makes it a
 	// safer key than the Service object: a slice can outlive its Service.
@@ -81,7 +81,8 @@ func renderAnnotatedEndpointScrapeJob(jobName string, auth string, insecure bool
 	config := fmt.Sprintf(`  - job_name: %s
     scheme: http
     metrics_path: /metrics
-`, jobName)
+    scrape_align_interval: %s
+`, jobName, collectorScrapeAlignInterval)
 	if auth == observability.ScrapeAuthServiceAccount {
 		config += `    authorization:
       type: Bearer
@@ -107,54 +108,54 @@ func renderAnnotatedEndpointScrapeJob(jobName string, auth string, insecure bool
       # same way it always was.
       - source_labels: [%sscrape]
         regex: (.+)
-        target_label: __tmp_zke_scrape
+        target_label: __tmp_yce_scrape
       - source_labels: [%sscrape]
         regex: (.+)
-        target_label: __tmp_zke_scrape
+        target_label: __tmp_yce_scrape
       - source_labels: [%sscheme]
         regex: (.+)
-        target_label: __tmp_zke_scheme
+        target_label: __tmp_yce_scheme
       - source_labels: [%sscheme]
         regex: (.+)
-        target_label: __tmp_zke_scheme
+        target_label: __tmp_yce_scheme
       - source_labels: [%spath]
         regex: (.+)
-        target_label: __tmp_zke_path
+        target_label: __tmp_yce_path
       - source_labels: [%spath]
         regex: (.+)
-        target_label: __tmp_zke_path
+        target_label: __tmp_yce_path
       - source_labels: [%sport]
         regex: (.+)
-        target_label: __tmp_zke_port
+        target_label: __tmp_yce_port
       - source_labels: [%sport]
         regex: (.+)
-        target_label: __tmp_zke_port
+        target_label: __tmp_yce_port
       - source_labels: [%sauth]
         regex: (.+)
-        target_label: __tmp_zke_auth
+        target_label: __tmp_yce_auth
       - source_labels: [%sauth]
         regex: (.+)
-        target_label: __tmp_zke_auth
+        target_label: __tmp_yce_auth
       - source_labels: [%stls_insecure_skip_verify]
         regex: (.+)
-        target_label: __tmp_zke_insecure
+        target_label: __tmp_yce_insecure
       - source_labels: [%stls_insecure_skip_verify]
         regex: (.+)
-        target_label: __tmp_zke_insecure
-      - source_labels: [__tmp_zke_scrape]
+        target_label: __tmp_yce_insecure
+      - source_labels: [__tmp_yce_scrape]
         regex: "true"
         action: keep
-      # A value ZKE does not understand drops the target rather than falling
+      # A value YCE does not understand drops the target rather than falling
       # back to a default. Silently scraping /metrics because somebody wrote
       # "metrics" would collect a path nobody asked for, and would disagree
       # with what collector details say is being collected.
-      - source_labels: [__tmp_zke_scheme]
+      - source_labels: [__tmp_yce_scheme]
         regex: "(%s)"
         action: keep
-      - source_labels: [__tmp_zke_path]
+      - source_labels: [__tmp_yce_path]
         regex: "(%s)"
         action: keep
-      - source_labels: [__tmp_zke_port]
+      - source_labels: [__tmp_yce_port]
         regex: "(%s)"
         action: keep
       - source_labels: [__meta_kubernetes_endpointslice_endpoint_conditions_ready]
@@ -170,29 +171,29 @@ func renderAnnotatedEndpointScrapeJob(jobName string, auth string, insecure bool
 		scrapeSchemePattern, scrapePathPattern, scrapePortPattern,
 	)
 	if auth == observability.ScrapeAuthServiceAccount {
-		config += `      - source_labels: [__tmp_zke_auth]
+		config += `      - source_labels: [__tmp_yce_auth]
         regex: service-account
         action: keep
-      - source_labels: [__tmp_zke_scheme]
+      - source_labels: [__tmp_yce_scheme]
         regex: https
         action: keep
 `
 	} else {
-		config += `      - source_labels: [__tmp_zke_auth]
+		config += `      - source_labels: [__tmp_yce_auth]
         regex: "|none"
         action: keep
 `
 	}
 	if insecure {
-		config += `      - source_labels: [__tmp_zke_insecure]
+		config += `      - source_labels: [__tmp_yce_insecure]
         regex: "true"
         action: keep
-      - source_labels: [__tmp_zke_scheme]
+      - source_labels: [__tmp_yce_scheme]
         regex: https
         action: keep
 `
 	} else {
-		config += `      - source_labels: [__tmp_zke_insecure]
+		config += `      - source_labels: [__tmp_yce_insecure]
         regex: "|false"
         action: keep
 `
@@ -201,13 +202,13 @@ func renderAnnotatedEndpointScrapeJob(jobName string, auth string, insecure bool
 	// suffix and is replaced whenever the controller regenerates it, so keeping
 	// it would start a new series on every regeneration — the one cost the
 	// Cluster pays for the whole retention window rather than per scrape.
-	return config + fmt.Sprintf(`      - source_labels: [__tmp_zke_scheme]
+	return config + fmt.Sprintf(`      - source_labels: [__tmp_yce_scheme]
         regex: (https?)
         target_label: __scheme__
-      - source_labels: [__tmp_zke_path]
+      - source_labels: [__tmp_yce_path]
         regex: (/.*)
         target_label: __metrics_path__
-      - source_labels: [__address__, __tmp_zke_port]
+      - source_labels: [__address__, __tmp_yce_port]
         regex: (.+):[0-9]+;([0-9]+)
         replacement: $1:$2
         target_label: __address__
@@ -218,7 +219,7 @@ func renderAnnotatedEndpointScrapeJob(jobName string, auth string, insecure bool
       - source_labels: [__meta_kubernetes_namespace, %s]
         separator: /
         target_label: job
-      - regex: ^(__tmp_zke_.*|zke_.*)$
+      - regex: ^(__tmp_yce_.*|yce_.*)$
         action: labeldrop
 `, sliceServiceName, sliceServiceName)
 }
@@ -276,8 +277,8 @@ func builtInScrapeJobDetails(namespace string, config string) []*agentv1.Metrics
 		{JobName: "kubelet-resource", SourceKind: "Builtin", Scheme: "https", MetricsPath: "/metrics/resource", Port: "10250", Authentication: observability.ScrapeAuthServiceAccount},
 		{JobName: "kubelet-cadvisor", SourceKind: "Builtin", Scheme: "https", MetricsPath: "/metrics/cadvisor", Port: "10250", Authentication: observability.ScrapeAuthServiceAccount},
 		{JobName: "kubelet", SourceKind: "Builtin", Scheme: "https", MetricsPath: "/metrics", Port: "10250", Authentication: observability.ScrapeAuthServiceAccount},
-		{JobName: "kube-state-metrics", SourceKind: "Builtin", Scheme: "http", MetricsPath: "/metrics", Port: strconv.Itoa(observability.KubeStatePort), Authentication: observability.ScrapeAuthNone, Targets: []string{fmt.Sprintf("%s.%s.svc:%d", observability.KubeStateName, namespace, observability.KubeStatePort)}},
-		{JobName: "node-exporter", SourceKind: "Builtin", Scheme: "http", MetricsPath: "/metrics", Port: strconv.Itoa(observability.NodeExporterPort), Authentication: observability.ScrapeAuthNone},
+		{JobName: "kube-state-metrics", SourceKind: "Builtin", Scheme: "https", MetricsPath: "/metrics", Port: strconv.Itoa(observability.KubeStatePort), Authentication: observability.ScrapeAuthNone, Targets: []string{fmt.Sprintf("%s.%s.svc:%d", observability.KubeStateName, namespace, observability.KubeStatePort)}},
+		{JobName: "node-exporter", SourceKind: "Builtin", Scheme: "https", MetricsPath: "/metrics", Port: strconv.Itoa(observability.NodeExporterPort), Authentication: observability.ScrapeAuthNone},
 	}
 	jobs := make([]*agentv1.MetricsScrapeJob, 0, len(candidates))
 	for _, job := range candidates {

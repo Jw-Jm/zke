@@ -446,7 +446,7 @@ function AuthorizationEditor({
                 </SelectContent>
               </Select>
               <span className="text-subtle-foreground text-xs">
-                ZKE 不读取该 ServiceAccount 的 Token 与关联 Secret
+                YCE 不读取该 ServiceAccount 的 Token 与关联 Secret
               </span>
             </div>
           </FormSection>
